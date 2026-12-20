@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
 import { Flan, Prop } from './Art'
-import { colors, ingredients, shapes, type Shop, type Action, type Pudding } from './shop'
+import { colors, ingredients, shapes, mixingTurns, type Shop, type Action, type Pudding } from './shop'
 
 export type Station = { shop: Shop, act: (action: Action) => void }
 
@@ -116,6 +116,7 @@ function angle(e: StirEvent) {
 function Stir({ shop, act }: Station) {
   const finger = useRef<{ id: number, x: number, y: number, angle: number | null, moved: boolean } | null>(null)
   const [direction, setDirection] = useState(-Math.PI / 2)
+  const progress = shop.turns / mixingTurns
   function move(e: StirEvent) {
     const point = finger.current
     if (!point || point.id !== e.pointerId) return
@@ -128,7 +129,7 @@ function Stir({ shop, act }: Station) {
     const delta = point.angle - previous
     const arc = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))
     // Allow a small gap where the finger starts or lifts.
-    if (arc > 0 && arc < Math.PI / 2) act({ type: 'stir', turns: arc / (1.85 * Math.PI) })
+    if (arc > 0 && arc < Math.PI / 2) act({ type: 'stir', turns: arc / (1.98 * Math.PI) })
   }
   function tap() {
     setDirection(value => value + Math.PI / 2)
@@ -161,12 +162,18 @@ function Stir({ shop, act }: Station) {
         <circle cx="50" cy="50" r="44" stroke="#fff9e6" strokeWidth="8"/>
         <circle cx="50" cy="50" r="44" stroke="#a95d23" strokeWidth="2" strokeDasharray="1 5"/>
         <circle cx="50" cy="50" r="44" transform="rotate(-90 50 50)" pathLength="1"
-          stroke="#29906a" strokeWidth="5" strokeDasharray={shop.turns + ' 1'}/>
-        <path transform={'rotate(' + shop.turns*360 + ' 50 50)'} d="M45 1L55 6L45 11Z"
+          stroke="#29906a" strokeWidth="5" strokeDasharray={progress + ' 1'}/>
+        <path transform={'rotate(' + progress*360 + ' 50 50)'} d="M45 1L55 6L45 11Z"
           stroke="#783a19" strokeLinejoin="round" strokeWidth="1.5" fill="#ffcf27"/>
       </svg>
     </button>
-    <div className="kitchen-action"><p role="status">ぐるぐる まぜてね</p></div>
+    <div className="kitchen-action mixing-action">
+      <p>ぐるぐる まぜてね</p>
+      <div className="mixing-gauge" role="progressbar" aria-label="まざりぐあい"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+        <span style={{ width: progress * 100 + '%' }}/>
+      </div>
+    </div>
   </>
 }
 
@@ -200,7 +207,7 @@ export function Kitchen({ shop, act }: Station) {
         onTap={() => act({ type: 'view', index: shop.tray.length - 1 })}>
         <Flan dish={shop.tray.at(-1)!}/> {shop.tray.length}
       </TapButton>}
-      {shop.turns >= 1 ? <Recipe shop={shop} act={act} /> : <Mixing shop={shop} act={act} />}
+      {shop.turns >= mixingTurns ? <Recipe shop={shop} act={act} /> : <Mixing shop={shop} act={act} />}
     </>}
   </section>
 }

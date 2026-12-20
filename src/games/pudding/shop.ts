@@ -2,6 +2,7 @@ export const ingredients = ['たまご', 'ぎゅうにゅう', 'さとう']
 export const colors = ['きいろ', 'ピンク', 'みどり', 'むらさき']
 export const shapes = ['まる', 'ハート', 'ほし', 'おはな']
 export const prices = [10, 50, 100]
+export const mixingTurns = 6
 
 export type Pudding = { color: number, shape: number }
 type Sale =
@@ -39,16 +40,16 @@ export function update(shop: Shop, action: Action): Shop {
   const { added, turns, recipe, tray, viewing, plates, selected, sale } = shop
   switch (action.type) {
     case 'add':
-      if (turns >= 1 || added.includes(action.ingredient)) return shop
+      if (turns >= mixingTurns || added.includes(action.ingredient)) return shop
       return { ...shop, added: [...added, action.ingredient] }
     case 'stir':
-      return added.length === ingredients.length && turns < 1
-        ? { ...shop, turns: Math.min(1, turns + action.turns) } : shop
+      return added.length === ingredients.length && turns < mixingTurns
+        ? { ...shop, turns: Math.min(mixingTurns, turns + action.turns) } : shop
     case 'color':
     case 'shape':
       return { ...shop, recipe: { ...recipe, [action.type]: action.index } }
     case 'finish':
-      if (turns < 1) return shop
+      if (turns < mixingTurns) return shop
       return { ...shop, added: [], turns: 0, recipe: initial.recipe,
         tray: [...tray, recipe], viewing: tray.length }
     case 'view':

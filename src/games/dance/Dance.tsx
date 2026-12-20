@@ -32,17 +32,21 @@ const poses = [
   { call: 'おてて ぱちん', sheet: danceB, x: 795, y: 553 },
   { call: 'おじぎ', sheet: danceD, x: 793, y: 557 },
 ]
-let current = 0
+function randomPose(previous = -1) {
+  const choice = Math.floor(Math.random() * (poses.length - (previous < 0 ? 0 : 1)))
+  return previous >= 0 && choice >= previous ? choice + 1 : choice
+}
+let current = randomPose()
 
 export function Dance() {
   const [index, setIndex] = useState(current)
+  const [next, setNext] = useState(() => randomPose(current))
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const pose = poses[index]
   const scale = 680 / (pose.width ?? 680)
-  const next = (index + 1) % poses.length
 
   useEffect(() => {
     if (!loaded) return
@@ -57,6 +61,7 @@ export function Dance() {
     setFailed(false)
     current = next
     setIndex(next)
+    setNext(randomPose(next))
   }
 
   return <main className="dance" tabIndex={-1} aria-label="プリンとダンス">
@@ -86,10 +91,10 @@ export function Dance() {
       <Icon name="reset"/>
     </button>
     <dialog ref={dialog} aria-labelledby="reset-dance">
-      <h2 id="reset-dance">はじめの ポーズに もどる？</h2>
+      <h2 id="reset-dance">あたらしく はじめる？</h2>
       <form method="dialog">
         <button autoFocus>つづける</button>
-        <button onClick={() => show(0)}>はじめから</button>
+        <button onClick={() => show(next)}>はじめから</button>
       </form>
     </dialog>
   </main>

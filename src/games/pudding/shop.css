@@ -119,6 +119,24 @@
   gap: var(--space-3);
 }
 .kitchen p { padding: .45em .8em .57em; }
+.mixing-action { flex-direction: column; gap: var(--space-2); }
+.mixing-gauge {
+  width: 78%;
+  max-width: 340px;
+  height: clamp(18px, 3vmin, 28px);
+  flex: none;
+  overflow: hidden;
+  border: 3px solid var(--chocolate);
+  border-radius: 1em;
+  background: #fff9e6;
+}
+.mixing-gauge span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f7bc35;
+  box-shadow: inset 0 3px #ffdf75, inset 0 -3px #e79e22;
+}
 .recipe { flex-direction: column; inset: 30% 5% 42%; }
 .recipe > div { display: flex; gap: var(--space-3); justify-content: center; height: 46%; }
 .recipe button {
