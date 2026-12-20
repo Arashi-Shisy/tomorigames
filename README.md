@@ -36,11 +36,19 @@
 
 [プリンとダンスの遊び方](docs/DANCE.md)
 
+## おいしゃさん
+
+先生になって、プリンやマフィン、町の動物たちを診察します。机から道具を運ぶか、道具と患者さんを順にタップします。聴診器で音を聞いたり、体温計を脇に挟んだり、好きな色のおくすりを渡したり、とげをピンセットで抜いたりできます。
+
+12柄の絆創膏は顔にも体にも何枚でも貼れます。包帯は指でぐるぐる巻けます。好きなときに「おだいじに」を押すと次の患者さんがやってきます。
+
+[おいしゃさんの遊び方と操作](docs/DOCTOR.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -57,6 +65,7 @@ src/games/snow/              雪遊びの入力、雪面、描画
 src/games/pudding/           プリンづくり、陳列、接客
 src/games/delivery/          積み込み、町の運転、玄関での手渡し
 src/games/dance/             ポーズのお手本と「できたよ」の進行
+src/games/doctor/            診察道具、絆創膏と包帯、患者さんの交代
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値

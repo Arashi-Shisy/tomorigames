@@ -6,11 +6,29 @@ export function setSound(value: boolean) {
   if (!enabled) void context?.suspend()
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn') {
+export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep') {
   if (!enabled || !window.AudioContext) return
   const ctx = context ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   const now = ctx.currentTime
+  if (effect === 'heartbeat' || effect === 'beep') {
+    const heart = effect === 'heartbeat'
+    const times = heart ? [0, .19, .76, .95] : [0, .15]
+    times.forEach((offset, i) => {
+      const at = now + offset
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.frequency.setValueAtTime(heart ? (i % 2 ? 155 : 185) : 1480, at)
+      if (heart) osc.frequency.exponentialRampToValueAtTime(62, at + .12)
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(heart ? .28 : .05, at + .012)
+      gain.gain.exponentialRampToValueAtTime(.0001, at + (heart ? .22 : .09))
+      osc.connect(gain).connect(ctx.destination)
+      osc.start(at)
+      osc.stop(at + .23)
+    })
+    return
+  }
   if (effect === 'snow' || effect === 'throw') {
     const duration = effect === 'snow' ? 0.18 : 0.38
     const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate)

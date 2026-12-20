@@ -1,0 +1,271 @@
+.doctor {
+  --desk: clamp(138px, 24dvh, 27vw);
+  --side: max(var(--edge), env(safe-area-inset-left));
+  --size: min(44vw, 59dvh);
+  --kit: url('../../art/doctorTools.webp');
+  --wood: url('../../art/clinic.webp');
+  min-height: 570px;
+  display: grid;
+  grid-template-rows: 1fr var(--desk);
+  color: var(--cocoa);
+  background: #e0edc1;
+}
+.dr-room {
+  position: relative;
+  background: var(--wood) center / 100% 100% no-repeat;
+}
+.dr-bubble, .dr-seat, .dr-patient, .dr-drag-area {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.dr-bubble {
+  margin: 0;
+  top: 1%;
+  width: min(47vw, 61dvh);
+  height: 18%;
+  display: grid;
+  padding-bottom: .42em;
+  place-items: center;
+  font-size: min(3.55vw, 4.7dvh);
+  font-weight: 400;
+  -webkit-text-stroke: .025em;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.dr-bubble svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.dr-seat {
+  bottom: -5%;
+  width: calc(1.13 * var(--size));
+  height: 19%;
+  border-radius: 25% 25% 8% 8% / 70% 70% 18% 18%;
+  border: var(--rim) solid #427c6e;
+  background: #84d7c3;
+  box-shadow: inset 0 .55em #b9f0d9, inset 0 -1.5em #51ad9c;
+}
+.dr-seat::after {
+  content: '';
+  position: absolute;
+  inset: 15% 14% 20%;
+  background: radial-gradient(ellipse, #59522670, transparent 70%);
+}
+.dr-patient, .dr-drag-area {
+  bottom: 2%;
+  width: var(--size);
+  aspect-ratio: 1;
+}
+.dr-patient { animation: dr-enter .46s ease-out; }
+.dr-patient.dr-leaving { animation: dr-exit .78s .25s ease-in forwards; }
+.dr-patient > *, .dr-drag-area, .dr-instrument { pointer-events: none; }
+.dr-patient, .dr-desk button, .dr-choices button { touch-action: none; }
+.dr-body, .dr-mask, .dr-symptom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dr-body {
+  display: grid;
+  place-items: center;
+  font-size: 2em;
+  background: var(--patient) var(--pose) / 300% 200% no-repeat;
+}
+.dr-mask { mask: var(--patient) var(--pose) / 300% 200% no-repeat; }
+.dr-strip {
+  position: absolute;
+  left: -10%;
+  width: 120%;
+  height: 13%;
+  translate: 0 -50%;
+  border-block: 2px solid #ba9472;
+  background-color: #fffaf0;
+  background-image: repeating-linear-gradient(90deg,#e2ccb466 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(#e2ccb466 0 1px,transparent 1px 4px);
+  box-shadow: inset 0 -5px #e9d8bf80, 0 2px 3px #75441c44;
+}
+.dr-thorn, .dr-stuck, .dr-action, .dr-ghost, .dr-cursor {
+  position: absolute;
+  translate: -50% -50%;
+  width: 25%;
+}
+.dr-thorn { width: 16%; }
+.dr-stuck { filter: drop-shadow(0 2px 1px #68270d4d); }
+.dr-cursor {
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid #164abe;
+  box-shadow: 0 0 0 3px white;
+}
+.dr-drag-area { z-index: 4; }
+.dr-ghost { width: 27%; filter: drop-shadow(0 4px 2px #663c1e44); }
+.dr-ghost:has(.dr-tweezers) { translate: -12% -86%; }
+.dr-action { width: 29%; animation: dr-give .4s ease-out; }
+.dr-do-scope { translate: -82% -47%; animation: dr-beat .76s 2; }
+.dr-do-thermometer { translate: -10% -88%; }
+.dr-do-thermometer[data-left=true] { scale: -1 1; translate: -90% -88%; }
+.dr-do-tweezers { translate: -12% -86%; }
+.dr-do-tweezers .dr-thorn { width: 50%; }
+.dr-bye {
+  position: absolute;
+  right: var(--right);
+  bottom: 5%;
+  padding: 0 .75em .12em;
+  height: 17%;
+  border-radius: 3em;
+  border: var(--rim) solid var(--cocoa);
+  background: linear-gradient(#ffed78, #ffd327);
+  box-shadow: inset 0 .1em #fff5ae, inset 0 -.14em #ffb126, 0 .08em #994220;
+  font-size: min(3.5vw, 5dvh);
+  -webkit-text-stroke: .03em;
+}
+.dr-bye:active { transform: translateY(3px); }
+.round.dr-undo { top: auto; }
+.dr-undo { right: var(--right); bottom: calc(22% + var(--space-4)); }
+.dr-instrument {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--kit) 0% 0% / 300% 200% no-repeat;
+}
+.dr-thermometer { background-position: 50% 0%; }
+.dr-wrap { background-position: 0% 100%; }
+.dr-medicine { background-position: 50% 100%; }
+.dr-medicine[data-color="1"] { --hue: 82deg; --light: 1.45; }
+.dr-medicine[data-color="2"] { --hue: 155deg; }
+.dr-medicine[data-color="3"] { --hue: 242deg; }
+.dr-tweezers { background-position: 100% 100%; }
+.dr-instrument.dr-plaster { display: grid; place-items: center; background: none; }
+.dr-plaster:not(.dr-instrument) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 260/132;
+  background: url('../../art/plasters.webp') 0 0 / 300% 400% no-repeat;
+}
+.dr-desk {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--right) max(var(--edge), env(safe-area-inset-bottom)) var(--side);
+  background: #f9cd86 var(--wood) center bottom / 100% 500% no-repeat;
+  border-top: var(--rim) solid #ba6e29;
+  box-shadow: inset 0 5px #ffdf94, inset 0 -9px #c07c3266;
+}
+.dr-desk button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, min(2.1vw, 3dvh), 34px);
+  white-space: nowrap;
+  -webkit-text-stroke: .03em;
+  position: relative;
+  line-height: 1.35;
+}
+.dr-desk .dr-instrument {
+  width: min(13vw, calc(var(--desk) - 1.35em - 40px));
+  filter: drop-shadow(0 .12em .08em #89451e47);
+}
+.doctor .dr-medicine { filter: hue-rotate(var(--hue, 0deg)) brightness(var(--light, 1)); }
+.dr-desk .dr-thermometer { rotate: 11deg; }
+.dr-desk .dr-instrument.dr-plaster { rotate: -17deg; }
+.dr-desk button[aria-pressed=true]::before {
+  content: '';
+  position: absolute;
+  inset: 0 -3px -6px;
+  border-radius: 48% 48% var(--radius-panel) var(--radius-panel);
+  background: #fff3a0;
+  box-shadow: 0 0 0 3px #fffbed, 0 0 0 6px #f3af25;
+}
+.dr-desk button[aria-pressed=true] { isolation: isolate; }
+.dr-desk button[aria-pressed=true]::before { z-index: -1; }
+.dr-desk button[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  right: 10%;
+  top: 12%;
+  width: .72em;
+  height: .43em;
+  rotate: -45deg;
+  border-left: .17em solid var(--cocoa);
+  border-bottom: .17em solid var(--cocoa);
+}
+.dr-choices {
+  position: absolute;
+  top: 57%;
+  left: var(--side);
+  translate: 0 -50%;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, 1fr);
+  width: clamp(224px, 23vw, 38dvh);
+  padding: var(--space-3);
+  background: var(--paper);
+  border: var(--rim) solid var(--cocoa);
+  border-radius: var(--radius-panel);
+}
+.dr-choices-medicine { grid-template-columns: repeat(2, 1fr); }
+.dr-choices button { display: grid; place-items: center; border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.dr-choices button[aria-pressed=true] { background: #ffe673; box-shadow: 0 0 0 3px #b6681b; }
+.dr-choices .dr-instrument.dr-plaster { aspect-ratio: auto; }
+.dr-choices .dr-medicine { width: 84%; }
+@media (min-width: 761px) and (max-width: 938px) and (min-aspect-ratio: 6/5) {
+  .doctor { --size: min(44vw, 59dvh, 100vw - 488px); }
+  .dr-choices { padding: var(--space-2); width: 216px; }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .doctor {
+    --desk: clamp(144px, 20dvh, 23vw);
+    --tray: clamp(174px, 21vw, 220px);
+    --size: min(68vw, max(300px, 100dvh - var(--desk) - var(--tray) - 140px));
+    min-height: calc(440px + var(--tray) + var(--desk));
+  }
+  .dr-bubble { height: min(14vw, 13dvh); top: 3%; }
+  .dr-patient, .dr-drag-area { bottom: var(--tray); }
+  .dr-seat { bottom: calc(var(--tray) - 5%); height: 12%; }
+  .dr-choices {
+    top: auto;
+    bottom: var(--space-3);
+    translate: none;
+    grid-template-columns: repeat(6, 1fr);
+    width: 66vw;
+    min-width: 0;
+  }
+  .dr-choices-medicine { grid-template-columns: repeat(4, 1fr); width: 55vw; }
+  .dr-choices .dr-medicine { width: min(10vw, 110px); }
+  .dr-bye { height: 10vw; bottom: var(--edge); }
+  .dr-undo { bottom: calc(var(--edge) + 10vw + var(--space-3)); }
+  .dr-desk button { font-size: max(16px, 2.05vw); }
+}
+@media (max-width: 700px) {
+  .doctor {
+    --desk: 224px;
+    --tray: 84px;
+    --size: clamp(210px, 100dvh - var(--desk) - var(--tray) - 174px, 76vw);
+    min-height: calc(384px + var(--tray) + var(--desk));
+  }
+  .doctor[data-tray=true] { --tray: 306px; }
+  .dr-bubble { top: calc(var(--top) + var(--round) + 6px); height: 74px; width: min(88vw,360px); font-size: min(6.2vw, 26px); }
+  .dr-choices { width: min(86vw, 440px); grid-template-columns: repeat(4, 1fr); left: 50%; translate: -50% 0; padding: var(--space-2); }
+  .dr-choices .dr-medicine { width: min(14vw, 84px); }
+  .dr-bye, .dr-undo { bottom: calc(var(--tray) - 70px); height: var(--tap-min); }
+  .dr-undo { left: var(--side); }
+  .dr-bye { font-size: 22px; }
+  .dr-desk { grid-template-columns: repeat(3, 1fr); }
+  .dr-desk .dr-instrument { width: 62px; }
+  .dr-desk button { font-size: min(4.1vw, 17px); }
+}
+@keyframes dr-enter { from { opacity: 0; transform: translateX(-46%); } }
+@keyframes dr-exit { to { opacity: 0; transform: translateX(95%); } }
+@keyframes dr-beat { 15%, 40% { scale: 1.16; } 30%, 58% { scale: 1; } }
+@keyframes dr-give { from { transform: translateY(40%); } }
+@media (prefers-reduced-motion: reduce) {
+  .dr-patient, .dr-patient.dr-leaving, .dr-action { animation: none; }
+}
