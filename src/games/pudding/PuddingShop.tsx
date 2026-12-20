@@ -73,7 +73,7 @@ export function PuddingShop() {
   }, [step])
 
   const act = useCallback((action: Action) => {
-    play(action.type === 'finish' || action.type === 'thank' ? 'win' : 'press')
+    if (action.type !== 'stir') play(action.type === 'finish' || action.type === 'thank' ? 'win' : 'press')
     dispatch(action)
   }, [])
 
@@ -81,10 +81,13 @@ export function PuddingShop() {
     <h1>プリンやさん<Flan dish={initial.recipe}/></h1>
     <Kitchen shop={shop} act={act}/>
     <Counter shop={shop} act={act}/>
-    <a className="round home" href="#/" aria-label="ホーム" onClick={() => play('press')}><Icon name="home"/></a>
-    <button className="round reset" aria-label="やりなおす" onClick={() => dialog.current?.showModal()}>
+    <TapButton className="round home" aria-label="ホーム" onTap={() => {
+      play('press')
+      location.hash = '#/'
+    }}><Icon name="home"/></TapButton>
+    <TapButton className="round reset" aria-label="やりなおす" onTap={() => dialog.current?.showModal()}>
       <Icon name="reset"/>
-    </button>
+    </TapButton>
     <dialog ref={dialog} aria-labelledby="reset-shop">
       <h2 id="reset-shop">おみせを はじめから やる？</h2>
       <form method="dialog">

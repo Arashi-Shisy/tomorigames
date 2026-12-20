@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
 import { Flan, Prop } from './Art'
@@ -74,9 +74,9 @@ function Tray({ shop, act }: Station) {
       {tray.length > 1 && <span className="tray-count">{index + 1} / {tray.length}</span>}
     </div>
     <div className="kitchen-action">
-      <button className="shop-button" onClick={() => act({ type: 'cook' })}>
+      <TapButton className="shop-button" onTap={() => act({ type: 'cook' })}>
         {shop.added.length ? 'つづきを つくる' : 'つぎを つくる'}
-      </button>
+      </TapButton>
     </div>
   </>
 }
@@ -86,39 +86,93 @@ function Recipe({ shop, act }: Station) {
   return <>
     <div className="recipe">
       <div role="group" aria-label="いろを えらぶ">
-        {colors.map((color, i) => <button key={color} aria-label={color} aria-pressed={i === recipe.color}
-          onClick={() => act({ type: 'color', index: i })}><span className={'dye dye-' + i}/></button>)}
+        {colors.map((color, i) => <TapButton key={color} aria-label={color} aria-pressed={i === recipe.color}
+          onTap={() => act({ type: 'color', index: i })}><span className={'dye dye-' + i}/></TapButton>)}
       </div>
       <div role="group" aria-label="かたを えらぶ">
-        {shapes.map((shape, i) => <button key={shape} aria-label={shape} aria-pressed={i === recipe.shape}
-          onClick={() => act({ type: 'shape', index: i })}><Flan dish={{...recipe, shape: i}} /></button>)}
+        {shapes.map((shape, i) => <TapButton key={shape} aria-label={shape} aria-pressed={i === recipe.shape}
+          onTap={() => act({ type: 'shape', index: i })}><Flan dish={{...recipe, shape: i}} /></TapButton>)}
       </div>
     </div>
     <div className="sample" role="img" aria-label={description(recipe)} key={description(recipe)}>
       <Flan dish={recipe}/>
     </div>
     <div className="kitchen-action">
-      <button className="shop-button" onClick={() => act({ type: 'finish' })}>できあがり</button>
+      <TapButton className="shop-button" onTap={() => act({ type: 'finish' })}>できあがり</TapButton>
     </div>
+  </>
+}
+
+type StirEvent = PointerEvent<HTMLButtonElement>
+
+function angle(e: StirEvent) {
+  const box = e.currentTarget.getBoundingClientRect()
+  const x = e.clientX - box.left - box.width / 2
+  const y = e.clientY - box.top - box.height / 2
+  // Ignore the centre, where crossing a few pixels could count as half a turn.
+  return Math.hypot(x,y) < box.width * .085 ? null : Math.atan2(y,x)
+}
+
+function Stir({ shop, act }: Station) {
+  const finger = useRef<{ id: number, x: number, y: number, angle: number | null, moved: boolean } | null>(null)
+  const [direction, setDirection] = useState(-Math.PI / 2)
+  function move(e: StirEvent) {
+    const point = finger.current
+    if (!point || point.id !== e.pointerId) return
+    if (Math.hypot(e.clientX-point.x,e.clientY-point.y) > 10) point.moved = true
+    const previous = point.angle
+    point.angle = angle(e)
+    if (point.angle === null || !point.moved) return
+    setDirection(point.angle)
+    if (previous === null) return
+    const delta = point.angle - previous
+    const arc = Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))
+    // Allow a small gap where the finger starts or lifts.
+    if (arc > 0 && arc < Math.PI / 2) act({ type: 'stir', turns: arc / (1.85 * Math.PI) })
+  }
+  function tap() {
+    setDirection(value => value + Math.PI / 2)
+    act({ type: 'stir', turns: .25 })
+  }
+  return <>
+    <button className="stir" aria-label="ボウルで ぐるぐる まぜる"
+      onPointerDown={e => {
+        if (!e.isPrimary || e.button !== 0 || finger.current) return
+        finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, angle: angle(e), moved: false }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={move}
+      onPointerUp={e => {
+        if (finger.current?.id !== e.pointerId) return
+        move(e)
+        if (!finger.current.moved) tap()
+        finger.current = null
+      }}
+      onLostPointerCapture={e => { if (finger.current?.id === e.pointerId) finger.current = null }}
+      onClick={e => { if (e.detail === 0) tap() }}>
+      <span className="batter"><i style={{ rotate: direction + 'rad' }}/></span>
+      <svg className="stir-track" viewBox="0 0 100 100" aria-hidden="true" fill="none" strokeLinecap="round">
+        <g transform={'translate(' + (50 + 13*Math.cos(direction)) + ' ' + (50 + 13*Math.sin(direction)) + ') rotate(43)'}>
+          <path d="M0 -11C-31 17 31 17 0 -11ZM0 -11C-13 16 13 16 0 -11Z" stroke="#675755" strokeWidth="3"/>
+          <path d="M0 -11C-31 17 31 17 0 -11ZM0 -11C-13 16 13 16 0 -11Z" stroke="#fff8ec" strokeWidth="1.5"/>
+          <rect x="-4" y="-30" width="8" height="21" rx="3" fill="#fc8491" stroke="#9b4145" strokeWidth="1.7"/>
+          <path d="M-1.5 -25V-14" stroke="#ffd8c8" strokeWidth="1.5"/>
+        </g>
+        <circle cx="50" cy="50" r="44" stroke="#fff9e6" strokeWidth="8"/>
+        <circle cx="50" cy="50" r="44" stroke="#a95d23" strokeWidth="2" strokeDasharray="1 5"/>
+        <circle cx="50" cy="50" r="44" transform="rotate(-90 50 50)" pathLength="1"
+          stroke="#29906a" strokeWidth="5" strokeDasharray={shop.turns + ' 1'}/>
+        <path transform={'rotate(' + shop.turns*360 + ' 50 50)'} d="M45 1L55 6L45 11Z"
+          stroke="#783a19" strokeLinejoin="round" strokeWidth="1.5" fill="#ffcf27"/>
+      </svg>
+    </button>
+    <div className="kitchen-action"><p role="status">ぐるぐる まぜてね</p></div>
   </>
 }
 
 function Mixing({ shop, act }: Station) {
   const { added } = shop
-  const ready = added.length === ingredients.length
-  const [stirring, setStirring] = useState(false)
-  const origin = useRef<number | null>(null)
-  const mix = () => {
-    if (ready && !stirring) {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) act({ type: 'mix' })
-      else setStirring(true)
-    }
-  }
-  useEffect(() => {
-    if (!stirring) return
-    const timer = window.setTimeout(() => act({ type: 'mix' }), 640)
-    return () => window.clearTimeout(timer)
-  }, [stirring, act])
+  if (added.length === ingredients.length) return <Stir shop={shop} act={act}/>
   return <>
     <div className="ingredients">
       {ingredients.map((name, i) => <TapButton key={name} disabled={added.includes(i)}
@@ -129,22 +183,12 @@ function Mixing({ shop, act }: Station) {
         </svg></i>}
       </TapButton>)}
     </div>
-    <button className={'bowl' + (stirring ? ' stirring' : '')} disabled={!ready}
-      aria-label="ボウルで まぜる" onClick={mix}
-      onPointerDown={e => {
-        origin.current = e.clientX
-        e.currentTarget.setPointerCapture(e.pointerId)
-      }}
-      onPointerMove={e => {
-        if (origin.current !== null && Math.abs(e.clientX - origin.current) > 18) mix()
-      }}
-      onLostPointerCapture={() => { origin.current = null }}>
+    <div className="bowl">
       <Prop index={added.length ? 4 : 3}/>
       {added.length > 0 && <span className="pour" key={added.length}><Prop index={added.at(-1)!}/></span>}
-    </button>
+    </div>
     <div className="kitchen-action">
-      {ready ? <button className="shop-button" onClick={mix}>まぜる</button> :
-        <p>ざいりょうを いれてね</p>}
+      <p>ざいりょうを いれてね</p>
     </div>
   </>
 }
@@ -152,11 +196,11 @@ function Mixing({ shop, act }: Station) {
 export function Kitchen({ shop, act }: Station) {
   return <section className="kitchen" aria-label="プリンづくり">
     {shop.viewing !== null ? <Tray shop={shop} act={act} /> : <>
-      {shop.tray.length > 0 && <button className="saved" aria-label="できた プリンを みる"
-        onClick={() => act({ type: 'view', index: shop.tray.length - 1 })}>
+      {shop.tray.length > 0 && <TapButton className="saved" aria-label="できた プリンを みる"
+        onTap={() => act({ type: 'view', index: shop.tray.length - 1 })}>
         <Flan dish={shop.tray.at(-1)!}/> {shop.tray.length}
-      </button>}
-      {shop.mixed ? <Recipe shop={shop} act={act} /> : <Mixing shop={shop} act={act} />}
+      </TapButton>}
+      {shop.turns >= 1 ? <Recipe shop={shop} act={act} /> : <Mixing shop={shop} act={act} />}
     </>}
   </section>
 }

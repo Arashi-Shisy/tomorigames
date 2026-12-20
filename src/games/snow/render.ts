@@ -1,5 +1,6 @@
 import objects from '../../art/objects.webp'
-import { SnowWorld, limit, type Point } from './world'
+import { frames, structureShape } from './structures'
+import { SnowWorld, limit, targets, treasureFade, treasureLife, type Point } from './world'
 
 export const sheet = new Image()
 sheet.src = objects
@@ -19,10 +20,6 @@ function texture() {
   ctx.putImageData(pixels,0,0)
   return atlas
 }
-export const frames = [
-  [56, 8, 370, 433], [506, 86, 312, 304], [875, 65, 437, 335], [1335, 103, 414, 279],
-  [36, 487, 379, 351], [480, 479, 365, 339], [927, 474, 345, 335], [1334, 527, 405, 280],
-]
 const turn = Math.PI*2
 
 export function drawField(canvas: HTMLCanvasElement, world: SnowWorld, now: number, reduced: boolean, cursor?: Point) {
@@ -70,6 +67,35 @@ export function drawField(canvas: HTMLCanvasElement, world: SnowWorld, now: numb
     ctx.stroke()
   }
 
+  for (const target of targets) {
+    const x = X(target), y = Y(target)
+    const elapsed = world.hit?.target === target ? now - world.hit.time : Infinity
+    shadow(x,y+51*u,43*u)
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(u,u)
+    ctx.fillStyle = '#754223'
+    ctx.fillRect(-7,20,14,32)
+    ctx.fillStyle = '#e39b51'
+    ctx.fillRect(-4,20,7,31)
+    oval(0,52,25,6,'#afd5f0')
+    oval(0,50,25,6,'#fff')
+    if (!reduced && elapsed < 550) ctx.scale(1,1-.28*Math.sin(elapsed/550*Math.PI*2))
+    oval(0,2,40,40,'#74391e')
+    oval(0,0,37,37,'#fff9e9')
+    oval(0,0,33,33,target.color)
+    oval(0,0,24,24,'#fff9e9')
+    oval(0,0,15,15,elapsed < 1100 ? '#ffb619' : target.color)
+    oval(-4,-34,20,6,'#fff')
+    oval(12,-33,10,5,'#fff')
+    ctx.restore()
+    if (elapsed < 1100) {
+      glint(x,y,19*u)
+      glint(x-42*u,y-30*u,11*u)
+      glint(x+41*u,y-39*u,15*u)
+    }
+  }
+
   for (const a of [...world.pieces].sort((a,b)=>a.y-b.y)) {
     const age = now-a.born
     const x = X(a), y = Y(a)
@@ -81,17 +107,18 @@ export function drawField(canvas: HTMLCanvasElement, world: SnowWorld, now: numb
       sprite(1,x,y,r*2*pop)
       if (world.selected === a) glint(x+r*.65,y-r*.78,13*unit)
     } else if (a.kind === 'snowman' || a.kind === 'cave' || a.kind === 'hill') {
-      if (a.kind === 'hill' && a.size < 1.55) continue
-      const id = a.kind === 'snowman' ? 0 : a.kind === 'cave' ? 2 : 3
-      const width = unit*(id === 0 ? 105 + a.size : 85 + a.size*25)*pop
-      const height = width*frames[id][3]/frames[id][2]
-      const base = id === 0 ? y+height*.46 : y+height*.26
-      shadow(x,base,width*.51)
-      sprite(id,x,base-height*.45,width)
+      const shape = structureShape(a)
+      if (!shape) continue
+      const scale = u * pop
+      shadow(x,y+shape.base*scale,shape.width*scale*.51)
+      sprite(shape.id,x,y+shape.center*scale,shape.width*scale)
     } else {
       const lift = reduced ? 0 : Math.sin(limit(age/550,0,1)*Math.PI)*45*unit
+      ctx.save()
+      if (!reduced) ctx.globalAlpha = limit((treasureLife-age)/treasureFade,0,1)
       shadow(x,y+33*unit,43*unit)
       sprite(a.kind === 'star' ? 5 : a.kind === 'gem' ? 6 : 7,x,y-lift,80*unit*pop)
+      ctx.restore()
     }
   }
 
@@ -117,6 +144,13 @@ export function drawField(canvas: HTMLCanvasElement, world: SnowWorld, now: numb
   for (const q of world.particles) {
     const t = (now-q.start)*.001
     const dy = q.vy*t+425*t*t
+    if (q.chunk) {
+      const r = q.r*u*limit((.65-t)/.32,0,1)
+      const x = X(q)+q.vx*t*u
+      shadow(x,Y(q)+20*u,r)
+      sprite(1,x,Y(q)+Math.min(dy,20)*u-r,r*2)
+      continue
+    }
     if (dy>18) continue
     const r = q.r*u*(1-t/.65)
     const x = X(q)+q.vx*t*u,y = Y(q)+dy*u

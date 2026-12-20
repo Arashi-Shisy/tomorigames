@@ -1,5 +1,6 @@
 import { play } from '../../sound'
 import { Terrain } from './terrain'
+import { hillSize, structureShape } from './structures'
 
 export const tools = [
   ['てぶくろ', 'ゆきに かいてみよう'],
@@ -8,8 +9,17 @@ export const tools = [
 export type Point = { x: number, y: number }
 type Kind = 'ball' | 'snowman' | 'cave' | 'hill' | 'star' | 'gem' | 'pudding'
 export type Piece = Point & { kind: Kind, size: number, born: number }
-type Flight = Point & { radius: number, target: Point, start: number, duration: number }
-type Particle = Point & { vx: number, vy: number, r: number, start: number }
+export const treasureLife = 6000
+export const treasureFade = 600
+const isTreasure = (p: Piece) => p.kind === 'star' || p.kind === 'gem' || p.kind === 'pudding'
+export const targets = [
+  { x: 380, y: 166, color: '#ec5044', praise: 'すごい！' },
+  { x: 600, y: 153, color: '#159788', praise: 'じょうず！' },
+  { x: 820, y: 166, color: '#8870d5', praise: 'やったね！' },
+]
+type Target = typeof targets[number]
+type Flight = Point & { radius: number, target: Point, hit?: Target, start: number, duration: number }
+type Particle = Point & { vx: number, vy: number, r: number, start: number, chunk?: boolean }
 type Stroke = {
   start: Point, last: Point, length: number, snow: number, moving?: Piece,
   carrying?: { piece: Piece, offset: Point },
@@ -23,6 +33,7 @@ export const limit = (v: number, a: number, b: number) => Math.min(b, Math.max(a
 
 export class SnowWorld {
   terrain = new Terrain()
+  fieldAspect = 1
   mode = 0
   message: string = tools[0][1]
   pieces: Piece[] = []
@@ -31,6 +42,7 @@ export class SnowWorld {
   treasure = {x: 787, y: 327, depth: 0}
   found = 0
   joy = -5000
+  hit?: { target: Target, time: number }
   selected?: Piece
   stroke?: Stroke
   history: Snapshot[] = []
@@ -56,6 +68,7 @@ export class SnowWorld {
     this.flights = []
     this.selected = undefined
     this.joy = -5000
+    this.hit = undefined
     this.message = tools[this.mode][1]
     play('press')
   }
@@ -97,11 +110,40 @@ export class SnowWorld {
     return closest
   }
 
+  private structureAt(p: Point) {
+    let front: Piece | undefined
+    for (const piece of this.pieces) {
+      const shape = structureShape(piece)
+      if (!shape || (front && front.y > piece.y)) continue
+      const dx = (p.x - piece.x) * Math.max(1, this.fieldAspect)
+      const dy = (p.y - piece.y) * Math.max(1, 1 / this.fieldAspect) - shape.center
+      if (Math.hypot(dx / (shape.width / 2 + 10), dy / (shape.height / 2 + 10)) <= 1)
+        front = piece
+    }
+    return front
+  }
+
+  private crumble(piece: Piece, now: number) {
+    this.pieces.splice(this.pieces.indexOf(piece), 1)
+    if (this.stroke?.carrying?.piece === piece) this.cancel()
+    for (let i = 0; i < 12; i++) {
+      this.particles.push({
+        x: piece.x, y: piece.y, start: now, chunk: true,
+        vx: (i % 2 ? 1 : -1) * (45 + Math.random() * 145),
+        vy: -60 - Math.random() * 170, r: 9 + Math.random() * 12,
+      })
+    }
+    // Leave loose powder that can be gathered again.
+    this.terrain.stamp(piece.x - 32, piece.y + 12, 45, 9)
+    this.terrain.stamp(piece.x + 29, piece.y + 6, 38, 12)
+    this.message = 'ばさーっ！'
+  }
+
   private dig(p: Point, now: number) {
     const s = this.stroke!
     if (this.mode && !s.dug) {
       const hill = this.near(p, 'hill', 70)
-      if (hill && hill.size >= 1.55) {
+      if (hill && hill.size >= hillSize) {
         s.dug = true
         hill.kind = 'cave'
         hill.born = now
@@ -203,7 +245,7 @@ export class SnowWorld {
       this.terrain.stamp(p.x,p.y,36+amount*18,amount*9)
       hill.size = Math.min(4, hill.size+amount)
       hill.born = now
-      if (hill.size >= 1.55) this.celebrate('おやまを ほってみよう',now)
+      if (hill.size >= hillSize) this.celebrate('おやまを ほってみよう',now)
     } else {
       // A single stroke should leave a legible line all the way to its tip.
       this.terrain.stamp(p.x,p.y,30,amount*1.4)
@@ -225,7 +267,9 @@ export class SnowWorld {
       else {
         const ball = s.target
         this.pieces = this.pieces.filter(a=>a!==ball)
-        this.flights.push({...ball,radius:ball.size,target:p,start:now,duration:350+distance(p,ball)*.5})
+        const hit = this.structureAt(p) ? undefined : targets.find(t => distance(t,p) <= 58)
+        const target = hit ?? p
+        this.flights.push({...ball,radius:ball.size,target,hit,start:now,duration:350+distance(target,ball)*.5})
         play('throw')
       }
     } else if (s.moving) {
@@ -245,7 +289,7 @@ export class SnowWorld {
 
   assist(now: number) {
     if (this.mode) {
-      const p = this.pieces.find(a=>a.kind==='hill' && a.size >= 1.55) ?? this.treasure
+      const p = this.pieces.find(a=>a.kind==='hill' && a.size >= hillSize) ?? this.treasure
       this.down(p,now)
       this.up(p,now)
     } else {
@@ -258,13 +302,31 @@ export class SnowWorld {
   }
 
   tick(now: number, reduced: boolean) {
+    // Let the canvas sleep until the first treasure starts fading.
+    let nextFade = Infinity
+    for (let i = this.pieces.length - 1; i >= 0; i--) {
+      const piece = this.pieces[i]
+      if (!isTreasure(piece)) continue
+      const remaining = piece.born + treasureLife - now
+      if (remaining <= 0) {
+        this.pieces.splice(i, 1)
+        if (this.joy === piece.born && !this.selected && !this.stroke) this.message = tools[this.mode][1]
+      } else nextFade = Math.min(nextFade, remaining - (reduced ? 0 : treasureFade))
+    }
     this.flights = this.flights.filter(f => {
       if (!reduced && now-f.start < f.duration) return true
       this.burst(f.target,40,now)
-      this.terrain.stamp(f.target.x,f.target.y,f.radius*1.6,-10)
-      this.celebrate('ぽふっ！',now)
+      const piece = f.hit ? undefined : this.structureAt(f.target)
+      const ground = piece ?? f.target
+      this.terrain.stamp(ground.x,ground.y,f.radius*1.6,-10)
+      if (f.hit) {
+        this.hit = { target: f.hit, time: now }
+        this.celebrate(f.hit.praise,now)
+      } else if (piece) this.crumble(piece, now)
+      else this.message = 'ぽふっ！'
       return false
     })
     this.particles = reduced ? [] : this.particles.filter(q => now-q.start < 650)
+    return nextFade
   }
 }

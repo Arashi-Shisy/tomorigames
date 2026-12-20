@@ -5,6 +5,8 @@ import { play, setSound } from './sound'
 import { SnowPlay } from './games/snow/SnowPlay'
 import { PuddingShop } from './games/pudding/PuddingShop'
 import { Delivery } from './games/delivery/Delivery'
+import { Dance } from './games/dance/Dance'
+import danceCover from './art/danceCover.webp'
 import deliveryCover from './art/deliveryCover.webp'
 import puddingCover from './art/puddingCover.webp'
 import cover from './art/cover.webp'
@@ -15,6 +17,7 @@ const games = [
   { id: 'snow', title: 'ゆきあそび', cover, Screen: SnowPlay },
   { id: 'pudding', title: 'プリンやさん', cover: puddingCover, Screen: PuddingShop },
   { id: 'delivery', title: 'おにもつやさん', cover: deliveryCover, Screen: Delivery },
+  { id: 'dance', title: 'プリンとダンス', cover: danceCover, Screen: Dance },
 ]
 
 function App() {

@@ -172,20 +172,24 @@ main {
 .sound, .next { right: var(--right); }
 .prev, .home { left: max(var(--edge), env(safe-area-inset-left)); }
 .reset { right: calc(var(--right) + var(--round) + 16px); }
-.turn { top: auto; bottom: 5%; }
+.turn { top: auto; bottom: 5%; z-index: 1; }
 .prev svg { transform: rotate(180deg); }
 @media (max-aspect-ratio: 1/1) {
-  .turn { bottom: 29%; }
-  .cover { --tile: min(65vw, 46dvh); background-image: url('../art/tall.webp'); }
+  .cover {
+    --middle: 47%;
+    --tile: min(65vw, 46dvh, 100vw - 2 * (var(--right) + var(--round) + var(--space-3)));
+    background-image: url('../art/tall.webp');
+  }
+  .turn { top: calc(var(--middle) - var(--round) / 2); bottom: auto; }
   .cover h1 { width: 82vw; top: 17%; }
-  .start { top: 47%; }
+  .start { top: var(--middle); }
   .host { width: min(48vw, 26dvh); bottom: 4%; }
   .dog { right: 52%; }
   .hamster { left: 52%; }
 }
-@media (max-width: 520px) and (orientation: portrait) {
-  .cover h1 { width: 95vw; top: 21%; }
-  .cover { --tile: min(78vw, 44dvh); }
-  .start { top: 49%; }
-  .host { bottom: 3%; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .cover h1 { width: 92vw; top: 19%; }
+  .cover { --middle: 45%; --tile: min(78vw, 36dvh); }
+  .turn { top: calc(var(--middle) + var(--tile) / 2 + var(--space-2)); }
+  .host { width: min(46vw, 23dvh); bottom: 2%; }
 }

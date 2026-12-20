@@ -89,8 +89,26 @@
   width: 76%;
   height: 27%;
 }
-.bowl:enabled { touch-action: none; }
-.bowl.stirring { animation: whisk .16s ease-in-out 4; }
+.stir {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(39vw, 54dvh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+  background: #ffefc9bc;
+}
+.batter, .batter i {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: url('../../art/batter.webp') center / cover;
+  pointer-events: none;
+}
+.batter i { inset: 9%; background-size: 122%; }
+.stir-track { position: absolute; inset: 0; width: 100%; pointer-events: none; }
 .pour { position: absolute; inset: -8% 32% 55%; animation: pour .42s ease-in both; pointer-events: none; }
 .kitchen-action, .checkout {
   position: absolute;
@@ -271,7 +289,6 @@
 @keyframes munch { 50% { transform: scale(1.04,.94); } }
 @keyframes flan-pop { 0% { scale: .78; } 65% { scale: 1.08; } }
 @keyframes pour { 0% { transform: translateY(-110%) scale(1.2); } 100% { transform: translateY(50%) scale(.2); opacity: 0; } }
-@keyframes whisk { 25% { transform: translateX(4%) rotate(4deg); } 75% { transform: translateX(-4%) rotate(-4deg); } }
 
 @media (min-aspect-ratio: 8/5) {
   .customer { width: auto; }
@@ -290,6 +307,8 @@
     width: 100%;
     background: url('../../art/bakery.webp') left bottom / 242% 236%;
   }
+  .stir { top: 50%; left: 33%; width: min(42vw, 35dvh); }
+  .stir + .kitchen-action { inset: 30% 1% 30% 55%; }
   .ingredients, .recipe { inset: 14% 45% 20% 3%; }
   .ingredients button { justify-content: center; }
   .ingredients .shop-art { max-height: 32vw; }
@@ -330,6 +349,8 @@
   .bowl, .sample { inset: 50% 54% 3% 3%; width: 43%; height: 47%; }
   .kitchen-action { inset: 60% 1% 10% 47%; }
   .kitchen p { font-size: 14px; }
+  .stir { left: 26%; width: min(48vw, 34dvh); }
+  .stir + .kitchen-action { left: 50%; }
   .kitchen .tray { inset: 3% 3% 32%; }
   .kitchen .tray-hint { top: 73%; left: 24%; }
   .tray + .kitchen-action { top: 69%; bottom: 3%; }
@@ -353,5 +374,6 @@
 @media (prefers-reduced-motion: reduce) {
   .shop * { animation: none !important; }
   .shop .pour { display: none; }
+  .batter i { display: none; }
   .shop .bite { left: var(--mouth); top: 50%; scale: .55; }
 }

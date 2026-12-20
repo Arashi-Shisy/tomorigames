@@ -30,6 +30,10 @@
 | `van.webp`、`parcels.webp` | プリンは P0・E3 を基にハンドルを握る。マフィンは P3・E3 を基に集荷台で案内する。進行方向で反転する車とマフィンの絵を分離。 |
 | `town.webp`、`townTall.webp`、`doorstep.webp` | 横・縦の配達先の町と、玄関の背景。 |
 | `villageFriends.webp` | 配達先のオリジナルの動物3匹と、荷物の中身6種類。 |
+| `danceCover.webp`、`danceA.webp`、`danceB.webp` | 二人のポーズ集 P0・P3 と表情 E0・E3 をもとにした選択絵と、まねっこ用の全身画8組。マフィンの模様が見る側の右になるように描き、画像を反転せず使う。 |
+| `danceC.webp`、`danceD.webp`、`danceE.webp` | 二人のポーズ集の P0・P3・P4、表情 E0・E3 と既存の全身画を参照した追加12組。手を腰に置く、かえるのようにしゃがむなど、ダンス用に描き起こした。 |
+| `theater.webp`、`theaterTall.webp` | ダンス用の舞台。横・縦画面用に赤い幕、音符と照明を描いた。 |
+| `batter.webp` | 作業台のボウルを上から見た混ぜる工程用の絵。 |
 
 音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 

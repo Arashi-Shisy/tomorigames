@@ -1,0 +1,81 @@
+.dance {
+  color: var(--cocoa);
+  background: #fff0bc url('../../art/theater.webp') center / 100% 100% no-repeat;
+}
+.dance-call, .dancers, .dance-done {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.dance-call {
+  display: grid;
+  place-items: center;
+  width: min(52vw, 76dvh);
+  height: 21%;
+  top: 3%;
+  margin: 0;
+  padding-bottom: .12em;
+  isolation: isolate;
+  font-size: min(5.1vw, 7.5dvh);
+  font-weight: 400;
+  white-space: nowrap;
+  -webkit-text-stroke: .03em;
+}
+.dance-call svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 .06em .04em #d5883240);
+  z-index: -1;
+}
+.dancers {
+  width: min(72vw, 88dvh);
+  bottom: 21%;
+  aspect-ratio: 680 / 420;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.dancers.posed { opacity: 1; animation: take-pose .38s ease-out; }
+.dancers img { position: absolute; }
+.dancers::before, .dancers::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 45%;
+  height: 7%;
+  left: 10%;
+  background: radial-gradient(ellipse, #af46186b, transparent 70%);
+}
+.dancers::after { width: 33%; left: 62%; z-index: -1; }
+.dance-done {
+  bottom: max(4%, env(safe-area-inset-bottom));
+  width: min(47vw, 62dvh);
+  height: 14%;
+  font-size: min(5.4vw, 7.5dvh);
+  padding-bottom: .13em;
+  border: var(--rim) solid var(--cocoa);
+  border-radius: 3em;
+  background: linear-gradient(#ffec75, #ffd221);
+  box-shadow: inset 0 .1em #fff5ae, inset 0 -.14em #ffb126, 0 .08em #994220;
+  -webkit-text-stroke: .035em;
+  transition: opacity .15s;
+}
+.dance-done[aria-disabled=true] { opacity: 0; pointer-events: none; }
+.dance-done:active { transform: translateY(3px); background: var(--color-primary-pressed); }
+@keyframes take-pose { 50% { transform: translateY(-4%); } }
+@media (orientation: portrait) {
+  .dance { background-image: url('../../art/theaterTall.webp'); }
+  .dance-call { width: 82vw; height: min(17%, 26vw); top: 17%; font-size: 8vw; }
+  .dancers { width: 87vw; bottom: 23%; max-width: 68dvh; }
+  .dance-done { width: 66vw; height: min(12%, 18vw); bottom: 8%; font-size: 9vw; }
+}
+@media (max-aspect-ratio: 3/5) {
+  .dance-call { top: 27%; }
+  .dancers { bottom: 26%; }
+  .dance-done { bottom: 12%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dancers.posed { animation: none; }
+  .dance-done { transition: none; }
+}

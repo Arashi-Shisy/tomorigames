@@ -32,17 +32,21 @@ export function SnowPlay() {
     const surface = canvas.current!
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
+    let timer = 0
     function draw(now:number) {
       frame = 0
-      snow.tick(now,motion.matches)
+      snow.fieldAspect = (surface.width / 1000) / (surface.height / 600)
+      const nextFade = snow.tick(now,motion.matches)
       drawField(surface,snow,now,motion.matches,cursor.current)
       setMessage(snow.message)
       setCanUndo(snow.history.length > 0)
       const happy = now-snow.joy < 1800
       setJoy(happy)
-      if (happy || snow.terrain.settling || snow.flights.length || snow.particles.length) request()
+      if (happy || snow.terrain.settling || snow.flights.length || snow.particles.length || nextFade <= 0) request()
+      else if (Number.isFinite(nextFade)) timer = window.setTimeout(request, nextFade)
     }
     function request() {
+      window.clearTimeout(timer)
       if (!frame) frame = requestAnimationFrame(draw)
     }
     function resize() {
@@ -66,6 +70,7 @@ export function SnowPlay() {
       sheet.removeEventListener('error',failed)
       motion.removeEventListener('change',request)
       snow.cancel()
+      window.clearTimeout(timer)
       cancelAnimationFrame(frame)
     }
   }, [])
@@ -92,7 +97,7 @@ export function SnowPlay() {
       aria-description="ゆきを タッチ。キーボードでは やじるしで うごいて スペースで あそぶ"
       onPointerDown={e=>{
         if (active.current!==null || e.button!==0) return
-        if (e.clientY < e.currentTarget.getBoundingClientRect().height * .22) return
+        if (e.clientY < e.currentTarget.getBoundingClientRect().height * (snow.selected ? .17 : .22)) return
         active.current=e.pointerId
         e.currentTarget.setPointerCapture(e.pointerId)
         cursor.current=undefined

@@ -11,7 +11,7 @@ type Sale =
 
 export type Shop = {
   added: number[]
-  mixed: boolean
+  turns: number
   recipe: Pudding
   tray: Pudding[]
   viewing: number | null
@@ -22,32 +22,34 @@ export type Shop = {
 }
 
 export const initial: Shop = {
-  added: [], mixed: false, recipe: { color: 0, shape: 0 },
+  added: [], turns: 0, recipe: { color: 0, shape: 0 },
   tray: [], viewing: null, plates: [null, null, null],
   selected: -1, customer: 1, sale: { step: 'waiting' },
 }
 
 export type Action =
   | { type: 'add', ingredient: number }
-  | { type: 'mix' | 'finish' | 'cook' | 'offer' | 'paid' | 'thank' | 'eaten' | 'reset' }
+  | { type: 'stir', turns: number }
+  | { type: 'finish' | 'cook' | 'offer' | 'paid' | 'thank' | 'eaten' | 'reset' }
   | { type: 'color' | 'shape' | 'view', index: number }
   | { type: 'place' | 'select', slot: number }
   | { type: 'charge', price: number }
 
 export function update(shop: Shop, action: Action): Shop {
-  const { added, mixed, recipe, tray, viewing, plates, selected, sale } = shop
+  const { added, turns, recipe, tray, viewing, plates, selected, sale } = shop
   switch (action.type) {
     case 'add':
-      if (mixed || added.includes(action.ingredient)) return shop
+      if (turns >= 1 || added.includes(action.ingredient)) return shop
       return { ...shop, added: [...added, action.ingredient] }
-    case 'mix':
-      return added.length === ingredients.length ? { ...shop, mixed: true } : shop
+    case 'stir':
+      return added.length === ingredients.length && turns < 1
+        ? { ...shop, turns: Math.min(1, turns + action.turns) } : shop
     case 'color':
     case 'shape':
       return { ...shop, recipe: { ...recipe, [action.type]: action.index } }
     case 'finish':
-      if (!mixed) return shop
-      return { ...shop, added: [], mixed: false, recipe: initial.recipe,
+      if (turns < 1) return shop
+      return { ...shop, added: [], turns: 0, recipe: initial.recipe,
         tray: [...tray, recipe], viewing: tray.length }
     case 'view':
       return { ...shop, viewing: action.index }
