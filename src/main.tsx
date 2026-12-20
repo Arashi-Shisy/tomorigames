@@ -7,6 +7,8 @@ import { PuddingShop } from './games/pudding/PuddingShop'
 import { Delivery } from './games/delivery/Delivery'
 import { Dance } from './games/dance/Dance'
 import { Doctor } from './games/doctor/Doctor'
+import { HideAndSeek } from './games/hide/HideAndSeek'
+import hideCover from './art/hideCover.webp'
 import doctorCover from './art/doctorCover.webp'
 import danceCover from './art/danceCover.webp'
 import deliveryCover from './art/deliveryCover.webp'
@@ -21,6 +23,7 @@ const games = [
   { id: 'delivery', title: 'おにもつやさん', cover: deliveryCover, Screen: Delivery },
   { id: 'dance', title: 'プリンとダンス', cover: danceCover, Screen: Dance },
   { id: 'doctor', title: 'おいしゃさん', cover: doctorCover, Screen: Doctor },
+  { id: 'hide', title: 'かくれんぼ', cover: hideCover, Screen: HideAndSeek },
 ]
 
 function App() {

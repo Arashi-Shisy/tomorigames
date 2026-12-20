@@ -44,11 +44,19 @@
 
 [おいしゃさんの遊び方と操作](docs/DOCTOR.md)
 
+## かくれんぼ
+
+プリンとマフィンがリビング、公園、幼稚園でかくれんぼ。右下の場所のボタンで次の舞台に移ります。
+
+「さがす」では足や耳、揺れる箱、ふくらんだ布団が手がかりです。「かくれる」では上の吹き出しで隠れる子を交代できます。家具や地面をタップするか、指で好きなところへ運んで「もういいよ」。丸見えでも、なかなか気づかない相手の様子を楽しめます。
+
+[かくれんぼの遊び方と操作](docs/HIDE_AND_SEEK.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -66,6 +74,7 @@ src/games/pudding/           プリンづくり、陳列、接客
 src/games/delivery/          積み込み、町の運転、玄関での手渡し
 src/games/dance/             ポーズのお手本と「できたよ」の進行
 src/games/doctor/            診察道具、絆創膏と包帯、患者さんの交代
+src/games/hide/              かくれんぼの場所、手がかりと探す順番
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値

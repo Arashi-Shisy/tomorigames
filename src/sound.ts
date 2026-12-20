@@ -6,11 +6,40 @@ export function setSound(value: boolean) {
   if (!enabled) void context?.suspend()
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep') {
+export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle') {
   if (!enabled || !window.AudioContext) return
+  // A direct link may reach the first timed hint before any user gesture.
+  if (effect === 'giggle' && !context) return
   const ctx = context ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   const now = ctx.currentTime
+  if (effect === 'giggle') {
+    // Three little voiced breaths with a sliding pitch and vowel resonances.
+    const pitches = [410, 487, 390]
+    pitches.forEach((pitch, i) => {
+      const at = now + i * .16
+      const voice = ctx.createOscillator()
+      voice.type = 'sawtooth'
+      voice.frequency.setValueAtTime(pitch * .77, at)
+      voice.frequency.linearRampToValueAtTime(pitch, at + .036)
+      voice.frequency.exponentialRampToValueAtTime(pitch * .65, at + .143)
+      const gain = ctx.createGain()
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(.15, at + .023)
+      gain.gain.exponentialRampToValueAtTime(.0001, at + .15)
+      for (const hz of [620, 1800, 2800]) {
+        const vowel = ctx.createBiquadFilter()
+        vowel.type = 'bandpass'
+        vowel.frequency.value = hz
+        vowel.Q.value = 4
+        voice.connect(vowel).connect(gain)
+      }
+      gain.connect(ctx.destination)
+      voice.start(at)
+      voice.stop(at + .16)
+    })
+    return
+  }
   if (effect === 'heartbeat' || effect === 'beep') {
     const heart = effect === 'heartbeat'
     const times = heart ? [0, .19, .76, .95] : [0, .15]
