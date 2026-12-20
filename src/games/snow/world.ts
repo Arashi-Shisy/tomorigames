@@ -2,17 +2,22 @@ import { play } from '../../sound'
 import { Terrain } from './terrain'
 
 export const tools = [
-  ['ゆきだるま', 'ゆきを さわってね'],
-  ['ゆきだま', 'ゆきを まるめよう'],
-  ['かまくら', 'ゆきを あつめよう'],
-  ['おやま', 'ゆきを つもう'],
-  ['おたから', 'きらきらを ほろう'],
+  ['てぶくろ', 'ゆきに かいてみよう'],
+  ['スコップ', 'おやまを ほってみよう'],
 ] as const
 export type Point = { x: number, y: number }
-export type Piece = Point & { kind: number, size: number, born: number }
-type Ball = Point & { radius: number }
-type Flight = Ball & { target: Point, start: number, duration: number }
+type Kind = 'ball' | 'snowman' | 'cave' | 'hill' | 'star' | 'gem' | 'pudding'
+export type Piece = Point & { kind: Kind, size: number, born: number }
+type Flight = Point & { radius: number, target: Point, start: number, duration: number }
 type Particle = Point & { vx: number, vy: number, r: number, start: number }
+type Stroke = {
+  start: Point, last: Point, length: number, snow: number, moving?: Piece,
+  carrying?: { piece: Piece, offset: Point },
+  target?: Piece, rolled: boolean, dug: boolean, revealed: boolean, reach: number
+}
+type Snapshot = {
+  depth: Float32Array, pieces: Piece[], treasure: Point & { depth: number }, found: number
+}
 const distance = (a: Point,b: Point) => Math.hypot(a.x-b.x, a.y-b.y)
 export const limit = (v: number, a: number, b: number) => Math.min(b, Math.max(a,v))
 
@@ -23,189 +28,232 @@ export class SnowWorld {
   pieces: Piece[] = []
   particles: Particle[] = []
   flights: Flight[] = []
-  ball?: Ball
-  treasure = {x: 640, y: 380, depth: 0}
+  treasure = {x: 787, y: 327, depth: 0}
   found = 0
   joy = -5000
+  selected?: Piece
+  stroke?: Stroke
+  history: Snapshot[] = []
   private lastNoise = -1000
-  private building?: Piece
-  private start?: Point
-  private last?: Point
-  private travel = 0
-  private aiming = false
-  private moving?: Piece
-
-  constructor(examples = false) {
-    if (examples) {
-      this.pieces.push({kind:0,x:490,y:307,size:3,born:-5000},
-        {kind:2,x:800,y:317,size:3,born:-5000})
-    }
-  }
 
   select(mode: number) {
     this.cancel()
+    this.selected = undefined
     this.mode = mode
-    this.ball = undefined
     this.message = tools[mode][1]
+    play('press')
+  }
+
+  undo() {
+    const prev = this.history.pop()
+    if (!prev) return
+    this.cancel()
+    this.terrain.restore(prev.depth)
+    this.pieces = prev.pieces
+    this.treasure = prev.treasure
+    this.found = prev.found
+    this.particles = []
+    this.flights = []
+    this.selected = undefined
+    this.joy = -5000
+    this.message = tools[this.mode][1]
     play('press')
   }
 
   private burst(p: Point, n: number, now: number) {
     for (let i=0; i<n; i++) this.particles.push({
-      ...p, vx: (Math.random()-.5)*370, vy: -60-Math.random()*205,
-      r: 2+Math.random()*6, start:now,
+      x:p.x, y:p.y, vx: (Math.random()-.5)*310, vy: -40-Math.random()*170,
+      r: 1+Math.random()*5, start:now,
     })
-    if (this.particles.length > 180) this.particles.splice(0, this.particles.length - 180)
-    if (now-this.lastNoise > 115) {
+    if (this.particles.length > 150) this.particles.splice(0, this.particles.length - 150)
+    if (now-this.lastNoise > 160) {
       play('snow')
       this.lastNoise = now
     }
   }
 
-  celebrate(message: string, now: number) {
+  private celebrate(message: string, now: number) {
     this.message = message
     this.joy = now
     play('win')
   }
 
-  private add(p: Point, kind: number, size: number, now: number) {
+  private add(p: Point, kind: Kind, size: number, now: number) {
     const piece = {x:p.x, y:p.y, kind, size, born:now}
     this.pieces.push(piece)
-    if (this.pieces.length > 60) this.pieces.shift()
     return piece
   }
 
-  private build(p: Point, now: number, amount: number) {
-    let piece = this.building
-    if (!piece) {
-      piece = this.pieces.find(a => a.kind === this.mode && a.size < 3 && distance(p,a) < 112)
-      if (!piece) {
-        const existing = this.pieces.find(a => a.kind===this.mode && distance(p,a)<86)
-        if (existing) {
-          this.moving = existing
-          existing.born = now
-          this.burst(p,15,now)
-          this.celebrate('いっしょに あそぼう', now)
-          return
-        }
-        piece = this.add(p,this.mode,0,now)
+  private near(p: Point, kind: Kind, radius: number, except?: Piece) {
+    let closest: Piece | undefined
+    for (const piece of this.pieces) {
+      if (piece.kind !== kind || piece === except) continue
+      const d = distance(piece,p)
+      if (d < radius) {
+        closest = piece
+        radius = d
       }
-      this.building = piece
     }
-    if (piece.size >= 3) return
-    this.terrain.stamp(p.x,p.y,48,-3)
-    this.burst(p,7,now)
-    if (this.travel > 10 && this.mode === 0) Object.assign(piece, {x:p.x,y:p.y})
-    piece.size = Math.min(3, piece.size + amount)
-    piece.born = now
-    if (piece.size >= 3) {
-      this.burst(piece,30,now)
-      this.celebrate('できたね！',now)
-    } else if (piece.size >= 2) {
-      this.message = this.mode === 0 ? 'おかおを つけよう' : 'いりぐちを ほろう'
-    } else this.message = 'もういちど さわってね'
+    return closest
   }
 
-  private shovel(p: Point, now: number, tap: boolean) {
-    const hill = this.mode === 3
-    this.terrain.stamp(p.x,p.y,hill ? 78 : 53,hill ? (tap ? 11 : 4) : -9)
-    this.burst(p, tap ? 16 : 5, now)
-    if (hill) {
-      const mound = this.pieces.find(a => a.kind === 3 && distance(p,a)<58)
-      if (mound) {
-        const before = mound.size
-        mound.size = Math.min(4,mound.size + (tap ? 1 : .26))
-        if (before < 3 && mound.size >= 3) this.celebrate('おおきな おやま！',now)
-      } else this.add(p,3,1,now)
+  private dig(p: Point, now: number) {
+    const s = this.stroke!
+    if (this.mode && !s.dug) {
+      const hill = this.near(p, 'hill', 70)
+      if (hill && hill.size >= 1.55) {
+        s.dug = true
+        hill.kind = 'cave'
+        hill.born = now
+        this.burst(hill,24,now)
+        this.celebrate('かまくら できた！',now)
+      }
+    }
+    if (s.revealed || distance(this.treasure,p) > 47) return
+    this.treasure.depth += this.mode ? 2 : s.length ? .35 : 1
+    if (this.treasure.depth < 2) {
+      this.message = 'ここに なにか あるよ'
       return
     }
-    const mound = this.pieces.find(a => a.kind === 3 && distance(p,a)<65)
-    if (mound) {
-      mound.size -= tap ? 1 : .4
-      if (mound.size <= 0) this.pieces.splice(this.pieces.indexOf(mound),1)
-    }
-    // Every patch can hide something. The sparkles guarantee a quick discovery.
-    const t = this.treasure
-    if (distance(p,t) < 90) t.depth += tap ? 1 : .45
-    else t.depth += tap ? .5 : .18
-    if (t.depth < 2) {
-      this.message = 'もっと ほろう'
-      return
-    }
-    const item = this.found++ % 3
-    this.add(p,5+item,1,now)
-    this.burst(p,34,now)
-    this.celebrate(['おほしさま！','ほうせき！','プリンだ！'][item],now)
-    this.treasure = {x:p.x > 630 ? 370+Math.random()*145 : 710+Math.random()*160,
-      y:240+Math.random()*148, depth:0}
+    s.revealed = true
+    const i = this.found++ % 3
+    this.add(this.treasure, (['star','gem','pudding'] as const)[i], 1, now)
+    this.burst(this.treasure,30,now)
+    this.celebrate(['おほしさま！','ほうせき！','プリンだ！'][i],now)
+    this.treasure = {x:p.x > 600 ? 320+Math.random()*160 : 670+Math.random()*180,
+      y:210+Math.random()*240, depth:0}
   }
 
   down(p: Point, now: number) {
-    this.start = this.last = p
-    this.travel = 0
-    if (this.mode === 1) {
-      this.aiming = !!this.ball
-      if (!this.ball) {
-        this.ball = {...p,radius:31}
-        this.terrain.stamp(p.x,p.y,52,-7)
-        this.burst(p,14,now)
-        this.message = 'なげたい とこを タッチ'
-      }
-    } else if (this.mode >= 3) this.shovel(p,now,true)
-    else this.build(p, now, 1)
+    this.history.push({ depth: this.terrain.snapshot(), pieces: this.pieces.map(a=>({...a})),
+      treasure: {...this.treasure}, found: this.found })
+    if (this.history.length > 12) this.history.shift()
+    const ball = this.mode ? undefined : this.near(p,'ball',58)
+    const built = this.mode || ball || this.selected ? undefined :
+      this.near(p,'snowman',68) ?? this.near(p,'cave',62)
+    this.stroke = { start:p, last:p, length:0, snow:0, reach:0, moving:ball, target:this.selected,
+      rolled:false, dug:false, revealed:false }
+    this.selected = undefined
+    if (built) {
+      this.stroke.carrying = {piece:built, offset:{x:built.x-p.x,y:built.y-p.y}}
+      return
+    }
+    if (ball || this.stroke.target) return
+    this.dig(p,now)
+    this.terrain.stamp(p.x,p.y,this.mode ? 44 : 26,this.mode ? -12 : -7)
+    this.burst(p,5,now)
   }
 
   move(p: Point, now: number) {
-    if (!this.last || !this.start || this.aiming) return
-    const from = this.last
-    const length = distance(from,p)
-    const step = 13
-    for (let d = step; d <= length; d += step) {
-      const q = {x:from.x+(p.x-from.x)*d/length,y:from.y+(p.y-from.y)*d/length}
-      this.travel += step
-      this.last = q
-      if (this.moving) {
-        this.moving.x = q.x
-        this.moving.y = q.y
-        this.terrain.stamp(q.x,q.y,60,-2)
-        this.burst(q,4,now)
-      } else if (this.mode === 1 && this.ball) {
-        this.ball.x = this.start.x+(q.x-this.start.x)*.36
-        this.ball.y = this.start.y+(q.y-this.start.y)*.36
-        this.ball.radius = Math.min(53,this.ball.radius+1.6)
-        this.terrain.stamp(q.x,q.y,this.ball.radius,-3)
-        this.burst(q,3,now)
-      } else if (this.mode >= 3) this.shovel(q,now,false)
-      else this.build(q,now,step/50)
+    const s = this.stroke
+    if (!s) return
+    if (s.carrying) {
+      const {piece,offset} = s.carrying
+      piece.x = limit(p.x+offset.x,80,920)
+      piece.y = limit(p.y+offset.y,196,525)
+      return
+    }
+    const span = distance(s.last,p)
+    const step = 6
+    if (span < step) return
+    const dx = (p.x-s.last.x)/span, dy = (p.y-s.last.y)/span
+    // Fixed arc-length samples keep slow and fast strokes equally dense.
+    for (let d=step; d<=span; d+=step) {
+      const q = { x:s.last.x+dx*step, y:s.last.y+dy*step }
+      s.last = q
+      s.length += step
+      const travel = distance(q,s.start)
+      s.reach = Math.max(travel,s.reach)
+      s.snow += this.terrain.sweep(q.x,q.y,dx,dy,!!this.mode)
+      if (s.length % 24 === 0) this.burst(q,2,now)
+      this.dig(q,now)
+      // Let short lines stay lines. Rubbing in place packs a ball sooner
+      // than a long straight roll across the field.
+      const rolling = s.length >= 540 && travel > s.length * .89
+      const rubbing = s.length >= 228 && s.reach < 185 && travel < 118
+      if (!this.mode && !s.moving && s.snow > 850 && (rolling || rubbing)) {
+        s.moving = this.add(q,'ball',30,now)
+        s.rolled = true
+        this.message = 'ゆきだまを かさねよう'
+        this.burst(q,12,now)
+      }
+      if (s.moving) {
+        s.moving.x = q.x
+        s.moving.y = q.y
+        s.moving.size = Math.min(53,s.moving.size+.16)
+      }
+    }
+  }
+
+  private stack(top: Piece, bottom: Piece, now: number) {
+    this.pieces = this.pieces.filter(a=>a!==top)
+    bottom.kind = 'snowman'
+    bottom.size = Math.max(top.size,bottom.size)
+    bottom.born = now
+    bottom.y = limit(bottom.y-34,196,525)
+    bottom.x = limit(bottom.x,80,920)
+    this.burst(bottom,36,now)
+    this.celebrate('ゆきだるま できた！',now)
+  }
+
+  private deposit(p: Point, snow: number, now: number) {
+    const amount = limit(snow / 1700, .18, 1.35)
+    const hill = this.near(p,'hill',60)
+    if (hill) {
+      this.terrain.stamp(p.x,p.y,36+amount*18,amount*9)
+      hill.size = Math.min(4, hill.size+amount)
+      hill.born = now
+      if (hill.size >= 1.55) this.celebrate('おやまを ほってみよう',now)
+    } else {
+      // A single stroke should leave a legible line all the way to its tip.
+      this.terrain.stamp(p.x,p.y,30,amount*1.4)
+      this.add(p,'hill',amount,now)
+      this.message = this.mode ? 'ここに あつめよう' : 'こすると ゆきだまだよ'
     }
   }
 
   up(p: Point, now: number) {
-    if (!this.start) return
     this.move(p,now)
-    if (this.mode === 1 && this.ball && (this.aiming || this.travel >= 26)) {
-      this.flights.push({...this.ball,target:p,start:now,duration:420+distance(p,this.ball)*.45})
-      this.ball = undefined
-      this.message = tools[1][1]
-      play('throw')
+    const s = this.stroke
+    if (!s) return
+    const tap = s.length < 18
+    if (s.carrying) {
+      s.carrying.piece.born = now
+      this.burst(s.carrying.piece,10,now)
+    } else if (s.target && tap && s.target !== s.moving) {
+      if (s.moving) this.stack(s.target,s.moving,now)
+      else {
+        const ball = s.target
+        this.pieces = this.pieces.filter(a=>a!==ball)
+        this.flights.push({...ball,radius:ball.size,target:p,start:now,duration:350+distance(p,ball)*.5})
+        play('throw')
+      }
+    } else if (s.moving) {
+      const other = this.near(p,'ball',83,s.moving)
+      if (other && !tap) this.stack(s.moving,other,now)
+      else if (tap) {
+        this.selected = s.moving
+        this.message = 'どこに なげる？'
+      } else if (!s.rolled) this.message = 'たまを おすと なげるよ'
+    } else if (!s.dug && !s.revealed && s.length >= 54 && s.snow > 220 && distance(s.start,p) > 32) {
+      this.deposit(p,s.snow,now)
     }
     this.cancel()
   }
 
-  cancel() {
-    this.start = this.last = this.building = this.moving = undefined
-    this.aiming = false
-  }
+  cancel() { this.stroke = undefined }
 
   assist(now: number) {
-    const p = this.mode===4 ? this.treasure : {x:345, y:375}
-    if (this.mode === 1) {
-      this.ball = {x:120,y:287,radius:36}
-      this.down({x:690,y:310},now)
-      this.up({x:690,y:310},now)
-    } else {
+    if (this.mode) {
+      const p = this.pieces.find(a=>a.kind==='hill' && a.size >= 1.55) ?? this.treasure
       this.down(p,now)
       this.up(p,now)
+    } else {
+      const x = 310 + Math.random()*160
+      this.down({x,y:300},now)
+      this.move({x:x+140,y:335},now)
+      this.move({x,y:350},now)
+      this.up({x,y:350},now)
     }
   }
 
@@ -214,7 +262,7 @@ export class SnowWorld {
       if (!reduced && now-f.start < f.duration) return true
       this.burst(f.target,40,now)
       this.terrain.stamp(f.target.x,f.target.y,f.radius*1.6,-10)
-      if (this.mode === 1 && !this.ball) this.celebrate('ぽふっ！',now)
+      this.celebrate('ぽふっ！',now)
       return false
     })
     this.particles = reduced ? [] : this.particles.filter(q => now-q.start < 650)

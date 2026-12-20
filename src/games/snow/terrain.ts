@@ -1,10 +1,11 @@
-// One cell spans 3.125 world units. Only the changed part of the snow is simulated.
-const width = 320, height = 192
+// Simulate the changed area only. Two world units span one cell.
+const width = 500, height = 300
 const scale = width / 1000
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 
 export class Terrain {
   private depth = new Float32Array(width * height)
+  private grain = Float32Array.from({length: width * height}, () => Math.random() - .5)
   private surface = document.createElement('canvas')
   private ctx = this.surface.getContext('2d')!
   private pixels = this.ctx.createImageData(width, height)
@@ -19,6 +20,47 @@ export class Terrain {
     this.surface.height = height
   }
 
+  snapshot() { return this.depth.slice() }
+
+  restore(depth: Float32Array) {
+    this.depth.set(depth)
+    this.left = this.top = 1
+    this.right = width - 2
+    this.bottom = height - 2
+    this.steps = 1
+  }
+
+  // Sweep a fingertip along a unit vector. Push powder out of the groove
+  // onto its two banks, retaining a fraction in front of the moving hand.
+  sweep(x: number, y: number, dx: number, dy: number, shovel: boolean) {
+    const cx = x * scale, cy = y * scale
+    const r = shovel ? 11 : 6.6
+    const floor = shovel ? -16 : -10
+    let carried = 0
+    for (let j = Math.floor(cy - r); j <= cy + r; j++) {
+      if (j < 2 || j >= height - 2) continue
+      for (let i = Math.floor(cx - r); i <= cx + r; i++) {
+        if (i < 2 || i >= width - 2) continue
+        const along = (i - cx) * dx + (j - cy) * dy
+        const across = (j - cy) * dx - (i - cx) * dy
+        const weight = 1 - (along * along + across * across) / (r * r)
+        if (weight <= 0) continue
+        const index = j * width + i
+        const snow = Math.max(0, Math.min(this.depth[index] - floor, weight * (shovel ? 5 : 3.6)))
+        this.depth[index] -= snow
+        const side = (across < 0 ? -1 : 1) * (r + Math.abs(across) * .7 + this.grain[index]*2)
+        const row = clamp(Math.round(cy + along * dy + side * dx), 2, height - 3)
+        const col = clamp(Math.round(cx + along * dx - side * dy), 2, width - 3)
+        const bank = row * width + col
+        const displaced = Math.min(32 - this.depth[bank], snow * (shovel ? .3 : .6))
+        this.depth[bank] += displaced
+        carried += snow - displaced
+      }
+    }
+    this.dirty(Math.floor(cx) - 16, Math.floor(cy) - 16, Math.ceil(cx) + 16, Math.ceil(cy) + 16)
+    return carried * .58
+  }
+
   stamp(x: number, y: number, radius: number, amount: number) {
     const cx = x * scale, cy = y * scale, r = radius * scale
     const x0 = Math.max(2, Math.floor(cx-r)), x1 = Math.min(width-2, Math.ceil(cx+r))
@@ -30,9 +72,13 @@ export class Terrain {
         const index = j*width+i
         // Pressing a hollow displaces some powder into a raised rim.
         const shape = amount < 0 ? (1-d)**2 * (1-2.7*d) : (1-d)**2
-        this.depth[index] = clamp(this.depth[index] + amount*shape, -12, 32)
+        this.depth[index] = clamp(this.depth[index] + amount*shape, -16, 32)
       }
     }
+    this.dirty(x0, y0, x1, y1)
+  }
+
+  private dirty(x0: number, y0: number, x1: number, y1: number) {
     this.left = Math.max(1, Math.min(this.left, x0-12))
     this.top = Math.max(1, Math.min(this.top, y0-12))
     this.right = Math.min(width-2, Math.max(this.right, x1+12))
@@ -58,13 +104,14 @@ export class Terrain {
           const i = y*width+x
           this.slide(i, i+1)
           this.slide(i, i+width)
-          const slope = (z[i+1]-z[i-1])*.56 + (z[i+width]-z[i-width])*.72
-          const light = slope + z[i]*.085
+          const slope = (z[i+1]-z[i-1])*.34 + (z[i+width]-z[i-width])*.42
+          // Keep a blue occlusion shadow in the trough even on its sunlit wall.
+          const light = slope + Math.min(0,z[i])*.31 + Math.max(0,z[i])*.075
           const p = i*4
-          pixels.data[p] = light < 0 ? 65 : 255
-          pixels.data[p+1] = light < 0 ? 137 : 255
-          pixels.data[p+2] = light < 0 ? 223 : 255
-          pixels.data[p+3] = Math.min(190, Math.abs(light)*70)
+          pixels.data[p] = light < 0 ? 54 : 255
+          pixels.data[p+1] = light < 0 ? 120 : 255
+          pixels.data[p+2] = light < 0 ? 204 : 255
+          pixels.data[p+3] = Math.min(164, Math.abs(light)*60) * (1+this.grain[i]*.42)
         }
       }
       this.ctx.putImageData(pixels, 0, 0, left, top, right-left, bottom-top)

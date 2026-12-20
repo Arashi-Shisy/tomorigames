@@ -3,22 +3,32 @@ import { createRoot } from 'react-dom/client'
 import { Icon } from './Icon'
 import { play, setSound } from './sound'
 import { SnowPlay } from './games/snow/SnowPlay'
+import { PuddingShop } from './games/pudding/PuddingShop'
+import { Delivery } from './games/delivery/Delivery'
+import deliveryCover from './art/deliveryCover.webp'
+import puddingCover from './art/puddingCover.webp'
 import cover from './art/cover.webp'
 import logo from './art/logo.webp'
 import './styles/tokens.css'
 
 const games = [
   { id: 'snow', title: 'ゆきあそび', cover, Screen: SnowPlay },
+  { id: 'pudding', title: 'プリンやさん', cover: puddingCover, Screen: PuddingShop },
+  { id: 'delivery', title: 'おにもつやさん', cover: deliveryCover, Screen: Delivery },
 ]
 
 function App() {
   const [route, setRoute] = useState(location.hash)
   const [sound, changeSound] = useState(true)
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(() => Math.max(0, games.findIndex(item => route === '#/' + item.id)))
   const game = games.find(item => route === '#/' + item.id)
   const entry = games[page]
   useEffect(() => {
-    const onRoute = () => setRoute(location.hash)
+    const onRoute = () => {
+      setRoute(location.hash)
+      const index = games.findIndex(item => location.hash === '#/' + item.id)
+      if (index >= 0) setPage(index)
+    }
     window.addEventListener('hashchange', onRoute)
     return () => window.removeEventListener('hashchange', onRoute)
   }, [])
@@ -36,7 +46,10 @@ function App() {
         {games.length > 1 && [-1,1].map(delta =>
           <button key={delta} className={'round turn ' + (delta < 0 ? 'prev' : 'next')}
             aria-label={delta < 0 ? 'まえへ' : 'つぎへ'}
-            onClick={() => setPage((page + delta + games.length) % games.length)}><Icon name="next"/></button>)}
+            onClick={() => {
+              play('press')
+              setPage((page + delta + games.length) % games.length)
+            }}><Icon name="next"/></button>)}
         <a className="start" href={'#/' + entry.id} onClick={() => play('press')}>
           <img src={entry.cover} alt=""/>
           <span><Icon name="play"/>{entry.title}</span>

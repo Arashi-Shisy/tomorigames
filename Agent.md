@@ -14,6 +14,8 @@
 3. `docs/TABLET_REQUIREMENTS.md`：横画面、タッチ、アクセシビリティ、実機確認。
 4. `README.md`：開発・ビルド・Pages 配置。
 5. `docs/SNOW_PLAY.md`：ホームの構図と雪遊びの操作・受け入れ条件。
+6. `docs/PUDDING_SHOP.md`：プリンづくり、陳列と接客の進行条件。
+7. `docs/DELIVERY.md`：おにもつやさんの積み込み、配達と手渡しの進行条件。
 
 ## 実装方針
 

@@ -1,0 +1,227 @@
+.delivery {
+  --line: clamp(3px, .45vmin, 6px);
+  --words: clamp(17px, min(2.4vw, 3.7dvh), 44px);
+  color: var(--cocoa);
+  background: #ffe6a6 url('../../art/town.webp') center / 100% 100% no-repeat;
+  font-size: var(--words);
+  white-space: nowrap;
+}
+.delivery.porch { background-image: url('../../art/doorstep.webp'); }
+.delivery h1 {
+  position: absolute;
+  inset: .6% 19% auto;
+  margin: 0;
+  text-align: center;
+  font-weight: 400;
+  font-size: min(5.5vw, 8.1dvh);
+  line-height: 1.38;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .22em white;
+  filter: drop-shadow(0 .07em .02em #65381b24);
+}
+.delivery-art { display: block; width: 100%; height: 100%; pointer-events: none; }
+.cottage {
+  position: absolute;
+  translate: -50% 0;
+  width: 27%;
+  top: 13%;
+  height: 35%;
+  border-radius: 35% 35% 15% 15%;
+}
+.cottage:active { background: #fff5ad40; }
+.cottage.here::after {
+  content: '';
+  position: absolute;
+  width: 15%;
+  height: 13%;
+  left: 51%;
+  bottom: 22%;
+  clip-path: polygon(0 0,100% 0,50% 100%);
+  background: #ffe151;
+  animation: point-to-door .36s ease-in-out 3 alternate;
+}
+.cottage.here::before {
+  content: '';
+  position: absolute;
+  width: 21%;
+  height: 19%;
+  left: 48%;
+  bottom: 18%;
+  background: var(--cocoa);
+  clip-path: polygon(0 0,100% 0,50% 100%);
+  animation: point-to-door .36s ease-in-out 3 alternate;
+}
+.delivery-van {
+  position: absolute;
+  bottom: 26%;
+  translate: -50% 0;
+  width: min(32vw, 44dvh);
+  aspect-ratio: 1.5;
+  touch-action: none;
+  cursor: grab;
+  transition: left .65s cubic-bezier(.29,.08,.22,1);
+}
+.delivery-van.driving { transition: none; cursor: grabbing; }
+.delivery-van.parked {
+  left: 17%;
+  width: min(27vw, 38dvh);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.delivery-van::before {
+  content: '';
+  position: absolute;
+  inset: 91% 4% -1%;
+  border-radius: 50%;
+  background: #af5e214f;
+}
+.van-body, .van-body img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.van-body.leftward { transform: scaleX(-1); }
+.cargo { position: absolute; left: 4%; width: 39%; bottom: 44%; animation: pack .25s ease-out; }
+.leftward .cargo { transform: scaleX(-1); }
+.dispatch {
+  position: absolute;
+  inset: 76% 4% 2% 3%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.courier-helper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30%;
+  height: 100%;
+  gap: .22em;
+}
+.courier-helper .delivery-art { width: 47%; height: 92%; }
+.directions, .hello {
+  position: relative;
+  text-align: center;
+  border: var(--line) solid #834216;
+  border-radius: 49% 51% 49% 45% / 52% 50% 47% 48%;
+  padding: .55em .64em .7em;
+  background: var(--paper);
+  line-height: 1.36;
+  box-shadow: 0 .1em .1em #82350f29;
+}
+.directions::before, .hello::after {
+  content: '';
+  position: absolute;
+  width: .72em;
+  height: .68em;
+  background: inherit;
+  border-left: inherit;
+  border-bottom: inherit;
+  left: -.27em;
+  bottom: 16%;
+  transform: skew(-25deg) rotate(9deg);
+}
+.loading-bench {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-around;
+  height: 100%;
+  gap: var(--space-3);
+}
+.parcel, .loaded-space { width: 30%; height: 100%; }
+.parcel {
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.parcel > .delivery-art { min-height: 0; filter: drop-shadow(.22em .2em 0 #9e48194a); }
+.parcel:active > .delivery-art { scale: .94; }
+.parcel.lifted > .delivery-art { opacity: .36; }
+.held-box {
+  position: fixed;
+  z-index: 2;
+  width: min(16vw, 20dvh);
+  aspect-ratio: 1;
+  translate: -50% -72%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px #57210666);
+}
+.delivery-action {
+  background: #ffe151;
+  border-radius: 3em;
+  border: var(--rim) solid var(--cocoa);
+  font-size: 1.55em;
+  padding: .32em .9em .48em;
+  display: flex;
+  align-items: center;
+  gap: .24em;
+  box-shadow: inset 0 .1em #fff59b, inset 0 -.17em #ffa925, 0 .11em #9d4b19;
+}
+.delivery-action svg { width: 1.35em; }
+.delivery-action:active { transform: translateY(4px); }
+.door-friend {
+  position: absolute;
+  inset: 17% 34% 35%;
+}
+.resident { width: 100%; height: 100%; animation: arrive .38s ease-out; }
+.hello {
+  position: absolute;
+  width: max-content;
+  left: 88%;
+  bottom: 72%;
+  font-size: 1.25em;
+  padding: .6em .88em .75em;
+}
+.delivered, .parcel-arrival {
+  position: absolute;
+  width: 58%;
+  height: 47%;
+  left: 21%;
+  bottom: -2%;
+  animation: unwrap .4s .52s ease-out both;
+  filter: drop-shadow(0 .1em .08em #65250d44);
+}
+.parcel-arrival { animation: handoff .54s ease-out forwards; }
+@keyframes point-to-door { to { translate: 0 -.32em; } }
+@keyframes pack { from { translate: 0 -30%; scale: .74; } }
+@keyframes arrive { from { translate: 0 -6%; scale: .76; opacity: .5; } }
+@keyframes handoff { from { translate: 0 110%; } 70% { translate: 0 0; } to { scale: .88; opacity: 0; } }
+@keyframes unwrap { 0% { scale: .5; opacity: 0; } 70% { translate: 0 -10%; scale: 1.12; } }
+@media (orientation: portrait) {
+  .delivery {
+    --words: clamp(15px, 2.8vw, 30px);
+  }
+  .delivery:not(.porch) { background-image: url('../../art/townTall.webp'); }
+  .delivery h1 { top: 15%; inset-inline: 3%; font-size: 7.6vw; }
+  .cottage { top: 33%; height: 22%; }
+  .delivery-van { width: 37vw; bottom: 20%; }
+  .dispatch { top: 81%; left: 2%; right: 2%; gap: 0; }
+  .courier-helper { flex-direction: column-reverse; gap: 0; }
+  .courier-helper .delivery-art { width: 60%; height: 49%; }
+  .directions { font-size: .93em; padding: .22em .8em .35em; }
+  .directions::before { display: none; }
+  .delivery.porch { background-size: auto 100%; }
+  .door-friend { inset: 21% 24% 37%; }
+  .hello { font-size: 1.22em; bottom: 97%; left: 50%; translate: -50% 0; }
+  .delivery.porch .dispatch { top: 77%; }
+  .held-box { width: 22vw; }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .delivery { --words: 14px; }
+  .delivery h1 { top: 18%; font-size: 8vw; }
+  .delivery-van { bottom: 19%; }
+  .dispatch { top: 83%; }
+  .loading-bench { gap: 4px; }
+  .courier-helper { width: 27%; }
+  .delivery-action { font-size: 1.3em; }
+  .door-friend { inset: 27% 20% 35%; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .delivery h1 { font-size: 6.5dvh; }
+  .delivery, .delivery + .sound { --edge: 10px; }
+  .delivery { --words: 3.45dvh; }
+  .delivery .round, .delivery + .sound { --top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .delivery *, .delivery *::before, .delivery *::after { transition: none; animation: none; }
+  .delivery .parcel-arrival { display: none; }
+}

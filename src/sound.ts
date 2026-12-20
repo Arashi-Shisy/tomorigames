@@ -6,7 +6,7 @@ export function setSound(value: boolean) {
   if (!enabled) void context?.suspend()
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw') {
+export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn') {
   if (!enabled || !window.AudioContext) return
   const ctx = context ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
@@ -29,17 +29,22 @@ export function play(effect: 'press' | 'snow' | 'win' | 'throw') {
     source.start()
     return
   }
-  const notes = effect === 'win' ? [523, 659, 784, 1047] : [660, 880]
+  const notes = {
+    win: [523, 659, 784, 1047], coin: [988, 1319], press: [660, 880],
+    bell: [784, 622], horn: [330, 392],
+  }[effect]
   notes.forEach((hz, i) => {
     const osc = ctx.createOscillator()
     const gain = ctx.createGain()
-    const at = now + i * 0.085
+    const at = now + i * (effect === 'bell' ? .29 : .085)
+    const duration = effect === 'bell' ? .85 : .38
+    if (effect === 'horn') osc.type = 'triangle'
     osc.frequency.value = hz
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(0.08, at + 0.012)
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.38)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration)
     osc.connect(gain).connect(ctx.destination)
     osc.start(at)
-    osc.stop(at + 0.4)
+    osc.stop(at + duration + .02)
   })
 }

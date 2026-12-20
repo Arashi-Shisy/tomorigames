@@ -75,44 +75,37 @@ export function drawField(canvas: HTMLCanvasElement, world: SnowWorld, now: numb
     const x = X(a), y = Y(a)
     const unit = u*(.8+a.y/1400)
     const pop = reduced || age>380 ? 1 : 1+.09*Math.sin(age/380*Math.PI)
-    const size = a.size
-    const base = y + 33*unit
-    if (size<3 && a.kind===0) {
-      const r = unit*(29+Math.min(size,2)*8)
-      shadow(x,base,r)
-      sprite(1,x,base-r*.9,2*r)
-      if (size>=2) sprite(1,x,base-r*2.25,r*1.36)
-    } else if (a.kind===0 || (a.kind===2 && size>=3)) {
-      const width = (a.kind===0 ? 167 : 210)*unit*pop
-      const height = width*frames[a.kind][3]/frames[a.kind][2]
-      shadow(x,y+height*.42,width*.54)
-      sprite(a.kind,x,y,width)
-    } else if (a.kind===2 || a.kind===3) {
-      const width = unit*(78+size*38)*pop
-      shadow(x,base-4*unit,width*.5)
-      sprite(3,x,base-width*.30,width)
+    if (a.kind === 'ball') {
+      const r = a.size*u
+      shadow(x,y+r*.92,r)
+      sprite(1,x,y,r*2*pop)
+      if (world.selected === a) glint(x+r*.65,y-r*.78,13*unit)
+    } else if (a.kind === 'snowman' || a.kind === 'cave' || a.kind === 'hill') {
+      if (a.kind === 'hill' && a.size < 1.55) continue
+      const id = a.kind === 'snowman' ? 0 : a.kind === 'cave' ? 2 : 3
+      const width = unit*(id === 0 ? 105 + a.size : 85 + a.size*25)*pop
+      const height = width*frames[id][3]/frames[id][2]
+      const base = id === 0 ? y+height*.46 : y+height*.26
+      shadow(x,base,width*.51)
+      sprite(id,x,base-height*.45,width)
     } else {
       const lift = reduced ? 0 : Math.sin(limit(age/550,0,1)*Math.PI)*45*unit
-      shadow(x,base,43*unit)
-      sprite(a.kind,x,y-lift,86*unit*pop)
-    }
-    if ((a.kind===0 || a.kind===2) && size < 3 && a.kind===world.mode) {
-      glint(x+40*unit,y-59*unit,12*unit)
+      shadow(x,y+33*unit,43*unit)
+      sprite(a.kind === 'star' ? 5 : a.kind === 'gem' ? 6 : 7,x,y-lift,80*unit*pop)
     }
   }
 
-  if (world.mode===4) {
-    const t = world.treasure
-    const r = u*(reduced ? 18 : 17+3*Math.sin(now/230))
-    glint(X(t),Y(t),r*1.4)
-    glint(X(t)+32*u,Y(t)-25*u,r*.66)
-    glint(X(t)-28*u,Y(t)+17*u,r*.52)
+  const s = world.stroke
+  if (s && !s.moving && s.length > 30 && !s.dug) {
+    const width = u * Math.min(84,Math.sqrt(s.snow)*1.5)
+    sprite(3,X(s.last),Y(s.last)-width*.23,width)
   }
-  if (world.ball) {
-    const b = world.ball, r = b.radius*u
-    shadow(X(b),Y(b)+r,r)
-    sprite(1,X(b),Y(b),r*2)
-  }
+  const t = world.treasure
+  const r = u*(world.mode ? 17 : 11)
+  glint(X(t),Y(t),r*1.4)
+  glint(X(t)+25*u,Y(t)-20*u,r*.66)
+  glint(X(t)-21*u,Y(t)+14*u,r*.52)
+
   for (const f of world.flights) {
     const t = limit((now-f.start)/f.duration,0,1)
     const x = X(f)+(X(f.target)-X(f))*t, y = Y(f)+(Y(f.target)-Y(f))*t

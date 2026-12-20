@@ -1,6 +1,6 @@
 .snow {
   background: #eaf5ff url('../../art/field.webp') center / 100% 100% no-repeat;
-  --tool-height: min(22dvh, 17vw);
+  --tool-height: clamp(74px, 14dvh, 136px);
 }
 .field {
   position: absolute;
@@ -11,14 +11,13 @@
   cursor: crosshair;
 }
 .field:focus-visible { outline-offset: -5px; }
-.reset { right: calc(var(--right) + var(--round) + 16px); }
 .friends {
   position: absolute;
   display: flex;
   align-items: end;
-  width: min(28vw, 42dvh);
+  width: min(19vw, 28dvh);
   left: 2%;
-  bottom: 37%;
+  top: 24%;
 }
 .friends span {
   background-image: url('../../art/characters.webp');
@@ -33,16 +32,16 @@
 @keyframes hop { 50% { transform: translateY(-9%); } }
 .hint {
   position: absolute;
-  bottom: calc(37% + min(22.5vw, 34dvh));
-  left: 5%;
+  top: 14%;
+  left: 3%;
   background: var(--paper);
   border: max(3px,.42vmin) solid #854e2a;
   padding: .65em 1.1em;
   border-radius: 45% 48% 44% 45% / 50% 45% 54% 50%;
   color: var(--cocoa);
   width: max-content;
-  max-width: max(190px, 21vw);
-  font-size: clamp(16px, 2.45vmin, 32px);
+  max-width: max(210px, 26vw);
+  font-size: clamp(16px, 2.05vmin, 32px);
   text-align: center;
   line-height: 1.55;
   pointer-events: none;
@@ -65,29 +64,34 @@
 .tools {
   position: absolute;
   display: flex;
-  justify-content: center;
   left: max(24px, env(safe-area-inset-left));
-  right: var(--right);
   gap: clamp(12px, 1.2vw, 24px);
   bottom: max(24px,env(safe-area-inset-bottom));
   height: var(--tool-height);
 }
 .tools button {
   position: relative;
-  width: min(17vw, 24dvh);
+  width: calc(var(--tool-height) * 1.13);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: .12em;
-  font-size: clamp(16px, min(2.25vw, 3.05dvh), 38px);
+  font-size: clamp(16px, min(1.7vw, 2.15dvh), 23px);
   line-height: 1.4;
   -webkit-text-stroke: .02em;
   white-space: nowrap;
   isolation: isolate;
 }
 .tools button:active { transform: translateY(3px); }
-.tools svg:not(.cloud) { width: 76%; height: 53%; overflow: hidden; }
+.snow-tool {
+  height: 55%;
+  aspect-ratio: 1;
+  background: url('../../art/snowTools.webp') left center / 200% 100%;
+}
+.tools button + button .snow-tool { background-position: right center; }
+.snow .undo { top: auto; right: var(--right); bottom: max(24px,env(safe-area-inset-bottom)); }
+.undo:disabled { opacity: .45; cursor: default; }
 .cloud {
   position: absolute;
   inset: 0;
@@ -136,27 +140,14 @@ dialog button {
 dialog button + button { background: white; }
 .retry { position: absolute; top: 45%; left: 40%; }
 @media (max-aspect-ratio: 1/1) {
-  .snow { --tool-height: 17vw; background-size: auto 100%; }
-  .friends { bottom: 61%; width: 31vw; }
-  .hint { bottom: calc(61% + 24vw); max-width: 35vw; }
+  .snow { --tool-height: clamp(80px, 15vw, 122px); background-size: auto 100%; }
+  .friends { width: 26vw; top: 23%; }
+  .hint { top: 16%; font-size: clamp(14px,2.3vw,22px); }
 }
-@media (max-width: 660px) and (orientation: portrait) {
-  .tools { height: 25%; flex-wrap: wrap; align-content: end; gap: 12px; }
-  .tools button { width: 27%; height: 46%; }
-  .tools button:first-child { width: 31%; }
-  .tools button span { font-size: 14px; }
-  .hint { max-width: 47vw; padding: 8px 12px; }
-  .friends { bottom: 58%; }
-  .hint { bottom: calc(58% + 24vw); }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .hint { left: max(92px, 16vw); bottom: 71%; max-width: 40vw; padding: 6px 10px; }
-  .tools { bottom: 12px; }
-  .tools svg:not(.cloud) { height: 48%; }
-}
-@media (max-width: 560px) and (orientation: landscape) {
-  .hint { top: 10px; bottom: auto; max-width: calc(100vw - 262px); }
-  .tools { left: 12px; right: 12px; }
+@media (max-height: 640px) and (orientation: landscape) {
+  .hint { left: max(94px, 12vw); top: 6%; padding: 7px 12px; font-size: 14px; }
+  .friends { top: 19%; }
+  .tools { bottom: 14px; }
   .tools button { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

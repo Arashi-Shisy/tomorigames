@@ -1,23 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
 import { SnowWorld, limit, tools, type Point } from './world'
-import { drawField, frames, sheet } from './render'
+import { drawField, sheet } from './render'
 import './snow.css'
 
 // Keep this tab's snow when visiting the cover. No tracking or persistent storage.
-let snow = new SnowWorld(true)
-
-function ToolArt({index}: {index:number}) {
-  const [x,y,w,h] = frames[index]
-  return <svg aria-hidden="true" viewBox={[x,y,w,h].join(' ')}>
-    <clipPath id={'art'+index}><rect x={x} y={y} width={w} height={h}/></clipPath>
-    <filter id={'edge'+index} x={x} y={y} width={w} height={h} filterUnits="userSpaceOnUse">
-      <feComponentTransfer><feFuncA type="linear" slope="2.5" intercept="-1.4"/></feComponentTransfer>
-    </filter>
-    <image href={sheet.src} width="1774" height="887" filter={'url(#edge'+index+')'} clipPath={'url(#art'+index+')'}/>
-  </svg>
-}
+let snow = new SnowWorld()
 
 function Cloud() {
   return <svg className="cloud" viewBox="0 0 180 152" preserveAspectRatio="none" aria-hidden="true">
@@ -35,6 +25,7 @@ export function SnowPlay() {
   const [mode, setMode] = useState(snow.mode)
   const [message, setMessage] = useState(snow.message)
   const [joy, setJoy] = useState(false)
+  const [canUndo, setCanUndo] = useState(false)
   const [broken, setBroken] = useState(false)
 
   useEffect(() => {
@@ -46,10 +37,10 @@ export function SnowPlay() {
       snow.tick(now,motion.matches)
       drawField(surface,snow,now,motion.matches,cursor.current)
       setMessage(snow.message)
+      setCanUndo(snow.history.length > 0)
       const happy = now-snow.joy < 1800
       setJoy(happy)
-      if (happy || snow.terrain.settling || snow.flights.length || snow.particles.length ||
-        (snow.mode===4 && !motion.matches)) request()
+      if (happy || snow.terrain.settling || snow.flights.length || snow.particles.length) request()
     }
     function request() {
       if (!frame) frame = requestAnimationFrame(draw)
@@ -81,8 +72,8 @@ export function SnowPlay() {
 
   function point(e:PointerEvent<HTMLCanvasElement>) {
     const bounds = e.currentTarget.getBoundingClientRect()
-    const x = limit(1000*(e.clientX-bounds.left)/bounds.width, 75, 925)
-    const y = limit(600*(e.clientY-bounds.top)/bounds.height, 190, 406)
+    const x = limit(1000*(e.clientX-bounds.left)/bounds.width, 9, 991)
+    const y = limit(600*(e.clientY-bounds.top)/bounds.height, 143, 589)
     return {x,y}
   }
   function cancel() {
@@ -101,6 +92,7 @@ export function SnowPlay() {
       aria-description="ゆきを タッチ。キーボードでは やじるしで うごいて スペースで あそぶ"
       onPointerDown={e=>{
         if (active.current!==null || e.button!==0) return
+        if (e.clientY < e.currentTarget.getBoundingClientRect().height * .22) return
         active.current=e.pointerId
         e.currentTarget.setPointerCapture(e.pointerId)
         cursor.current=undefined
@@ -109,7 +101,15 @@ export function SnowPlay() {
       }}
       onPointerMove={e=>{
         if (active.current!==e.pointerId) return
-        snow.move(point(e),performance.now())
+        const samples = e.nativeEvent.getCoalescedEvents?.() ?? []
+        const now = performance.now()
+        if (samples.length) {
+          const b = e.currentTarget.getBoundingClientRect()
+          for (const sample of samples) snow.move({
+            x:limit((sample.clientX-b.left)*1000/b.width,9,991),
+            y:limit((sample.clientY-b.top)*600/b.height,143,589),
+          },now)
+        } else snow.move(point(e),now)
         wake.current()
       }}
       onPointerUp={e=>{
@@ -124,18 +124,22 @@ export function SnowPlay() {
       onKeyDown={e=>{
         const p = cursor.current ?? {x:650,y:372}
         if (e.key==='Enter' || e.key===' ') {
-          if (!e.repeat) {
-            snow.down(p,performance.now())
-            snow.up(p,performance.now())
-          }
-        } else if (e.key==='ArrowLeft') p.x = Math.max(75,p.x-42)
-        else if (e.key==='ArrowRight') p.x = Math.min(925,p.x+42)
-        else if (e.key==='ArrowUp') p.y = Math.max(190,p.y-35)
-        else if (e.key==='ArrowDown') p.y = Math.min(406,p.y+35)
+          if (!e.repeat) snow.down({...p},performance.now())
+        } else if (e.key==='ArrowLeft') p.x = Math.max(9,p.x-24)
+        else if (e.key==='ArrowRight') p.x = Math.min(991,p.x+24)
+        else if (e.key==='ArrowUp') p.y = Math.max(143,p.y-24)
+        else if (e.key==='ArrowDown') p.y = Math.min(589,p.y+24)
         else return
         e.preventDefault()
         cursor.current = p
+        snow.move({...p},performance.now())
         wake.current()
+      }}
+      onKeyUp={e=>{
+        if ((e.key==='Enter' || e.key===' ') && cursor.current) {
+          snow.up(cursor.current,performance.now())
+          wake.current()
+        }
       }}>ゆきを さわってね</canvas>
     <button className={'friends'+(joy?' happy':'')} aria-label="プリンと マフィンに てつだってもらう"
       onClick={()=>{cancel(); snow.assist(performance.now()); wake.current()}}>
@@ -145,18 +149,14 @@ export function SnowPlay() {
     <a href="#/" className="round home" aria-label="おうち" title="おうち" onClick={()=>play('press')}><Icon name="home"/></a>
     <button className="round reset" aria-label="やりなおす" title="やりなおす"
       onClick={()=>{cancel(); dialog.current?.showModal()}}><Icon name="reset"/></button>
-    <div role="group" aria-label="あそびを えらぶ" className="tools">
-      {tools.map(([title],i)=><button key={title} aria-pressed={mode===i}
-        onPointerUp={e=>{
-          // A tap immediately after a swipe can lose its synthesized click.
-          const rect = e.currentTarget.getBoundingClientRect()
-          if (e.pointerType === 'touch' && e.isPrimary && e.clientX >= rect.left && e.clientX <= rect.right &&
-            e.clientY >= rect.top && e.clientY <= rect.bottom) choose(i)
-        }}
-        onClick={()=>{ if (snow.mode !== i) choose(i) }}>
-        <Cloud/><ToolArt index={i}/><span>{title}</span>
-      </button>)}
+    <div role="group" aria-label="どうぐを えらぶ" className="tools">
+      {tools.map(([title],i)=><TapButton key={title} aria-pressed={mode===i}
+        onTap={()=>choose(i)}>
+        <Cloud/><i className="snow-tool" aria-hidden="true"/><span>{title}</span>
+      </TapButton>)}
     </div>
+    <TapButton className="round undo" aria-label="ひとつ もどす" disabled={!canUndo}
+      onTap={()=>{cancel(); snow.undo(); wake.current()}}><Icon name="undo"/></TapButton>
     {broken && <button className="retry" onClick={()=>{setBroken(false);sheet.src=sheet.src}}>えを よみなおす</button>}
     <dialog ref={dialog} aria-labelledby="resetLabel">
       <h2 id="resetLabel">ゆきを まっさらにする？</h2>

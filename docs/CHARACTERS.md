@@ -22,6 +22,14 @@
 | `characters.webp` | 雪遊びの待機と喜び。P0・E0 と P3・E3。プリンの赤いマフラーは冬の場面用。 |
 | `meadow.webp`、`tall.webp`、`logo.webp` | ホームの横・縦の草原と共通ロゴ。 |
 | `field.webp`、`objects.webp` | 雪原と雪の作品、道具、お宝の絵。 |
+| `snowTools.webp` | 雪原の絵柄に合わせた手袋とスコップ。 |
+| `puddingCover.webp` | プリンやさんの選択絵。二人の喜びの表情 E3・ポーズ P3 を参照。 |
+| `customers.webp` | 店頭の二人。正面の待機 P0・E0、注文時の開いた口と手、食事の喜び P3・E3。マフィンの模様は見る側の右。 |
+| `bakery.webp`、`kitchen.webp`、`flans.webp` | お店の背景、材料・調理道具とお皿、4色×4種類のプリン。 |
+| `deliveryCover.webp` | おにもつやさんの選択絵。二人のポーズ集と E3 をもとに、車を運転するプリンと荷物を持つマフィンを描いた差分。 |
+| `van.webp`、`parcels.webp` | プリンは P0・E3 を基にハンドルを握る。マフィンは P3・E3 を基に集荷台で案内する。進行方向で反転する車とマフィンの絵を分離。 |
+| `town.webp`、`townTall.webp`、`doorstep.webp` | 横・縦の配達先の町と、玄関の背景。 |
+| `villageFriends.webp` | 配達先のオリジナルの動物3匹と、荷物の中身6種類。 |
 
 音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
