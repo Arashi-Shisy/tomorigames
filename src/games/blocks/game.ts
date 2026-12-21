@@ -3,8 +3,18 @@ const colors = ['blue', 'red', 'green', 'yellow'] as const
 type Color = typeof colors[number]
 type Board = (Color | null)[]
 export type Point = { x: number, y: number }
-export type Tool = 0 | 1 | 'star'
-export type Game = { board: Board, pieces: Piece[], progress: number, star: boolean }
+const giftKinds = ['star', 'plane', 'rocket', 'rainbow'] as const
+export type Gift = typeof giftKinds[number]
+export type Tool = 0 | 1
+export type Game = {
+  board: Board
+  pieces: Piece[]
+  score: number
+  progress: number
+  gift: Gift | null
+  nextGift: Gift
+  effect: { gift: Gift, until: number } | null
+}
 
 function shape(name: string, ...rows: string[]) {
   const cells = rows.flatMap((row, y) => [...row].flatMap((c, x) => c === '#' ? [{ x, y }] : []))
@@ -46,20 +56,16 @@ function draw(board: Board, other?: Piece): Piece {
 export function fresh(): Game {
   const board: Board = Array(size * size).fill(null)
   const first = draw(board)
-  return { board, pieces: [first, draw(board, first)], progress: 0, star: false }
+  return { board, pieces: [first, draw(board, first)], score: 0, progress: 0, gift: null, nextGift: pick(giftKinds), effect: null }
+}
+
+export function openGift(game: Game, now: number): Game {
+  if (!game.gift || game.effect) return game
+  return { ...game, gift: null, effect: { gift: game.gift, until: now + 15_000 } }
 }
 
 export function target(game: Game, tool: Tool, { x, y }: Point) {
   if (x < 0 || y < 0 || x >= size || y >= size) return { cells: [], valid: false }
-  if (tool === 'star') {
-    const cells: number[] = []
-    for (let row = Math.max(0, y - 1); row <= Math.min(size - 1, y + 1); row++) {
-      for (let col = Math.max(0, x - 1); col <= Math.min(size - 1, x + 1); col++) {
-        cells.push(row * size + col)
-      }
-    }
-    return { cells, valid: game.star && cells.some(i => game.board[i]) }
-  }
   const piece = game.pieces[tool]
   const cells = piece.cells.map(cell => (y + cell.y) * size + x + cell.x)
   return { cells, valid: fits(game.board, piece, x, y) }
@@ -71,24 +77,27 @@ const lines = Array.from({ length: size }, (_, i) => [
   Array.from({ length: size }, (_, j) => j * size + i),
 ]).flat()
 
-export function place(game: Game, tool: Tool, point: Point) {
+export function place(game: Game, tool: Tool, point: Point, now = Date.now()) {
   const { cells, valid } = target(game, tool, point)
   if (!valid) return
   const board = [...game.board]
-  if (tool === 'star') {
-    const cleared = cells.filter(i => board[i])
-    cleared.forEach(i => board[i] = null)
-    return { game: { ...game, board, star: false }, cleared }
-  }
-
   cells.forEach(i => board[i] = game.pieces[tool].color)
-  const cleared = [...new Set(lines.filter(line => line.every(i => board[i])).flat())]
+  const full = lines.filter(line => line.every(i => board[i]))
+  const cleared = [...new Set(full.flat())]
   cleared.forEach(i => board[i] = null)
 
+  // Count both lines at an intersection. A delayed timer must not extend the bonus.
+  const effect = game.effect && now < game.effect.until ? game.effect : null
+  const points = full.length * (effect?.gift === 'star' ? 20 : 10)
   const pieces = [...game.pieces]
   const other = 1 - tool
   if (!hasRoom(board, pieces[other])) pieces[other] = draw(board)
   pieces[tool] = draw(board, pieces[other])
   const progress = (game.progress + 1) % 5
-  return { game: { board, pieces, progress, star: game.star || progress === 0 }, cleared }
+  const next = { ...game, board, pieces, progress, effect, score: game.score + points }
+  if (!game.gift && progress === 0) {
+    next.gift = game.nextGift
+    next.nextGift = pick(giftKinds.filter(kind => kind !== game.nextGift))
+  }
+  return { game: next, cleared, lineCount: full.length, points }
 }

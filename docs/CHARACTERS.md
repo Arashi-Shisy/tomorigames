@@ -71,7 +71,13 @@
 | ファイル | 内容 |
 | --- | --- |
 | `blocks/cover.webp` | `customers.webp` をもとに赤いブロックを持つプリンと積み木の上のマフィンを描いた選択絵。P0・E0 と P0・E2 の差分。 |
-| `blocks/tray.webp`、`space.webp`、`blue.webp`、`red.webp`、`green.webp`、`yellow.webp`、`star.webp`、`sparkles.webp` | 画面案から作った素材シートを WebP に分割。木枠とトレー、空きマス、4色のブロック、星と消えるときの光。 |
+| `blocks/hold-star.webp`、`hold-plane.webp`、`hold-rocket.webp`、`hold-rainbow.webp` | `customers.webp` のプリンを参照し、星、飛行機、ロケット、虹を両手で差し出す姿を描いた。P0・E2 の差分。 |
+| `blocks/gift-star.webp`、`gift-plane.webp`、`gift-rocket.webp`、`gift-rainbow.webp` | 同じ素材シートから書き出した、吹き出しに添えるプレゼントの絵。 |
+| `blocks/pilot-purin.webp`、`pilot-muffin.webp` | `customers.webp` を参照したゴーグルとスカーフのパイロット姿。 |
+| `blocks/space-purin.webp`、`space-muffin.webp`、`royal-purin.webp`、`royal-muffin.webp` | `customers.webp` を参照して二人に宇宙服、王冠とマントを着せた P3・E2 の差分。マフィンの耳の模様は見る側の右。 |
+| `blocks/sky.webp`、`cosmos.webp`、`castle.webp` | プレゼントを開いたときの背景。気球が浮かぶ空、宇宙、虹がかかるお城。 |
+| `blocks/sunburst.webp`、`lights.webp` | 星のプレゼント用の金色の背景と、星だけの得点2倍を知らせる電球の枠。 |
+| `blocks/tray.webp`、`space.webp`、`blue.webp`、`red.webp`、`green.webp`、`yellow.webp`、`star.webp`、`sparkles.webp` | 画面案から作った素材シートを WebP に分割。木枠とトレー、空きマス、4色のブロック、星とプレゼントの光。 |
 
 水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 

@@ -1,8 +1,11 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Icon } from '../../Icon'
+import { TapButton } from '../../TapButton'
 import { play } from '../../sound'
 import friends from '../../art/customers.webp'
-import { fresh, place, size, target, type Game, type Piece, type Point, type Tool } from './game'
+import lights from '../../art/blocks/lights.webp'
+import { fresh, openGift, place, size, target, type Game, type Piece, type Point, type Tool } from './game'
+import { GiftHint, gifts, Holding } from './Gifts'
 import './blocks.css'
 
 let saved: Game | undefined
@@ -24,15 +27,29 @@ const Cells = memo(function Cells({ board }: { board: Game['board'] }) {
   return board.map((color, i) => <span key={i} className={'block-tile ' + (color ?? 'empty')}/>)
 })
 
-function Friends({ face }: { face: number }) {
+function Friends({ face, costumes, children }: {
+  face: number, costumes?: { purin: string, muffin: string } | null, children?: ReactNode
+}) {
   const [failed, setFailed] = useState(false)
+  const [failedCostume, setFailedCostume] = useState<string>()
   const center = [277, 766, 1256][face]
-  return <div className="block-friends" role="img" aria-label={face === 2 ? 'よろこぶ プリンと マフィン' : 'プリンと マフィン'}>
-    {failed ? 'プリンと マフィン' : ['purin', 'muffin'].map((name, i) =>
-      <svg key={name} className={'block-' + name} aria-hidden="true"
-        viewBox={i ? [center - 210, 550, 420, 420].join(' ') : [center - 230, 30, 460, 460].join(' ')}>
-        <image href={friends} width="1536" height="1024" onError={() => setFailed(true)}/>
-      </svg>)}
+  function friend(muffin: boolean) {
+    const name = muffin ? 'マフィン' : 'プリン'
+    const costume = muffin ? costumes?.muffin : costumes?.purin
+    if (costume && failedCostume !== costumes?.purin) {
+      return <img className={muffin ? 'block-muffin' : 'block-purin'} src={costume}
+        alt={name} draggable={false} onError={() => setFailedCostume(costumes?.purin)}/>
+    }
+    if (failed) return <span>{name}</span>
+    return <svg className={muffin ? 'block-muffin' : 'block-purin'} role="img"
+      aria-label={face === 2 ? 'よろこぶ ' + name : name}
+      viewBox={muffin ? [center - 210, 550, 420, 420].join(' ') : [center - 230, 30, 460, 460].join(' ')}>
+      <image href={friends} width="1536" height="1024" onError={() => setFailed(true)}/>
+    </svg>
+  }
+  return <div className="block-friends">
+    {children ?? friend(false)}
+    {friend(true)}
   </div>
 }
 
@@ -53,9 +70,29 @@ export function Blocks() {
   const dialog = useRef<HTMLDialogElement>(null)
   const drag = useRef<Drag | null>(null)
   const preview = selected !== undefined && cursor ? target(game, selected, cursor) : undefined
-  const piece = typeof selected === 'number' ? game.pieces[selected] : undefined
+  const piece = selected === undefined ? undefined : game.pieces[selected]
+  const gift = game.effect ? null : game.gift
+  const theme = game.effect && gifts[game.effect.gift]
+  const upcoming = gifts[game.gift ?? game.nextGift]
 
   useEffect(() => { saved = game }, [game])
+
+  useEffect(() => {
+    for (const src of [lights, upcoming.held, upcoming.icon, upcoming.scene, ...Object.values(upcoming.costumes ?? {})]) {
+      if (!src) continue
+      const image = new Image()
+      image.src = src
+    }
+  }, [upcoming])
+
+  useEffect(() => {
+    const effect = game.effect
+    if (!effect) return
+    const timer = window.setTimeout(() => {
+      setGame(current => current.effect === effect ? { ...current, effect: null } : current)
+    }, Math.max(0, effect.until - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [game.effect])
 
   useEffect(() => {
     if (!reaction) return
@@ -79,17 +116,16 @@ export function Blocks() {
   function commit(tool: Tool, point: Point) {
     const result = place(game, tool, point)
     if (!result) {
-      setReaction({ text: tool === 'star' ? 'うえに のせてね' : 'あいてる ところに！', happy: false })
+      setReaction({ text: 'あいてる ところに！', happy: false })
       return
     }
     past.push(game)
     if (past.length > 12) past.shift()
     update(result.game)
-    const gift = !game.star && result.game.star
-    const clear = result.cleared.length > 0
-    play(clear ? 'win' : gift ? 'bell' : 'pat')
+    const present = !game.effect && !game.gift && result.game.gift
+    play(result.points ? 'win' : present ? 'bell' : 'pat')
     setReaction({
-      text: gift ? 'ほしを どうぞ！' : clear ? 'きえたね！' : 'おけたね！',
+      text: result.points ? `${result.lineCount}れつ！ +${result.points}てん` : 'おけたね！',
       happy: true, cleared: result.cleared,
     })
   }
@@ -109,10 +145,10 @@ export function Blocks() {
     const x = (e.clientX - rect.left) * size / rect.width
     const y = (e.clientY - rect.top) * size / rect.height
     if (x < 0 || x >= size || y < 0 || y >= size) return
-    const shape = tool === 'star' ? undefined : game.pieces[tool]
+    const shape = game.pieces[tool]
     return limit({
-      x: Math.round(x - (shape?.width ?? 1) / 2),
-      y: Math.round(y - (shape?.height ?? 1) / 2),
+      x: Math.round(x - shape.width / 2),
+      y: Math.round(y - shape.height / 2),
     }, shape)
   }
 
@@ -126,7 +162,10 @@ export function Blocks() {
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { id: e.pointerId, start: { x: e.clientX, y: e.clientY }, tool, fromBoard, moved: false }
-    if (fromBoard) setCursor(position(e, tool))
+    if (fromBoard) {
+      setReaction(undefined)
+      setCursor(position(e, tool))
+    }
     else {
       setCursor(undefined)
       choose(tool)
@@ -169,20 +208,36 @@ export function Blocks() {
     e.preventDefault()
   }
 
-  const hint = reaction?.text ?? (selected === 'star' ? 'ここを けそう！'
-    : selected !== undefined ? 'どこに おく？' : past.length ? 'いちれつ ならべよう' : 'ここに おこう！')
+  function celebrate() {
+    if (!gift || drag.current) return
+    setGame(openGift(game, Date.now()))
+    setReaction({ text: gifts[gift].effect + '！', happy: true })
+    play('win')
+  }
+
   const active = selected !== undefined
-  return <main className="blocks" tabIndex={-1} aria-label="ぶろっく"
-    style={{ '--board-size': size } as CSSProperties}
+  const hint = reaction?.text ?? (active ? 'どこに おく？' : theme ? theme.effect + '！'
+    : past.length ? 'いちれつ ならべよう' : 'ここに おこう！')
+  return <main className="blocks" data-effect={game.effect?.gift} tabIndex={-1} aria-label="ぶろっく"
+    style={{ '--board-size': size, '--lights': 'url(' + lights + ')' } as CSSProperties}
     onPointerMove={move} onPointerUp={end}
     onPointerCancel={e => { if (drag.current?.id === e.pointerId) cancel() }}
     onLostPointerCapture={e => { if (drag.current?.id === e.pointerId) cancel() }}>
-    <a className="round home" href="#/" aria-label="ホーム" onClick={() => play('press')}><Icon name="home"/></a>
+    {theme?.scene && <div className="block-scenery" aria-hidden="true"
+      style={{ backgroundImage: 'url(' + theme.scene + ')' }}/>}
+    <TapButton className="round home" aria-label="ホーム" onTap={() => {
+      play('press')
+      location.hash = '#/'
+    }}><Icon name="home"/></TapButton>
+    <output className="block-score" aria-label="ごうけい" aria-atomic="true">
+      <span key={game.score}>{game.score}<small>てん</small></span>
+      {game.effect?.gift === 'star' && <b>2ばい</b>}
+    </output>
     <h1>ぶろっく</h1>
-    <button className="round reset" aria-label="やりなおす" onClick={() => {
+    <TapButton className="round reset" aria-label="やりなおす" onTap={() => {
       cancel()
       dialog.current?.showModal()
-    }}><Icon name="reset"/></button>
+    }}><Icon name="reset"/></TapButton>
     <div className="block-play">
       <div className="block-frame">
         <button className="block-board" ref={board} onPointerDown={e => start(e)} onKeyDown={keyboard}
@@ -191,16 +246,23 @@ export function Blocks() {
             if (e.detail === 0 && !drag.current && selected !== undefined) commit(selected, cursor ?? { x: 0, y: 0 })
           }}>
           <Cells board={game.board}/>
-          {preview?.cells.map(i => <span key={i}
+          {piece && preview?.cells.map(i => <span key={i}
             style={{ gridArea: cellArea(i) }}
-            className={'block-mark ' + (!preview.valid ? 'blocked' : piece ? 'block-tile ' + piece.color : 'erase')}/>)}
+            className={'block-mark ' + (preview.valid ? 'block-tile ' + piece.color : 'blocked')}/>)}
           {reaction?.cleared?.map(i => <span key={i} className="block-pop"
-            style={{ gridArea: cellArea(i) }}/>)}
+            style={{ gridArea: cellArea(i), animationDelay: (i % size + Math.floor(i / size)) * 18 + 'ms' }}/>)}
         </button>
       </div>
       <div className={'block-company' + (reaction?.happy ? ' happy' : '')}>
-        <div className="block-hint" role="status">{hint}</div>
-        <Friends face={reaction?.happy ? 2 : active ? 1 : 0}/>
+        <div className="block-hint" role="status" aria-atomic="true">
+          {gift && !active && !reaction?.cleared?.length ? <GiftHint gift={gift}/> : hint}
+        </div>
+        <Friends face={reaction?.happy ? 2 : active ? 1 : 0} costumes={theme?.costumes}>
+          {gift && <TapButton className="block-purin block-gift" onTap={celebrate}
+            aria-label={`プリンの ${gifts[gift].name}。タッチで ${gifts[gift].effect}`}>
+            <Holding key={gift} gift={gift}/>
+          </TapButton>}
+        </Friends>
       </div>
       <div className="block-tray">
         {([0, 1] as const).map(i => <button key={i} aria-pressed={selected === i}
@@ -210,15 +272,12 @@ export function Blocks() {
         </button>)}
       </div>
       <div className="block-actions">
-        {game.star && <button className="block-gift" aria-label="おほしさま まわりを けす"
-          aria-pressed={selected === 'star'} onPointerDown={e => start(e, 'star')}
-          onClick={e => { if (e.detail === 0) choose('star', true) }}><span>★</span></button>}
-        <button className="block-undo" disabled={!past.length} aria-label="ひとつ もどす"
-          onClick={() => { update(past.pop()!); play('press') }}><Icon name="undo"/>もどす</button>
+        <TapButton className="block-undo" disabled={!past.length} aria-label="ひとつ もどす"
+          onTap={() => { update(past.pop()!); play('press') }}><Icon name="undo"/>もどす</TapButton>
       </div>
     </div>
-    {ghost && <span className="block-ghost" style={{ left: ghost.x, top: ghost.y }}>
-      {piece ? <Shape piece={piece}/> : <span className="block-gift"/>}
+    {ghost && piece && <span className="block-ghost" style={{ left: ghost.x, top: ghost.y }}>
+      <Shape piece={piece}/>
     </span>}
     <dialog ref={dialog} aria-labelledby="reset-blocks">
       <h2 id="reset-blocks">あたらしく はじめる？</h2>
