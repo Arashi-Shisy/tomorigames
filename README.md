@@ -60,11 +60,17 @@
 
 [おふろあそびの道具と遊び方](docs/BATH.md)
 
+## ぶろっく
+
+右のトレーに出てくる形を指で運んで、10×10の盤に並べます。形と置き場所を順番にタップしても遊べます。縦か横が一列そろうと色に関係なく消えます。時間制限はありません。プリンとマフィンから星をもらったら、消したい場所へ運んでみましょう。
+
+[ぶろっくの遊び方と操作](docs/BLOCKS.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -84,6 +90,7 @@ src/games/dance/             ポーズのお手本と「できたよ」の進行
 src/games/doctor/            診察道具、絆創膏と包帯、患者さんの交代
 src/games/hide/              かくれんぼの場所、手がかりと探す順番
 src/games/bath/              湯船、カップの水移し、鏡、泡とおもちゃ
+src/games/blocks/            ぶろっくの配置、列の消去と星のプレゼント
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値

@@ -66,6 +66,13 @@
 | `bath/soap.webp`、`shower.webp`、`duck.webp`、`boat.webp` | シャンプー、シャワー、アヒル、船。 |
 | `bath/bomb.webp`、`gun.webp`、`towel.webp`、`dryer.webp` | 入浴剤、水鉄砲、タオル、ドライヤー。 |
 
+2026年12月21日追加の「ぶろっく」は、両者の三面図、表情集とポーズ集を参照し、ゲーム中に `customers.webp` の待機（P0・E0）、期待（P0・E2）、喜び（P3・E3）を反転せず再利用します。次の画像は Image Gen で制作したアプリ用の非公式素材です。
+
+| ファイル | 内容 |
+| --- | --- |
+| `blocks/cover.webp` | `customers.webp` をもとに赤いブロックを持つプリンと積み木の上のマフィンを描いた選択絵。P0・E0 と P0・E2 の差分。 |
+| `blocks/tray.webp`、`space.webp`、`blue.webp`、`red.webp`、`green.webp`、`yellow.webp`、`star.webp`、`sparkles.webp` | 画面案から作った素材シートを WebP に分割。木枠とトレー、空きマス、4色のブロック、星と消えるときの光。 |
+
 水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
 ### 原本

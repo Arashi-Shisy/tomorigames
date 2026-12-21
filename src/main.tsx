@@ -10,6 +10,8 @@ import { Doctor } from './games/doctor/Doctor'
 import { HideAndSeek } from './games/hide/HideAndSeek'
 import { BathPlay } from './games/bath/BathPlay'
 import { Bedtime } from './games/bedtime/Bedtime'
+import { Blocks } from './games/blocks/Blocks'
+import blocksCover from './art/blocks/cover.webp'
 import bedtimeCover from './art/bedtime/cover.webp'
 import bathCover from './art/bathCover.webp'
 import hideCover from './art/hideCover.webp'
@@ -30,6 +32,7 @@ const games = [
   { id: 'hide', title: 'かくれんぼ', cover: hideCover, Screen: HideAndSeek },
   { id: 'bath', title: 'おふろあそび', cover: bathCover, Screen: BathPlay },
   { id: 'bedtime', title: 'ねかしつけ', cover: bedtimeCover, Screen: Bedtime },
+  { id: 'blocks', title: 'ぶろっく', cover: blocksCover, Screen: Blocks },
 ]
 
 function App() {
