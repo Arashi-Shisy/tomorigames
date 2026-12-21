@@ -1,0 +1,114 @@
+.bedtime {
+  display:grid;
+  grid-template-rows: 1fr clamp(118px,20dvh,18vw);
+  min-height: 500px;
+  color:var(--cocoa);
+  background:#aca7ef;
+}
+.bedtime img { pointer-events:none; -webkit-user-drag:none }
+.bed-room {
+  position:relative; container-type:size; overflow:clip;
+  background:url('../../art/bedtime/room.webp') center/100% 100%;
+}
+.bed-board {
+  position:absolute;
+  bottom:0;
+  left:50%;
+  translate:-50%;
+  width:min(100%,180cqh);
+  height:min(100%,80cqw);
+}
+.bed-side { position:absolute; width:44%; height:100%; left:6%; container-type:size }
+.bed-side + .bed-side { left:50% }
+.bed-side > *, .bed-quilt img { position:absolute; }
+.bed-side button,.bed-shelf button { touch-action:pinch-zoom; border-radius:var(--radius-panel) }
+.bed-friend {
+  width:100%; height:62%; left:0; bottom:14%; transform-origin:center bottom;
+  transition: transform .35s;
+}
+.bed-side + .bed-side .bed-friend { height:51%; }
+.bed-head { width:64%; left:18%; top:28%; height:30% }
+.bed-side + .bed-side .bed-head { top:34%; height:25% }
+.bed-belly { top:59%; height:14%; width:42%; left:29% }
+.bed-feet { top:73%; height:13%; width:55%; left:22.5% }
+.bed-quilt {
+  top:86%; width:100%; bottom:0; left:0;
+  transition:top .28s;
+}
+.covered .bed-quilt { top:64% }
+.bed-quilt img { width:116%; height:53cqh; left:-8%; top:-3cqh }
+.bed-quilt span {
+  position:absolute; left:48%; top:5cqh; width:2.6vmin; aspect-ratio:1;
+  border:solid var(--cocoa); border-width:4px 4px 0 0; rotate:-45deg;
+}
+.covered .bed-quilt span { left:13%; rotate:135deg; top:3.5cqh }
+.bed-toy { width:29%; pointer-events:none }
+.bed-drink { width:27%; left:40%; top:49%; pointer-events:none }
+.bed-ghost { position:fixed; width:16vmin; translate:-50% -50% }
+.bed-zzz,.bed-heart,.bed-shelf b {
+  pointer-events:none;
+  right:6%; top:32%; color:#654baf; font-size:clamp(20px,4vmin,50px);
+  -webkit-text-stroke: .18em white; paint-order:stroke fill; rotate:-14deg;
+  animation:bed-float 2s infinite alternate ease-in-out;
+}
+.bed-heart { color:#fd6485; left:10%; right:auto; top:49%; animation:bed-pop 1.2s both }
+.bed-speech {
+  bottom:74%; width:100%; text-align:center; pointer-events:none;
+  font-size:clamp(13px,2.05vw,34px);
+  z-index:1;
+}
+.bed-speech span {
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--paper); border: .16em solid var(--cocoa); border-radius:2em;
+  padding:.42em .7em; gap:.3em; min-height:2.5em;
+}
+.bed-speech img { width:2em }
+.bed-side + .bed-side .bed-speech { bottom:68% }
+.bed-room::after {
+  content:''; position:absolute; inset:0; pointer-events:none; background:#161553;
+  opacity:0; transition:opacity .5s;
+}
+.night .bed-room::after { opacity:.49 }
+.bed-shelf {
+  display:flex; justify-content:space-evenly; gap:var(--space-3);
+  background:#f4b578 url('../../art/clinic.webp') center bottom / 100% 500%;
+  border-top:var(--rim) solid var(--cocoa); padding:var(--space-2) 4% max(var(--space-3),env(safe-area-inset-bottom));
+}
+.bed-shelf button {
+  display:flex; align-items:center; flex-direction:column; position:relative;
+  flex:1; max-width:18vmin; font-size:clamp(13px,2.1vmin,24px);
+}
+.bed-shelf img { height:0; flex:1; min-height:0; width:100%; object-fit:contain }
+.bed-shelf span { background:var(--paper); border-radius:2em; padding:.12em .5em }
+.bed-shelf button[aria-pressed=true] span { background:#ffe465; box-shadow:0 0 0 3px var(--cocoa) }
+.bed-shelf button[aria-pressed=true] img { filter:drop-shadow(0 0 5px #fffbc0) }
+.night .bed-shelf button:last-child img { filter:brightness(.7) saturate(.5) }
+.bed-shelf b { position:absolute; top:10%; right:0 }
+.asleep .bed-friend,.asleep.covered .bed-quilt img { animation:bed-breathe 4s infinite ease-in-out }
+.bed-side[data-reaction=surprise] .bed-friend,.bed-side[data-reaction=wake] .bed-friend { transform:translateY(-9%) scale(1.08) }
+.bed-side[data-reaction=uncover] .bed-friend { animation:bed-curl .17s infinite alternate }
+.bed-side[data-reaction=feet] .bed-friend { animation:bed-wiggle .18s infinite alternate }
+@keyframes bed-pop { from {scale:.6} to {translate:0 -6vmin; opacity:0} }
+@keyframes bed-breathe { 50% {scale:1.025 1.042} }
+@keyframes bed-float { to {translate:0 -1.8vmin} }
+@keyframes bed-wiggle { from {rotate:-4deg} to {rotate:4deg} }
+@keyframes bed-curl { from {transform:scale(.95,.76) rotate(12deg)} to {transform:scale(.95,.76) rotate(16deg)} }
+@media (max-aspect-ratio:1/1) {
+  .bedtime { grid-template-rows:1fr 30dvh }
+  .bed-shelf { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr; justify-items:center }
+  .bed-shelf button { width:100%; max-width:none }
+  .bed-board { height:100% }
+  .bed-speech { bottom:73% }
+}
+@media (max-width:620px) {
+  .bedtime { min-height:660px; grid-template-rows:1fr 225px }
+  .bed-speech, .bed-side + .bed-side .bed-speech { bottom:64%; font-size:12px }
+  .bed-speech span { padding:.25em .45em }
+  .bed-friend, .bed-side + .bed-side .bed-friend { height:50% }
+  .bed-shelf { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr }
+  .bed-shelf button { max-width:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bedtime *, .bed-room::after { animation:none!important; transition:none!important }
+  .bed-side[data-reaction=uncover] .bed-friend { transform:scale(.95,.76) rotate(12deg) }
+}

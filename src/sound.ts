@@ -6,13 +6,39 @@ export function setSound(value: boolean) {
   if (!enabled) void context?.suspend()
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash') {
+export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash' | 'pat' | 'breath' | 'music', pitch = 660) {
   if (!enabled || !window.AudioContext) return
   // A direct link may reach the first timed hint before any user gesture.
   if (effect === 'giggle' && !context) return
   const ctx = context ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   const now = ctx.currentTime
+  if (effect === 'pat' || effect === 'breath' || effect === 'music') {
+    const gain = ctx.createGain()
+    const duration = effect === 'pat' ? .14 : effect === 'breath' ? 1.65 : 1.1
+    gain.gain.setValueAtTime(0, now)
+    gain.gain.linearRampToValueAtTime(effect === 'pat' ? .2 : .055, now + (effect === 'breath' ? .68 : .01))
+    gain.gain.exponentialRampToValueAtTime(.0001, now + duration)
+    gain.connect(ctx.destination)
+    if (effect === 'breath') {
+      const noise = ctx.createBufferSource()
+      noise.buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate)
+      const samples = noise.buffer.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+      const filter = ctx.createBiquadFilter()
+      filter.frequency.value = 850
+      noise.connect(filter).connect(gain)
+      noise.start()
+    } else {
+      const note = ctx.createOscillator()
+      note.frequency.value = effect === 'pat' ? 205 : pitch
+      if (effect === 'pat') note.frequency.exponentialRampToValueAtTime(80, now + duration)
+      note.connect(gain)
+      note.start()
+      note.stop(now + duration)
+    }
+    return
+  }
   if (effect === 'pour' || effect === 'splash') {
     const count = effect === 'pour' ? 10 : 3
     for (let i = 0; i < count; i++) {
