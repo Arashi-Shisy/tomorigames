@@ -66,11 +66,19 @@
 
 [ぶろっくの遊び方と操作](docs/BLOCKS.md)
 
+## ようちえん
+
+先生になって、園児のプリンとマフィンと一日を過ごします。名前をタップすると「はーい！」とお返事。二人の吹き出しにある遊びも、下の棚の遊びも、好きな順に選べます。
+
+朝の会では数遊びやバッジ、教室では黒板のお絵描きや木琴のまねっこ、園庭ではキャッチボール、シャボン玉、花のお世話ができます。給食を渡したり、毛布を掛けたりしたら「おかえり」で絵とシールを見返しましょう。二人から先生へのプレゼントもあります。
+
+[ようちえんの要件と遊び方](docs/KINDERGARTEN.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`、ようちえんは `#/kindergarten`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -91,6 +99,7 @@ src/games/doctor/            診察道具、絆創膏と包帯、患者さんの
 src/games/hide/              かくれんぼの場所、手がかりと探す順番
 src/games/bath/              湯船、カップの水移し、鏡、泡とおもちゃ
 src/games/blocks/            ぶろっくの配置、列の消去と4種類のプレゼント
+src/games/kindergarten/      ようちえんの一日、園児と先生の遊び、思い出のシール
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値

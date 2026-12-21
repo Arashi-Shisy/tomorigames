@@ -79,6 +79,20 @@
 | `blocks/sunburst.webp`、`lights.webp` | 星のプレゼント用の金色の背景と、星だけの得点2倍を知らせる電球の枠。 |
 | `blocks/tray.webp`、`space.webp`、`blue.webp`、`red.webp`、`green.webp`、`yellow.webp`、`star.webp`、`sparkles.webp` | 画面案から作った素材シートを WebP に分割。木枠とトレー、空きマス、4色のブロック、星とプレゼントの光。 |
 
+2026年12月21日追加の「ようちえん」用に、両者の三面図、表情集、ポーズ集とアプリ用の `customers.webp` を確認し、Image Gen で次の非公式素材を制作。アプリ内で使用する WebP を `src/art/kindergarten/` に配置。マフィンの耳の模様は見る側の右のまま、二人とも反転を使わない。
+
+| ファイル | 内容と参照 |
+| --- | --- |
+| `purin.webp`、`muffin.webp`、それぞれの `-hi.webp`、`-nap.webp` | `customers.webp` を基にした青と桃色の園服。待機 P0・E0、片手を挙げる P3・E2 の応用、座って眠る P4・E4。 |
+| `cover.webp` | 上記の園服姿を参照し、出席簿の前で返事をする二人の選択絵。 |
+| `room.webp`、`yard.webp` | `hide/scene2.webp` の画風を参照した教室と園庭。 |
+| `hello.webp`、`draw.webp`、`music.webp`、`play.webp`、`garden.webp`、`lunch.webp`、`nap.webp`、`bye.webp` | 活動を選ぶ棚とシール帳の絵。 |
+| `hand.webp`、`heart.webp`、`star.webp`、`blossom.webp`、`can.webp`、`bubble.webp`、`bear.webp`、`blanket.webp` | 朝の会、園庭、お昼寝の道具と印。 |
+| `berry.webp`、`broccoli.webp`、`milk.webp`、`pudding.webp`、`rice.webp`、`shrimp.webp` | 給食と数遊びの食べ物。 |
+| `pot.webp`、`sprout.webp`、`bud.webp`、`sunflower.webp`、`tulip.webp`、`daisy.webp`、`yellow.webp`、`pink.webp`、`blue.webp` | 土から開花までの植木鉢と園服に付ける3種類の花。 |
+
+「ぶろっく」の木製トレーの木目を棚に、パイロット、王冠とマント、宇宙服の二人と各背景を先生への記念絵に再利用。撮影や画像の送信は行わない。
+
 水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
 ### 原本
