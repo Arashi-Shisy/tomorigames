@@ -3,7 +3,41 @@ let enabled = true
 
 export function setSound(value: boolean) {
   enabled = value
-  if (!enabled) void context?.suspend()
+  if (!enabled) {
+    stopVoice()
+    void context?.suspend()
+  }
+}
+
+let voice: AudioBufferSourceNode | undefined
+let pending: AbortController | undefined
+
+export function stopVoice() {
+  pending?.abort()
+  pending = undefined
+  voice?.stop()
+  voice = undefined
+}
+
+export async function speak(url: string) {
+  stopVoice()
+  if (!enabled || !window.AudioContext || document.hidden) return
+  const controller = pending = new AbortController()
+  try {
+    const ctx = context ??= new AudioContext()
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
+    const response = await fetch(url, { signal: controller.signal })
+    if (!response.ok) return
+    const clip = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (controller.signal.aborted || document.hidden) return
+    const source = voice = ctx.createBufferSource()
+    source.buffer = clip
+    source.playbackRate.value = 1.14
+    source.connect(ctx.destination)
+    source.start()
+  } catch {
+    // Muting or changing the scene can cancel a download. The caption stays visible.
+  }
 }
 
 export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash' | 'pat' | 'breath' | 'music', pitch = 660) {

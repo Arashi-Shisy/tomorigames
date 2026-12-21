@@ -93,6 +93,18 @@
 
 「ぶろっく」の木製トレーの木目を棚に、パイロット、王冠とマント、宇宙服の二人と各背景を先生への記念絵に再利用。撮影や画像の送信は行わない。
 
+2026年12月21日追加「ごはんタイマー」。プリンが食卓の向かい側で一緒に食べるため、プリンの正面画を単独で使う。下記の画像は Image Gen で生成した非公式のアプリ用素材。
+
+| ファイル | 内容と参照 |
+| --- | --- |
+| `meal/cover.webp` | `customers.webp` を参照。オムライスを食べるプリンと赤いタイマーの選択絵。 |
+| `meal/wait.webp`、`bite.webp`、`chew.webp`、`thanks.webp` | `customers.webp` のプリンをもとにした赤いチェックの前掛け姿。待機 P0・E0、食べる P1・E2、ほっぺをふくらませる P1・E3、手を合わせる P3・E3 の差分。 |
+| `meal/room.webp` | `kindergarten/room.webp` の画風を参照した台所とテーブル。 |
+| `meal/full.webp`、`half.webp`、`empty.webp` | オムライスの皿、半分食べた皿、空の皿。 |
+| `src/games/meal/voice/*.mp3` | 同日、アプリ用に書いた日本語のセリフ21本を端末内の Microsoft Haruka Desktop で合成し、MP3 に変換。ファイル名は `timer.ts` の字幕キー。通信用の音声サービスやマイクは使用しない。 |
+
+はなまると輝きには `kindergarten/blossom.webp` と `blocks/sparkles.webp` を再利用。合成音声と画像の外部公開・再配布条件は未確認。
+
 水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
 ### 原本

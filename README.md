@@ -74,11 +74,17 @@
 
 [ようちえんの要件と遊び方](docs/KINDERGARTEN.md)
 
+## ごはんタイマー
+
+タイマーを上下または左右にスワイプして、5〜60分を5分刻みで選びます。スタートするとプリンが目の前でオムライスを食べ、数字と緑の輪で残り時間が分かります。プリンをタッチするとおしゃべりしてくれます。時間の途中でも「ごちそうさま」を押すと一緒に食事を終えて、はなまるがもらえます。
+
+[ごはんタイマーの使い方と声かけ](docs/MEAL_TIMER.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`、ようちえんは `#/kindergarten`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`、ようちえんは `#/kindergarten`、ごはんタイマーは `#/meal`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -100,6 +106,7 @@ src/games/hide/              かくれんぼの場所、手がかりと探す順
 src/games/bath/              湯船、カップの水移し、鏡、泡とおもちゃ
 src/games/blocks/            ぶろっくの配置、列の消去と4種類のプレゼント
 src/games/kindergarten/      ようちえんの一日、園児と先生の遊び、思い出のシール
+src/games/meal/              ごはんタイマーの設定、残り時間、声かけと音声
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値
