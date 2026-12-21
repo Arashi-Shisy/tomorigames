@@ -55,7 +55,18 @@
 | `hide/6.webp` ～ `10.webp` | りんごの木、ベンチ、しげみ、バスケット、テント。 |
 | `hide/11.webp` ～ `15.webp` | おうち、本棚、ピアノ、積み木、ボールかご。 |
 
-音と笑い声は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
+2026年12月21日追加の「おふろあそび」は、ゲーム中に `customers.webp` の二人の開いた口の待機（P0・E2）と喜び（P3・E3）を反転せず使います。以下の画像は Image Gen で制作したゲーム用の絵です。水面、カップと水流は操作に応じて SVG で描画し、棚の木目には `clinic.webp` の下端を再利用します。
+
+| ファイル | 内容 |
+| --- | --- |
+| `bathCover.webp` | `customers.webp` と `hideCover.webp` を参照。泡ひげで頭にアヒルを乗せたプリン（P3・E3）とカップを傾けるマフィン（P1・E0）。 |
+| `bath/wall.webp`、`tub.webp`、`mirror.webp`、`bridge.webp` | タイル壁、浴槽、曇った鏡と木のカップ台。 |
+| `bath/tap.webp`、`plug.webp`、`drain.webp` | 赤いハンドルの蛇口、栓と排水口。 |
+| `bath/foam.webp`、`bubble.webp`、`drops.webp` | シャンプーの泡、入浴剤の泡、しずく。 |
+| `bath/soap.webp`、`shower.webp`、`duck.webp`、`boat.webp` | シャンプー、シャワー、アヒル、船。 |
+| `bath/bomb.webp`、`gun.webp`、`towel.webp`、`dryer.webp` | 入浴剤、水鉄砲、タオル、ドライヤー。 |
+
+水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
 ### 原本
 

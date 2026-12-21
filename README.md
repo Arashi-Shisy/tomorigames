@@ -52,11 +52,19 @@
 
 [かくれんぼの遊び方と操作](docs/HIDE_AND_SEEK.md)
 
+## おふろあそび
+
+蛇口をひねったり、栓を抜いたり、プリンとマフィンに泡のひげをつけたり。入浴剤や水鉄砲も使えます。鏡は指でなぞると絵が描けます。
+
+ピンクのカップから黄色のカップへ、またその逆へ。カップをもう片方に運ぶか、注ぐ側、受け取る側の順にタップします。空のカップを湯船へ運ぶと、そのときのお湯の色ですくえます。
+
+[おふろあそびの道具と遊び方](docs/BATH.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -75,6 +83,7 @@ src/games/delivery/          積み込み、町の運転、玄関での手渡し
 src/games/dance/             ポーズのお手本と「できたよ」の進行
 src/games/doctor/            診察道具、絆創膏と包帯、患者さんの交代
 src/games/hide/              かくれんぼの場所、手がかりと探す順番
+src/games/bath/              湯船、カップの水移し、鏡、泡とおもちゃ
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値

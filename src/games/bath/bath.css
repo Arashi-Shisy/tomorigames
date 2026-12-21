@@ -1,0 +1,156 @@
+.bath {
+  --shelf: clamp(132px, 21dvh, 19vw);
+  --side: max(var(--edge), env(safe-area-inset-left));
+  color: var(--cocoa);
+  background: #cdf1cf url('../../art/bath/wall.webp') center top / cover no-repeat;
+  min-height: 540px;
+  display: grid;
+  grid-template-rows: 1fr var(--shelf);
+}
+.bath-room { position: relative; container-type: size; }
+.bath-board {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(100%, 156.25cqh);
+  aspect-ratio: 1000 / 640;
+}
+.bath-scene { display: block; width: 100%; overflow: visible; pointer-events: none; }
+.bath-board button {
+  position: absolute;
+  border-radius: var(--radius-panel);
+  touch-action: pinch-zoom;
+}
+.bath-pool { inset: 12% 2% 3%; }
+.bath-tap { left: 2.4%; top: 33%; width: 14%; height: 24%; }
+.bath-plug { left: 4%; top: 66%; width: 13%; height: 23%; }
+.bath-board .bath-mirror { left: 64%; top: 15.4%; width: 32%; height: 36%; border-radius: 50%; }
+.bath-board .bath-fog {
+  display: grid;
+  place-items: center;
+  left: 93%;
+  top: 46%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--cocoa);
+}
+.bath-fog svg { width: 65%; }
+.bath-cup { top: 53%; width: 15%; height: 21.5%; }
+.bath-cup[data-bath=cup0] { left: 64%; }
+.bath-cup[data-bath=cup1] { left: 81%; }
+.bath-call {
+  position: absolute;
+  margin: 0;
+  top: var(--top);
+  left: 45%;
+  translate: -50% 0;
+  padding: .32em 1em .5em;
+  font-size: clamp(20px, min(3vw, 4dvh), 46px);
+  font-weight: 400;
+  white-space: nowrap;
+  -webkit-text-stroke: .03em;
+  border-radius: 3em;
+  border: var(--rim) solid var(--cocoa);
+  background: var(--paper);
+  pointer-events: none;
+}
+.bath-call::after {
+  content: '';
+  position: absolute;
+  bottom: -.35em;
+  left: 22%;
+  width: .6em;
+  height: .6em;
+  rotate: 45deg;
+  background: var(--paper);
+  border-width: 0 var(--rim) var(--rim) 0;
+  border-style: solid;
+  border-color: var(--cocoa);
+}
+.bath-tools {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1.06fr 1fr .83fr .8fr 1.35fr 1.2fr .83fr 1.08fr;
+  gap: var(--space-3);
+  background: #ffce87 url('../../art/clinic.webp') center bottom / 100% 500% no-repeat;
+  border-top: var(--rim) solid #ac6229;
+  box-shadow: inset 0 5px #ffdf94, inset 0 -10px #b367294f;
+  padding: var(--space-2) var(--right) max(var(--edge), env(safe-area-inset-bottom)) var(--side);
+}
+.bath-tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: clamp(16px, min(1.6vw, 2.4dvh), 30px);
+  -webkit-text-stroke: .025em;
+  touch-action: pinch-zoom;
+  line-height: 1.32;
+}
+.bath-tools img {
+  width: 100%;
+  height: min(10vw, calc(var(--shelf) - 2em - 46px));
+  object-fit: contain;
+  filter: drop-shadow(0 3px 1px #995d2954);
+}
+.bath-tools span {
+  padding: .14em .42em .26em;
+  background: var(--paper);
+  border-radius: 2em;
+  box-shadow: 0 2px #bd793b;
+  white-space: nowrap;
+}
+.bath-tools button[aria-pressed=true] span {
+  background: #ffe44f;
+  box-shadow: 0 0 0 3px var(--cocoa);
+}
+.bath-tools button[aria-pressed=true] img {
+  translate: 0 -6%;
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 5px #ffcc12);
+}
+.bath-tools button:active { transform: translateY(3px); }
+.bath-valve { transform-origin: 84px 249px; transition: transform .22s; }
+.bath-float { animation: bath-bob 2.6s ease-in-out infinite; }
+.bath-ripples { animation: bath-ripple 3s ease-in-out infinite; }
+.bath-running { animation: bath-flow .35s linear infinite; }
+.bath-eddy { transform-origin: 125px 484px; animation: bath-spin 1.5s linear infinite; }
+.bath-fizz { animation: bath-fizz .97s ease-out forwards; }
+@keyframes bath-bob { 50% { translate: 0 4px; } }
+@keyframes bath-ripple { 50% { translate: 8px 0; opacity: .4; } }
+@keyframes bath-flow { to { stroke-dashoffset: -50; } }
+@keyframes bath-spin { to { transform: rotate(-360deg); } }
+@keyframes bath-fizz { to { translate: 0 -60px; opacity: 0; } }
+@media (max-width: 960px) and (min-aspect-ratio: 6/5) {
+  .bath-tools span { padding-inline: .22em; }
+  .bath-tools button { letter-spacing: -.06em; }
+  .bath-tools button:nth-child(5), .bath-tools button:nth-child(6) { letter-spacing: -.09em; }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 759px) {
+  .bath {
+    --shelf: clamp(220px, 31dvh, 42vw);
+    min-height: calc(50vw + var(--shelf) + 140px);
+  }
+  .bath-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bath-tools button { font-size: clamp(16px, 2.35vw, 26px); }
+  .bath-tools img { height: calc(var(--shelf) / 2 - 38px - 1.8em); }
+  .bath-call { top: calc(var(--top) + var(--round) + 10px); left: 50%; font-size: min(4.5vw, 3.7dvh); }
+  .bath-board { width: 100%; }
+}
+@media (max-width: 600px) {
+  .bath { min-height: calc(64vw + var(--shelf) + 130px); background-size: auto 75%; }
+  .bath-call { font-size: 19px; }
+  .bath-tools button:nth-child(5), .bath-tools button:nth-child(6) { letter-spacing: -.15em; }
+  .bath-tools span { padding-inline: 3px; }
+}
+@media (max-width: 460px) {
+  .bath { --shelf: 328px; }
+  .bath-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bath-tools img { height: 56px; }
+  .bath-tools button:nth-child(5), .bath-tools button:nth-child(6) { letter-spacing: -.1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bath-scene * { transition: none; animation: none; }
+}

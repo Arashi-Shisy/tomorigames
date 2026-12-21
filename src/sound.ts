@@ -6,13 +6,31 @@ export function setSound(value: boolean) {
   if (!enabled) void context?.suspend()
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle') {
+export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash') {
   if (!enabled || !window.AudioContext) return
   // A direct link may reach the first timed hint before any user gesture.
   if (effect === 'giggle' && !context) return
   const ctx = context ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   const now = ctx.currentTime
+  if (effect === 'pour' || effect === 'splash') {
+    const count = effect === 'pour' ? 10 : 3
+    for (let i = 0; i < count; i++) {
+      const at = now + .053 * i
+      const drop = ctx.createOscillator()
+      const gain = ctx.createGain()
+      const pitch = 280 + i * 33 + Math.random() * 160
+      drop.frequency.setValueAtTime(pitch, at)
+      drop.frequency.exponentialRampToValueAtTime(pitch * 1.7, at + .083)
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(.066, at + .008)
+      gain.gain.exponentialRampToValueAtTime(.0001, at + .13)
+      drop.connect(gain).connect(ctx.destination)
+      drop.start(at)
+      drop.stop(at + .14)
+    }
+    return
+  }
   if (effect === 'giggle') {
     // Three little voiced breaths with a sliding pitch and vowel resonances.
     const pitches = [410, 487, 390]
