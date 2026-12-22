@@ -109,6 +109,17 @@
 
 2026年12月22日追加「うちゅうまとあて」。宇宙服姿の `blocks/space-purin.webp` と `blocks/space-muffin.webp` を参照し、Image Gen で選択絵 `shootCover.webp` を作成。ゲームでは同じ二人の P3・E2、背景 `blocks/cosmos.webp`、星 `blocks/gift-star.webp` を再利用。非公式素材で外部公開条件は未確認。
 
+2026年12月22日追加「おべんきょう」。選択絵と教材は本アプリ用の非公式素材。キャラクター画像と合成音声の外部公開・再配布条件は未確認。
+
+| ファイル | 出所と使用箇所 |
+| --- | --- |
+| `src/art/study/cover.webp` | ユーザー提供の設定画を基に作った `kindergarten/purin-hi.webp` と `muffin-hi.webp` を参照し、二人が一緒にノートを開くホームの選択絵を Image Gen で作成。 |
+| `src/art/kindergarten/{purin,muffin,purin-hi,muffin-hi}.webp` | 園服姿の P0・E0 と P3・E2 を再利用。画面下で問題の案内をし、できたら手を上げて喜ぶ。迷路ではプリンが出発し、マフィンが待つ。 |
+| `src/art/study/{dog,cat,crab,squirrel,shoe,umbrella,boat,chair,peach,pear,sushi,persimmon,octopus,ant,elephant,bird,apple,melon,banana,egg,giraffe,rabbit,fish,tanuki,car,clock,piano,scissors,tomato,carrot,radish,plane}.webp` | Image Gen で作成した教材用の絵32点。単語、算数、並び方で使用。 |
+| `src/art/kindergarten/{bear,star,tulip,berry,rice,sunflower,blossom,lunch}.webp` | ようちえんの絵8点を再利用。星は見出し、桜はできたときの花の印にも使用。 |
+| `src/games/study/voice/*.mp3` | 日本語の単語40本、数え方10本、問い・ヒント・声かけ20本を端末内の Microsoft Haruka Desktop で合成し、MP3 に変換。 |
+| `src/art/study/klee-one-119-600-normal.woff2` | [Klee One](https://github.com/fontworks-fonts/Klee) のかなを含むサブセットを `@fontsource/klee-one` から取得し、お手本に使用。[SIL Open Font License 1.1](../public/Klee-One-LICENSE.txt) を配布物に同梱。 |
+
 ### 原本
 
 | 資料 | 用途 |

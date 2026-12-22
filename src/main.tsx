@@ -16,6 +16,8 @@ import { MealTimer } from './games/meal/MealTimer'
 import mealCover from './art/meal/cover.webp'
 import { Shoot } from './games/shoot/Shoot'
 import shootCover from './art/shootCover.webp'
+import { Study } from './games/study/Study'
+import studyCover from './art/study/cover.webp'
 import kindergartenCover from './art/kindergarten/cover.webp'
 import blocksCover from './art/blocks/cover.webp'
 import bedtimeCover from './art/bedtime/cover.webp'
@@ -42,6 +44,7 @@ const games = [
   { id: 'kindergarten', title: 'ようちえん', cover: kindergartenCover, Screen: Kindergarten },
   { id: 'meal', title: 'ごはんタイマー', cover: mealCover, Screen: MealTimer },
   { id: 'shoot', title: 'うちゅうまとあて', cover: shootCover, Screen: Shoot },
+  { id: 'study', title: 'おべんきょう', cover: studyCover, Screen: Study },
 ]
 
 function App() {

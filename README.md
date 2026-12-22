@@ -84,11 +84,15 @@
 
 `#/shoot` で30秒間のタッチシューティング。赤い的は10点、金の星は30点。10秒ごとに出現が速くなり、複数の指で同時に撃てます。[遊び方と得点](docs/SHOOT.md)
 
+## おべんきょう
+
+`#/study` で4〜5歳向けの問題に取り組めます。最初は「いろいろ」で、足し算、引き算、数かぞえ、ひらがなの手書き、ことばの穴埋め、迷路、絵の並び方をランダムに出題します。左上の「いろいろ」「しゅうちゅう」から難しさとジャンルを選べます。[練習の内容と操作方法](docs/STUDY.md)
+
 ## 開発環境
 
 - Node.js 22.12 以上、npm
 - React + TypeScript + Vite。静的ファイルとして出力し、GitHub Pages に配置します。
-- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`、ようちえんは `#/kindergarten`、ごはんタイマーは `#/meal`。GitHub Pages のサブパスから直接読み込めます。
+- ホームは `#/`、雪遊びは `#/snow`、プリンやさんは `#/pudding`、おにもつやさんは `#/delivery`、プリンとダンスは `#/dance`、おいしゃさんは `#/doctor`、かくれんぼは `#/hide`、おふろあそびは `#/bath`、ねかしつけは `#/bedtime`、ぶろっくは `#/blocks`、ようちえんは `#/kindergarten`、ごはんタイマーは `#/meal`、うちゅうまとあては `#/shoot`、おべんきょうは `#/study`。GitHub Pages のサブパスから直接読み込めます。
 
 ```sh
 npm ci
@@ -111,6 +115,7 @@ src/games/bath/              湯船、カップの水移し、鏡、泡とおも
 src/games/blocks/            ぶろっくの配置、列の消去と4種類のプレゼント
 src/games/kindergarten/      ようちえんの一日、園児と先生の遊び、思い出のシール
 src/games/meal/              ごはんタイマーの設定、残り時間、声かけと音声
+src/games/study/             おべんきょうの出題、指書き、迷路、読み上げ音声
 src/sound.ts                 Web Audio の効果音
 src/art/                     ホームと各ゲームのイラスト
 src/styles/tokens.css        デザイントークンの初期値
