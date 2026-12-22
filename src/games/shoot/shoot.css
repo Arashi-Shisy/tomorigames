@@ -1,0 +1,121 @@
+.shoot {
+  --gap: var(--space-3);
+  display: grid;
+  grid-template-rows: var(--round) 12px minmax(0, 1fr) clamp(62px, 10vmin, 120px);
+  gap: var(--gap);
+  min-height: 560px;
+  padding: var(--top) var(--right) max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background: #17326e url('../../art/blocks/cosmos.webp') center / cover;
+  color: var(--paper);
+  font-size: clamp(20px, 3.6vmin, 42px);
+  -webkit-touch-callout: none;
+}
+.shoot header, .shoot footer, .shoot-guide, .shoot-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+}
+.shoot header > * {
+  background: #13224b;
+  border: 3px solid #ffebaa;
+  border-radius: 2em;
+  padding: .19em .82em .32em;
+  text-align: center;
+  min-width: 6em;
+}
+.shoot output { color: #ffdf57; }
+.shoot .shoot-stop {
+  min-width: var(--tap-min);
+  width: var(--round);
+  height: var(--round);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.shoot-stop i { height: 42%; width: 35%; border-inline: .25em solid white; }
+.shoot-clock { background: #162447; border-radius: 12px; outline: 2px solid white; }
+.shoot-clock div { height: 100%; background: #ffd035; border-radius: inherit; }
+.shoot-field {
+  display: grid;
+  container-type: size;
+  position: relative;
+  place-items: center;
+  touch-action: none;
+  --disc: max(56px, min(10cqw - 12px, 20cqh - 12px));
+}
+.shoot-disc {
+  display: block;
+  width: var(--disc);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ee3728 0 21%, #fff9e6 22% 39%, #ed3429 40% 57%, #fff9e6 58% 65%, #ec3626 66%);
+  border: 3px solid #83241c;
+  box-shadow: 0 3px #681916, 0 0 0 2px white, inset 0 3px #ffffff6e;
+  touch-action: none;
+}
+.shoot-disc.gold {
+  background: url('../../art/blocks/gift-star.webp') center / 94% no-repeat, #fff6b8;
+  border-color: #fd9e0d;
+  box-shadow: 0 3px #b87411, 0 0 0 2px white, 0 0 14px #ffd700;
+}
+.shoot-hit {
+  font-size: calc(var(--disc) * .44);
+  color: #fff379;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .22em #562209;
+  pointer-events: none;
+}
+.shoot-menu {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: clamp(12px, 5cqh, 36px);
+  padding: min(6cqh, 5vw) min(8vw, 12cqh);
+  border-radius: 2em;
+  border: var(--rim) solid #ffe188;
+  background: #142458;
+  box-shadow: 0 6px #793f1d;
+}
+.shoot h1 { font-size: min(7.5vw, 13cqh); margin: 0; color: white; font-weight: 400; }
+.shoot-menu strong { color: #ffd84a; font-size: min(10vw, 14cqh); }
+.shoot-guide { --disc: clamp(50px, 17cqh, 120px); }
+.shoot-guide .gold { margin-left: .7em; }
+.shoot-start {
+  background: linear-gradient(#ffef87,#ffd032);
+  border: var(--rim) solid #6b3011;
+  border-radius: 2em;
+  padding: .36em 1.1em .54em;
+  font-size: 1.28em;
+  box-shadow: inset 0 -.18em #ed9718, 0 3px white;
+}
+.shoot-start svg { width: 1em; }
+.shoot-again { color: white; font-size: .83em; text-decoration: underline; }
+.shoot footer { font-size: .9em; }
+.shoot footer img { height: 100%; filter: drop-shadow(0 1px 3px #fff); }
+.shoot footer img:last-child { height: 78%; }
+.shoot footer span {
+  background: var(--paper);
+  color: var(--cocoa);
+  border-radius: 2em;
+  padding: .36em .9em .52em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.shoot-disc { animation: shoot-in .14s ease-out; }
+  .shoot-hit { animation: shoot-score .32s ease-out both; }
+  .shoot footer img { animation: shoot-hop .28s ease-out .07s; }
+  .shoot footer img:last-child { animation-delay: 0s; }
+  @keyframes shoot-in { from { scale: .78; } }
+  @keyframes shoot-hop { 50% { transform: translateY(-12%); } }
+  @keyframes shoot-score { to { transform: translateY(-32%); opacity: .45; } }
+}
+@media (max-width: 560px) {
+  .shoot { grid-template-rows: 56px 56px 10px minmax(0,1fr) 60px; min-height: 660px; }
+  .shoot header { grid-row: 2; font-size: 16px; gap: 8px; }
+  .shoot header > * { padding-inline: .4em; }
+  .shoot .shoot-stop { padding: 0; }
+  .shoot-guide { gap: 5px; font-size: 16px; }
+  .shoot footer { font-size: 16px; gap: 4px; }
+  .shoot-menu { padding-inline: 12px; }
+}

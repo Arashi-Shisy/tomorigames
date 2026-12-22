@@ -107,6 +107,8 @@
 
 水を注ぐ音、笑い声などの音は Web Audio で合成。かな書体のライセンスは `public/Mochiy-Pop-One-LICENSE.txt` に同梱。キャラクター原本と派生画像の外部公開可否は未確認です。
 
+2026年12月22日追加「うちゅうまとあて」。宇宙服姿の `blocks/space-purin.webp` と `blocks/space-muffin.webp` を参照し、Image Gen で選択絵 `shootCover.webp` を作成。ゲームでは同じ二人の P3・E2、背景 `blocks/cosmos.webp`、星 `blocks/gift-star.webp` を再利用。非公式素材で外部公開条件は未確認。
+
 ### 原本
 
 | 資料 | 用途 |
