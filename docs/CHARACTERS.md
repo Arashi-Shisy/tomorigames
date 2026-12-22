@@ -120,6 +120,28 @@
 | `src/games/study/voice/*.mp3` | 日本語の単語40本、数え方10本、問い・ヒント・声かけ20本を端末内の Microsoft Haruka Desktop で合成し、MP3 に変換。 |
 | `src/art/study/klee-one-119-600-normal.woff2` | [Klee One](https://github.com/fontworks-fonts/Klee) のかなを含むサブセットを `@fontsource/klee-one` から取得し、お手本に使用。[SIL Open Font License 1.1](../public/Klee-One-LICENSE.txt) を配布物に同梱。 |
 
+2026年12月22日追加「おかしこうじょう」。二人の三面図・表情集・ポーズ集を確認し、ゲームでは `customers.webp` の待機 P0・E0、期待 P0・E2、喜び P3・E3 を反転せず使用。マフィンの模様は見る側の右。効果音は共通の Web Audio を使用。次の絵は Image Gen でこのアプリ用に作った非公式素材。外部公開・再配布条件は未確認。
+
+| ファイル（`src/art/factory/`） | 内容と参照 |
+| --- | --- |
+| `cover.webp` | `customers.webp` と工場の画面案をもとに、いちごの機械とケーキを囲んで喜ぶ二人を描いた選択絵。P3・E3 の応用。 |
+| `room.webp` | 工場の壁、窓、棚とカウンター。 |
+| `rose.webp`、`gold.webp`、`blue.webp`、`lime.webp` | 透過素材シートから書き出した機械4色。 |
+| `sponge.webp`、`donut.webp`、`cookie.webp`、`cream.webp`、`choco.webp`、`berry.webp`、`banana.webp`、`sprinkles.webp`、`candle.webp`、`icing.webp`、`plate.webp` | 同じシートの材料、絞ったクリームとお皿。工程に合わせて SVG で重ねて表示。 |
+
+同日、工場のドーナツの画風を参照し、Image Gen で追加の透過素材シートを作成。`src/art/factory/` に `waffle.webp`、`pancake.webp`、`macaron.webp`、`ice.webp`、`mint.webp`、`glaze.webp`、`cherry.webp`、`blueberry.webp`、`star.webp` として書き出した。アプリ内の棚、機械、お菓子に使用。外部公開条件は未確認。
+
+2026年12月22日追加「レストラン」。二人の三面図、ポーズ集、表情集と既存の `customers.webp` を確認。ゲーム中は同画像から待機 P0・E0、配膳を見守る P0・E2、喜ぶ P3・E3 を反転せず使用する。マフィンは見る側の右に耳の模様を保ち、プリンより先に反応する。共通の Web Audio と `factory/plate.webp` を再利用。以下は Image Gen で制作したアプリ用の非公式素材で、外部公開・再配布条件は未確認。
+
+| ファイル（`src/art/restaurant/`） | 内容と参照 |
+| --- | --- |
+| `cover.webp` | `customers.webp` と画面案を参照し、にんじんを運ぶロボットとうさぎ、プリンの P3・E3 の応用を描いた選択絵。 |
+| `room.webp` | ミント色の日よけ、窓とカウンターのある店内。 |
+| `rabbit.webp`、`monkey.webp`、`cat.webp` とそれぞれの `-happy.webp` | 透過シートから書き出した動物の通常と笑顔の絵。 |
+| `robot.webp`、`table.webp`、`carrot.webp`、`banana.webp`、`fish.webp`、`juice.webp`、`cake.webp`、`hungry.webp`、`hot.webp`、`birthday.webp` | 同じシートから書き出した店員ロボット、テーブル、料理と条件の絵。 |
+
+レストランの目印・料理には既存の Image Gen 素材を再利用。`kindergarten/{star,heart,blossom,rice,pudding}.webp`、`study/{sushi,apple,peach}.webp`、`factory/{ice,macaron,donut,cookie,waffle,berry,plate}.webp`。外部公開・再配布条件は元の素材と同様に未確認。
+
 ### 原本
 
 | 資料 | 用途 |
