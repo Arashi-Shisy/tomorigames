@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -121,6 +122,7 @@ export function Blocks() {
     }
     past.push(game)
     if (past.length > 12) past.shift()
+    if (result.lineCount) reward('blocks')
     update(result.game)
     const present = !game.effect && !game.gift && result.game.gift
     play(result.points ? 'win' : present ? 'bell' : 'pat')

@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -107,6 +108,8 @@ export function Study() {
     page.current?.focus({ preventScroll: true })
   }
   function finish(change: Partial<Work> = {}) {
+    if (solved) return
+    reward('study')
     const line = q.kind === 'trace' ? 'written' : q.kind === 'maze' ? 'goal' : Math.random() < .5 ? 'nice' : 'wow'
     patch({ ...change, solved: true, hint: false, missing: undefined, wrong: undefined,
       message: { written: 'かけたね！', goal: 'ゴール！', nice: 'せいかい！', wow: 'すごい！ そのとおり！' }[line] })

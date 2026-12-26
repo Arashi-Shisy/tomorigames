@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -136,6 +137,7 @@ export function Restaurant() {
           setGame({ ...game, results: next, turn: turn + 1, step: 0 })
         }
       } else {
+        if (carrying && happy) reward('restaurant')
         if (carrying) play(happy ? 'win' : 'pat')
         else if (step < steps.length) play('music', 440 + 90 * step)
         setGame({ ...game, step: step + 1 })

@@ -1,0 +1,135 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { advanceCare, apply, condition, friends, furniture, initial, places, prizes } from '../src/room/model.ts'
+import { playerName, projected, reconcile } from '../src/room/sync.ts'
+
+test('名前の前後の空白と文字幅をそろえ、空の名前は受け付けない', () => {
+  assert.equal(playerName('　ともり '), 'ともり')
+  assert.equal(playerName('ＡＢＣ'), 'ABC')
+  assert.equal(playerName('　 '), '')
+  assert.equal(playerName('あ'.repeat(21)), '')
+})
+
+test('別の端末の報酬が先に届いても、自分の未送信分は消えない', () => {
+  const prize = { action: 'earn', item: 'star' }
+  const save = { device: 'first', synced: initial, pending: [prize], ack: 0 }
+  const other = apply(initial, { action: 'earn', item: 'bear' })
+  const merged = reconcile(save, { room: other, ack: 0, accepted: true })
+  assert.equal(projected(merged).coins, 12)
+  assert.equal(projected(merged).bag.star, 1)
+  const reply = { room: apply(other, prize), ack: 1, accepted: true }
+  const synced = reconcile(merged, reply)
+  assert.equal(synced.pending.length, 0)
+  assert.deepEqual(reconcile(synced, reply), synced)
+  assert.equal(reconcile(synced, { room: other, ack: 0, accepted: true }), synced)
+})
+
+test('最後の一個を別の端末が渡した場合は次の報酬だけを反映する', () => {
+  const give = { action: 'give', item: 'bear', target: 'purin' }
+  const earn = { action: 'earn', item: 'cake' }
+  const save = { device: 'second', synced: initial, pending: [give, earn], ack: 0 }
+  const other = apply(initial, { ...give, target: 'muffin' })
+  const merged = reconcile(save, { room: other, ack: 1, accepted: false })
+  assert.deepEqual(merged.pending, [earn])
+  assert.deepEqual(projected(merged), apply(other, earn))
+})
+
+test('ゲーム報酬を受け取り、同じ品をふたりに一つずつ渡す', () => {
+  const earned = apply(initial, { action: 'earn', item: prizes.doctor })
+  assert.equal(earned.coins, 11)
+  assert.equal(earned.bag.bear, 2)
+  const first = apply(earned, { action: 'give', item: 'bear', target: 'purin' })
+  const both = apply(first, { action: 'give', item: 'bear', target: 'muffin' })
+  assert.equal(both.bag.bear, 0)
+  assert.deepEqual(both.gifts, { purin: { last: 'bear', count: 1 }, muffin: { last: 'bear', count: 1 } })
+  assert.equal(apply(both, { action: 'give', item: 'bear', target: 'purin' }), both)
+  assert.equal(both.revision, 3)
+})
+
+test('買えない時は残高と同期番号を変えず、家具を重複購入しない', () => {
+  assert.equal(apply(initial, { action: 'buy', item: 'piano' }), initial)
+  assert.equal(apply(initial, { action: 'buy', item: 'sofa' }), initial)
+  const bought = apply(initial, { action: 'buy', item: 'cake' })
+  assert.equal(bought.coins, 5)
+  assert.equal(bought.bag.cake, 1)
+  assert.equal(initial.bag.cake, undefined)
+})
+
+test('家具を移すと元の場所が空き、入れ替えた家具もまた置ける', () => {
+  const original = { ...initial, furniture: { left: 'sofa', right: 'plant' } }
+  const moved = apply(original, { action: 'place', item: 'sofa', target: 'right' })
+  assert.deepEqual(moved.furniture, { right: 'sofa' })
+  const replaced = apply(moved, { action: 'place', item: 'plant', target: 'frontLeft' })
+  assert.deepEqual(replaced.furniture, { right: 'sofa', frontLeft: 'plant' })
+  const packed = apply(replaced, { action: 'place', item: 'sofa', target: 'bag' })
+  assert.deepEqual(packed.furniture, { frontLeft: 'plant' })
+  assert.equal(packed.bag.sofa, 1)
+  assert.equal(apply(packed, { action: 'place', item: 'piano', target: 'left' }), packed)
+})
+
+test('3人の状態は別々に変わり、以前の端末データも初期値から遊べる', () => {
+  const old = { ...initial, care: undefined, outfits: undefined }
+  const earned = apply(old, { action: 'earn', item: 'cake' })
+  for (const who of friends) assert.deepEqual(condition(earned, who), { hunger: 50, happiness: 55 })
+  const fed = apply(earned, { action: 'give', item: 'cake', target: 'tomori' })
+  const happy = apply(fed, { action: 'give', item: 'bear', target: 'muffin' })
+  assert.deepEqual(condition(happy, 'tomori'), { hunger: 0, happiness: 70 })
+  assert.deepEqual(condition(happy, 'muffin'), { hunger: 50, happiness: 90 })
+  assert.deepEqual(condition(happy, 'purin'), { hunger: 50, happiness: 55 })
+  assert.deepEqual(condition(old, 'tomori'), { hunger: 40, happiness: 60 })
+})
+
+test('たくさん遊んでも食べても空腹と幸せは0〜100の範囲', () => {
+  let room = initial
+  for (let i = 0; i < 20; i++) room = apply(room, { action: 'earn', item: 'flan' })
+  assert.deepEqual(condition(room, 'purin'), { hunger: 100, happiness: 0 })
+  for (let i = 0; i < 20; i++) room = apply(room, { action: 'give', item: 'flan', target: 'purin' })
+  assert.deepEqual(condition(room, 'purin'), { hunger: 0, happiness: 100 })
+})
+
+test('購入した服を3人で共有でき、普段着に戻してもほかの子の服は変わらない', () => {
+  const dress = { action: 'dress', item: 'pilot', target: 'tomori' }
+  const buy = { action: 'buy', item: 'pilot' }
+  assert.equal(apply(initial, dress), initial)
+  const bought = apply(initial, buy)
+  assert.equal(apply(bought, buy), bought)
+  const matching = friends.reduce((room, target) => apply(room, { ...dress, target }), bought)
+  assert.deepEqual(matching.outfits, { tomori: 'pilot', purin: 'pilot', muffin: 'pilot' })
+  const changed = apply(matching, { ...dress, item: 'usual' })
+  assert.deepEqual(changed.outfits, { purin: 'pilot', muffin: 'pilot' })
+  assert.equal(changed.bag.pilot, 1)
+  assert.equal(changed.coins, 2)
+})
+
+test('12か所の全てに別々の家具を置ける', () => {
+  let room = { ...initial, coins: 300 }
+  const catalog = Object.keys(furniture)
+  assert.equal(places.length, 12)
+  for (const [i, target] of places.entries()) {
+    const item = catalog[i]
+    if (!room.bag[item]) room = apply(room, { action: 'buy', item })
+    room = apply(room, { action: 'place', item, target })
+  }
+  assert.deepEqual(places.map(slot => room.furniture[slot]), catalog)
+})
+
+test('端末を切り替えても経過時間を重複させず、1時間未満の端数を残す', () => {
+  const hour = 3_600_000
+  const start = { ...initial, care_at: new Date(0).toISOString() }
+  const first = advanceCare(start, 12.5 * hour)
+  assert.deepEqual(condition(first, 'tomori'), { hunger: 64, happiness: 48 })
+  assert.equal(advanceCare(first, 12.9 * hour), first)
+  assert.equal(advanceCare(first, 0), first)
+  assert.deepEqual(advanceCare(first, 13 * hour), advanceCare(start, 13 * hour))
+  assert.equal(first.revision, start.revision)
+})
+
+test('数日後は満腹だった子も空腹になり、未送信のおやつは一度だけ反映する', () => {
+  const synced = { ...initial, care_at: new Date(0).toISOString(), care: { tomori: { hunger: 0, happiness: 100 } } }
+  const now = 120 * 3_600_000
+  assert.deepEqual(condition(advanceCare(synced, now), 'tomori'), { hunger: 100, happiness: 0 })
+  const pending = [{ action: 'give', target: 'tomori', item: 'flan' }]
+  const save = { synced, pending, device: 'a', ack: 0 }
+  assert.deepEqual(condition(projected(save, now), 'tomori'), { hunger: 50, happiness: 15 })
+  assert.deepEqual(projected(save, now), apply(advanceCare(synced, now), pending[0]))
+})

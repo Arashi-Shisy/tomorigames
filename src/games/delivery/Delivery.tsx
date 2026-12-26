@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useId, useReducer, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -132,6 +133,7 @@ export function Delivery() {
   useEffect(() => { today = state }, [state])
   function give() {
     if (stop.stage !== 'door') return
+    reward('delivery')
     play('win')
     send({type:'give', random: Math.random()})
   }

@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -227,6 +228,7 @@ export function Doctor() {
         cancel()
         setReaction(undefined)
         play('win')
+        if (cared || dressings.length) reward('doctor')
         setLeaving(true)
       }}>おだいじに</TapButton>
     </div>

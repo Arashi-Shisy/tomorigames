@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -72,6 +73,7 @@ export function BathPlay() {
       return
     }
     const next = transfer(bath, from, to)
+    if (to !== 'scoop' && bath.cups[from].amount > 0) reward('bath')
     setPour({ from, to, before: bath.cups, after: next.cups, release })
     setBath(next)
     setHint(to === 'scoop' ? 'すくえた！' : 'とぽ とぽ とぽ')
@@ -107,6 +109,7 @@ export function BathPlay() {
   function addToy(kind: 'boat' | 'duck', at?: Point, moving = -1) {
     const next = putToy(bath, kind, at, moving)
     const toy = next.toys[next.toys.length - 1]
+    if (toy.head !== undefined && bath.toys[moving]?.head !== toy.head) reward('bath')
     setBath(next)
     setEffect({ joy: toy.head, at: toyPoint(toy, bath.level), message: toy.head !== undefined ? 'のった！' : 'ぷかぷか〜' })
     play('splash')

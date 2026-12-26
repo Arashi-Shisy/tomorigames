@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -26,6 +27,7 @@ export function Bedtime() {
   const drag = useRef<Drag | null>(null)
 
   function update(next: typeof saved) {
+    if (next.some((child, i) => stage(child) === 3 && stage(saved[i]) < 3)) reward('bedtime')
     saved = next
     setChildren(next)
   }

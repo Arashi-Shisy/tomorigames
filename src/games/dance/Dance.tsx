@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -84,6 +85,7 @@ export function Dance() {
       onTap={() => {
         if (!ready || dialog.current?.open) return
         play('win')
+        reward('dance')
         show(next)
       }}>できたよ</TapButton>
     <a className="round home" href="#/" aria-label="ホーム" onClick={() => play('press')}><Icon name="home"/></a>

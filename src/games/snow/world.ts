@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { play } from '../../sound'
 import { Terrain } from './terrain'
 import { hillSize, structureShape } from './structures'
@@ -88,6 +89,7 @@ export class SnowWorld {
   private celebrate(message: string, now: number) {
     this.message = message
     this.joy = now
+    reward('snow')
     play('win')
   }
 
@@ -243,9 +245,10 @@ export class SnowWorld {
     const hill = this.near(p,'hill',60)
     if (hill) {
       this.terrain.stamp(p.x,p.y,36+amount*18,amount*9)
-      hill.size = Math.min(4, hill.size+amount)
+        const wasSmall = hill.size < hillSize
+        hill.size = Math.min(4, hill.size+amount)
       hill.born = now
-      if (hill.size >= hillSize) this.celebrate('おやまを ほってみよう',now)
+        if (wasSmall && hill.size >= hillSize) this.celebrate('おやまを ほってみよう',now)
     } else {
       // A single stroke should leave a legible line all the way to its tip.
       this.terrain.stamp(p.x,p.y,30,amount*1.4)

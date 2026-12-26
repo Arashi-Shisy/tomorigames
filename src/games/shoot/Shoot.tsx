@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -39,7 +40,10 @@ export function Shoot() {
     function tick() {
       if (game.mode !== 'running') return
       advance(game, performance.now(), capacity)
-      if (game.mode !== 'running') play('win')
+      if (game.mode !== 'running') {
+        if (game.score > 0) reward('shoot')
+        play('win')
+      }
       refresh()
     }
     function pauseHidden() {

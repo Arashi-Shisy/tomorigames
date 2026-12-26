@@ -1,0 +1,87 @@
+.welcome {
+  color: var(--cocoa);
+  min-height: 400px;
+}
+.welcome .dog { right: 70%; }
+.welcome .hamster { left: 70%; }
+.name-card {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: clamp(16px, 3.5vmin, 36px);
+  width: min(45vw, 68dvh);
+  padding: 1.5em 1em 1.2em;
+  border: var(--rim) solid;
+  border-radius: 2em;
+  background: var(--paper);
+  box-shadow: inset 0 -.32em #ffe6ac, 0 .22em #82441d4a;
+  font-size: min(3.25vw, 4.8dvh);
+}
+.name-card label { white-space: nowrap; }
+.name-card input {
+  font: inherit;
+  font-size: 1.2em;
+  text-align: center;
+  color: inherit;
+  width: 94%;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: .32em .4em;
+  background: white;
+  border: 3px solid #b47845;
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 4px #f3e4cd;
+}
+.name-card input:focus-visible { outline: 4px solid #164abe; outline-offset: 3px; }
+.name-card .room-action {
+  font-size: 1em;
+  width: 84%;
+  max-width: none;
+  height: 2.6em;
+  padding-bottom: .14em;
+}
+.name-card .room-action svg { width: 1em; }
+.name-card [role=alert] { color: #a63224; font-size: max(16px, .68em); }
+.player-button {
+  position: absolute;
+  left: var(--edge);
+  top: max(calc(var(--top) + var(--round) + var(--space-3)), 24%);
+  background: var(--paper);
+  padding: 0 .6em;
+  font-size: clamp(16px, 2.5vmin, 26px);
+  border: 3px solid;
+  border-radius: 2em;
+  display: flex;
+  align-items: center;
+  gap: .3em;
+  max-width: 23vw;
+}
+.player-button svg { width: 1.3em; flex: none; }
+.player-button svg:last-child { width: .85em; }
+.player-button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-aspect-ratio: 1/1) {
+  .name-card { width: min(86vw, 60dvh); top: 46%; font-size: min(5.6vw, 3.8dvh); }
+  .cover.welcome .host { width: min(46vw, 28dvh); bottom: 3%; }
+  .welcome .dog { right: 51%; }
+  .welcome .hamster { left: 51%; }
+  .player-button {
+    left: 50%;
+    transform: translateX(-50%);
+    top: var(--top);
+    max-width: 36vw;
+  }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .name-card { top: 47%; font-size: min(6vw, 3.7dvh); }
+  .cover.welcome .host { bottom: 6%; width: min(48vw, 24dvh); }
+  .player-button { left: 54%; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .name-card { top: 59%; font-size: min(3.1vw, 4.5dvh); padding: 1em; }
+  .welcome h1 { top: 15%; }
+  .player-button { top: calc(var(--top) + var(--round) + var(--space-3)); }
+  .cover:not(.welcome) h1 { width: min(54vw, 85dvh); }
+}

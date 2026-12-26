@@ -142,6 +142,14 @@
 
 レストランの目印・料理には既存の Image Gen 素材を再利用。`kindergarten/{star,heart,blossom,rice,pudding}.webp`、`study/{sushi,apple,peach}.webp`、`factory/{ice,macaron,donut,cookie,waffle,berry,plate}.webp`。外部公開・再配布条件は元の素材と同様に未確認。
 
+### おへや
+
+2026年12月26日追加。プレイヤーはユーザー提供の `Characters/ともり.png` と `ともりポーズ.png` を参照したアプリ用の生成画像。原画は変更せず、派生画像を `src/art/room/` に保存。黄色のリボンをつけた左右のおさげ、茶色の前髪と靴、白襟、黄色いワンピースが目印。普段着は正面待機 P0・歩く・喜ぶ P3・座る P4。衣装は園服・飛行士・王様・宇宙服。おへや専用で、ゲームには表示しません。
+
+プリンとマフィンには既存素材の `customers.webp`（待機 P0・E0、喜び P3・E3）、`danceA.webp`（歩く）、`kindergarten/{purin,muffin}.webp` と `blocks/{pilot,royal,space}-{purin,muffin}.webp`（衣装）を反転せずに使用。衣装を着ている間はその立ち絵を保って歩幅や傾きで反応します。動きを減らす設定では歩行を省き、家具でのポーズと吹き出しで伝えます。
+
+背景 `room/floor.webp` は既存の `hide/scene0.webp` を参照した生成画像。家具と家の入口は `hide/{1,2,3,4,7,10,11,12,13,14,15}.webp`、クッションと小物の一部は自作SVG。プレゼントとじょうろは `kindergarten/{bear,pudding,can}.webp`、`blocks/gift-{star,plane,rocket}.webp`、`bath/duck.webp`、`factory/donut.webp`、`restaurant/cake.webp`。いずれも本アプリのための素材で、公開・再配布条件は各元画像に準じます。
+
 ### 原本
 
 | 資料 | 用途 |

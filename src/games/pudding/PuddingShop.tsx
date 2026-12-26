@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
@@ -63,6 +64,7 @@ export function PuddingShop() {
     if (step !== 'paying' && step !== 'eating') return
     const timer = window.setTimeout(() => {
       if (step === 'paying') {
+        reward('pudding')
         play('coin')
         dispatch({ type: 'paid' })
       } else {

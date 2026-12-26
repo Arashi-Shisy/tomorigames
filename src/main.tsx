@@ -34,6 +34,11 @@ import puddingCover from './art/puddingCover.webp'
 import cover from './art/cover.webp'
 import logo from './art/logo.webp'
 import './styles/tokens.css'
+import { syncRoom, usePlayer } from './room/store'
+import { Login, PlayerButton } from './room/Login'
+import { RoomLink, RewardNotice } from './room/Art'
+import { Room } from './room/Room'
+import './room/room.css'
 
 const games = [
   { id: 'snow', title: 'ゆきあそび', cover, Screen: SnowPlay },
@@ -54,6 +59,7 @@ const games = [
 ]
 
 function App() {
+  const player = usePlayer()
   const [route, setRoute] = useState(location.hash)
   const [sound, changeSound] = useState(true)
   const [page, setPage] = useState(() => Math.max(0, games.findIndex(item => route === '#/' + item.id)))
@@ -62,6 +68,7 @@ function App() {
   useEffect(() => {
     const onRoute = () => {
       setRoute(location.hash)
+      if (['', '#/', '#/room'].includes(location.hash)) void syncRoom()
       const index = games.findIndex(item => location.hash === '#/' + item.id)
       if (index >= 0) setPage(index)
     }
@@ -69,14 +76,17 @@ function App() {
     return () => window.removeEventListener('hashchange', onRoute)
   }, [])
   useEffect(() => {
-    document.title = game ? game.title + ' ｜ ともりGames' : 'ともりGames'
+    const title = !player ? 'おなまえをおしえてね' : route === '#/room' ? 'おへや' : game?.title
+    document.title = title ? title + ' ｜ ともりGames' : 'ともりGames'
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
-  }, [game])
+  }, [game, route, player])
 
   return <>
-    {game ? <game.Screen /> :
+    {!player ? <Login/> : game ? <game.Screen /> : route === '#/room' ? <Room/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>
+        <RoomLink/>
+        <PlayerButton/>
         <div className="host dog" role="img" aria-label="てをふる プリン"/>
         <div className="host hamster" role="img" aria-label="つみきに のった マフィン"/>
         {games.length > 1 && [-1,1].map(delta =>
@@ -91,6 +101,7 @@ function App() {
           <span><Icon name="play"/>{entry.title}</span>
         </a>
       </main>}
+    <RewardNotice playing={!!game}/>
     <button className="round sound" aria-pressed={sound} aria-label="おと"
       title={sound ? 'おとを けす' : 'おとを だす'} onClick={() => {
         setSound(!sound)

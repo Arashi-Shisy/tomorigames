@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -74,6 +75,7 @@ export function Kindergarten() {
     },
     change(patch, feedback) {
       const next = record(day, patch, feedback?.performed)
+      if (next.stickers.length > day.stickers.length) reward('kindergarten')
       if (feedback?.sound) play(feedback.sound)
       else if (next.stickers.length > day.stickers.length) play('coin')
       respond(feedback)

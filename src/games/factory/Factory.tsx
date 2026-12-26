@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -57,7 +58,9 @@ export function Factory() {
       if (step + 1 === steps.length) {
         setStep(-1)
         setDone(true)
-        play(free || matches(product(line), request.recipe) ? 'win' : 'bell')
+        const success = free || matches(product(line), request.recipe)
+        if (success) reward('factory')
+        play(success ? 'win' : 'bell')
       } else {
         if (active.phase === 'dispense') play('music', 392 + active.slot * 66)
         setStep(step + 1)

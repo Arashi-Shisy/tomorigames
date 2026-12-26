@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -60,6 +61,7 @@ export function HideAndSeek() {
     const stop = window.setTimeout(() => setWalking(false), 640)
     const timer = window.setTimeout(() => {
       play(last ? 'win' : 'press')
+      if (last) reward('hide')
       setRound(advance)
     }, last ? 1150 : 1850)
     return () => {
@@ -109,6 +111,7 @@ export function HideAndSeek() {
       change({ ...round, place: typeof at === 'number' ? at : { x: at.x, y: Math.max(58, at.y) } })
     } else if (searching) {
       if (at === place) {
+        reward('hide')
         change({ ...round, phase: 'found' })
       } else {
         const item = (miss ? miss.item + 1 : Math.floor(Math.random() * surprises.length)) % surprises.length

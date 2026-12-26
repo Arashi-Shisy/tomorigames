@@ -1,3 +1,4 @@
+import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -129,6 +130,7 @@ export function MealTimer() {
     }
   }
   function finish() {
+    reward('meal')
     setTimer({ mode: 'done', minutes })
     play('win')
     say('thanks')
