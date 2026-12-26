@@ -7,7 +7,7 @@ import plane from '../art/blocks/gift-plane.webp'
 import donut from '../art/factory/donut.webp'
 import rocket from '../art/blocks/gift-rocket.webp'
 import cake from '../art/restaurant/cake.webp'
-import { clothes, items, rewardCoins, type Item, type Resident, type Clothing } from './model'
+import { clothes, items, rewards, type Item, type Resident, type Clothing } from './model'
 import { useRoom } from './store'
 
 const sprites = import.meta.glob<string>([
@@ -101,8 +101,9 @@ export function RoomLink() {
 
 export function RewardNotice({ playing }: { playing: boolean }) {
   const { reward, status, room, conflict } = useRoom()
+  const prize = reward && rewards[reward]
   return <div className="room-notice" role="status">
-    {status === 'error' ? 'ほぞん できないよ' : conflict ? 'ほかの ききで つかったよ' : playing && reward &&
-      <span key={room.revision}><Coin/>+{rewardCoins} <Picture item={reward}/>{items[reward].name}</span>}
+    {status === 'error' ? 'ほぞん できないよ' : conflict ? 'ほかの ききで つかったよ' : playing && prize &&
+      <span key={room.revision}><Coin/>+{prize.coins} <Picture item={prize.item}/>{items[prize.item].name}</span>}
   </div>
 }

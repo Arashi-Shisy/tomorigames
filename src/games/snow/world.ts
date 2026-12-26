@@ -86,10 +86,10 @@ export class SnowWorld {
     }
   }
 
-  private celebrate(message: string, now: number) {
+  private celebrate(message: string, now: number, event: 'snow' | 'snowBuild' = 'snow') {
     this.message = message
     this.joy = now
-    reward('snow')
+    reward(event)
     play('win')
   }
 
@@ -150,7 +150,7 @@ export class SnowWorld {
         hill.kind = 'cave'
         hill.born = now
         this.burst(hill,24,now)
-        this.celebrate('かまくら できた！',now)
+        this.celebrate('かまくら できた！',now,'snowBuild')
       }
     }
     if (s.revealed || distance(this.treasure,p) > 47) return
@@ -237,7 +237,7 @@ export class SnowWorld {
     bottom.y = limit(bottom.y-34,196,525)
     bottom.x = limit(bottom.x,80,920)
     this.burst(bottom,36,now)
-    this.celebrate('ゆきだるま できた！',now)
+    this.celebrate('ゆきだるま できた！',now,'snowBuild')
   }
 
   private deposit(p: Point, snow: number, now: number) {

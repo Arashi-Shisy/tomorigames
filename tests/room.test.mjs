@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advanceCare, apply, condition, friends, furniture, initial, places, prizes } from '../src/room/model.ts'
+import { advanceCare, apply, condition, friends, furniture, initial, places, rewards, items } from '../src/room/model.ts'
 import { playerName, projected, reconcile } from '../src/room/sync.ts'
 
 test('名前の前後の空白と文字幅をそろえ、空の名前は受け付けない', () => {
@@ -35,8 +35,8 @@ test('最後の一個を別の端末が渡した場合は次の報酬だけを�
 })
 
 test('ゲーム報酬を受け取り、同じ品をふたりに一つずつ渡す', () => {
-  const earned = apply(initial, { action: 'earn', item: prizes.doctor })
-  assert.equal(earned.coins, 11)
+  const earned = apply(initial, { action: 'earn', item: rewards.doctor.item, target: 'doctor' })
+  assert.equal(earned.coins, initial.coins + rewards.doctor.coins)
   assert.equal(earned.bag.bear, 2)
   const first = apply(earned, { action: 'give', item: 'bear', target: 'purin' })
   const both = apply(first, { action: 'give', item: 'bear', target: 'muffin' })
@@ -49,7 +49,7 @@ test('ゲーム報酬を受け取り、同じ品をふたりに一つずつ渡�
 test('買えない時は残高と同期番号を変えず、家具を重複購入しない', () => {
   assert.equal(apply(initial, { action: 'buy', item: 'piano' }), initial)
   assert.equal(apply(initial, { action: 'buy', item: 'sofa' }), initial)
-  const bought = apply(initial, { action: 'buy', item: 'cake' })
+  const bought = apply({ ...initial, coins: items.cake.price + 5 }, { action: 'buy', item: 'cake' })
   assert.equal(bought.coins, 5)
   assert.equal(bought.bag.cake, 1)
   assert.equal(initial.bag.cake, undefined)
@@ -91,7 +91,7 @@ test('購入した服を3人で共有でき、普段着に戻してもほかの�
   const dress = { action: 'dress', item: 'pilot', target: 'tomori' }
   const buy = { action: 'buy', item: 'pilot' }
   assert.equal(apply(initial, dress), initial)
-  const bought = apply(initial, buy)
+  const bought = apply({ ...initial, coins: items.pilot.price + 2 }, buy)
   assert.equal(apply(bought, buy), bought)
   const matching = friends.reduce((room, target) => apply(room, { ...dress, target }), bought)
   assert.deepEqual(matching.outfits, { tomori: 'pilot', purin: 'pilot', muffin: 'pilot' })
@@ -102,7 +102,7 @@ test('購入した服を3人で共有でき、普段着に戻してもほかの�
 })
 
 test('12か所の全てに別々の家具を置ける', () => {
-  let room = { ...initial, coins: 300 }
+  let room = { ...initial, coins: 1000 }
   const catalog = Object.keys(furniture)
   assert.equal(places.length, 12)
   for (const [i, target] of places.entries()) {
@@ -132,4 +132,34 @@ test('数日後は満腹だった子も空腹になり、未送信のおやつ�
   const save = { synced, pending, device: 'a', ack: 0 }
   assert.deepEqual(condition(projected(save, now), 'tomori'), { hunger: 50, happiness: 15 })
   assert.deepEqual(projected(save, now), apply(advanceCare(synced, now), pending[0]))
+})
+
+test('高い報酬でも1回で買えず、低い報酬を積み重ねても手が届く商品がある', () => {
+  const low = rewards.snow.coins
+  assert.equal(rewards.bath.coins, low)
+  assert.ok(rewards.snowBuild.coins > low)
+  assert.ok(rewards.factory.coins > rewards.factoryFree.coins)
+  assert.ok(rewards.study.coins > rewards.pudding.coins)
+  const cheapest = Math.min(...Object.values(items).map(i => i.price))
+  assert.ok(cheapest >= 2 * Math.max(...Object.values(rewards).map(r => r.coins)))
+  assert.ok(cheapest <= 12 * low)
+})
+
+test('ゲームごとの報酬を同期し、同じ品物でも別の達成条件の金額を使う', () => {
+  for (const [target, { item, coins }] of Object.entries(rewards)) {
+    const earn = { action: 'earn', target, item }
+    const save = { synced: initial, ack: 0, pending: [earn], device: 'a' }
+    const room = projected(save)
+    assert.equal(room.coins, initial.coins + coins)
+    assert.equal(room.bag[item], (initial.bag[item] ?? 0) + 1)
+    assert.deepEqual(projected(reconcile(save, { room, ack: 1, accepted: true })), room)
+  }
+  assert.equal(apply(initial, { action: 'earn', target: 'study', item: 'cake' }), initial)
+})
+
+test('表示価格で購入し、古い価格のままの購入は実行しない', () => {
+  const room = { ...initial, coins: 200 }
+  const buy = { action: 'buy', item: 'piano', target: String(items.piano.price) }
+  assert.equal(apply(room, buy).coins, 200 - items.piano.price)
+  assert.equal(apply(room, { ...buy, target: '15' }), room)
 })

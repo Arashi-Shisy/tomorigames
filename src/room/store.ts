@@ -1,6 +1,6 @@
 import { createStore, get, keys, update } from 'idb-keyval'
 import { useSyncExternalStore } from 'react'
-import { apply, initial, prizes, type Gift, type Move } from './model'
+import { apply, initial, rewards, type Reward, type Move } from './model'
 import { firstPlayer, projected, reconcile, type Reply, type Save } from './sync'
 
 type Status = 'loading' | 'local' | 'saved' | 'error'
@@ -9,7 +9,7 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 const listeners = new Set<() => void>()
 const sessionKey = 'tomori-games.player'
 const prefix = 'player:'
-let snapshot = { name: '', room: initial, status: 'loading' as Status, reward: null as Gift | null, conflict: false }
+let snapshot = { name: '', room: initial, status: 'loading' as Status, reward: null as Reward | null, conflict: false }
 let hideReward = 0
 const syncing = new Set<string>()
 
@@ -55,12 +55,12 @@ export async function move(command: Move) {
   }
 }
 
-export async function reward(game: keyof typeof prizes) {
-  const item = prizes[game]
+export async function reward(game: Reward) {
+  const { item } = rewards[game]
   const name = snapshot.name
-  if (await move({ action: 'earn', item }) && snapshot.name === name) {
+  if (await move({ action: 'earn', item, target: game }) && snapshot.name === name) {
     window.clearTimeout(hideReward)
-    publish({ reward: item })
+    publish({ reward: game })
     hideReward = window.setTimeout(() => publish({ reward: null }), 1900)
   }
 }

@@ -59,7 +59,7 @@ export function Factory() {
         setStep(-1)
         setDone(true)
         const success = free || matches(product(line), request.recipe)
-        if (success) reward('factory')
+        if (success) reward(free ? 'factoryFree' : 'factory')
         play(success ? 'win' : 'bell')
       } else {
         if (active.phase === 'dispense') play('music', 392 + active.slot * 66)

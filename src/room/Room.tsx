@@ -149,7 +149,7 @@ export function Room() {
         <div className="room-actions">
           <button className="room-action mint" disabled={busy} onClick={() => setPurchase(undefined)}>やめる</button>
           <button className="room-action" disabled={busy || room.coins < items[purchase].price}
-            onClick={() => commit({ action: 'buy', item: purchase })}>かう</button>
+            onClick={() => commit({ action: 'buy', item: purchase, target: String(items[purchase].price) })}>かう</button>
         </div>
       </div> : <>
         {shopping && <div className="room-tabs">
