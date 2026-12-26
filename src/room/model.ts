@@ -1,4 +1,4 @@
-import { clothes, furniture, gifts, items, rewards } from './balance.ts'
+import { clothes, food, furniture, gifts, items, rewards } from './balance.ts'
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
@@ -31,7 +31,7 @@ export type Move =
 export const friends = Object.keys(residents) as Resident[]
 export const places = Object.keys(slots) as Slot[]
 export function isFood(item: Gift) {
-  return item === 'flan' || item === 'cake' || item === 'donut'
+  return item in food
 }
 
 type Care = { hunger: number, happiness: number }

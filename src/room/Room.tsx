@@ -3,22 +3,23 @@ import { displayName, Stage } from './Stage'
 import { Icon } from '../Icon'
 import { play } from '../sound'
 import { Avatar, ShirtIcon, Coin, GiftIcon, Picture, StoreIcon, Wallet } from './Art'
-import { clothes, friends, furniture, gifts, isFood, items, residents, type Gift, type Furniture,
+import { shelves } from './balance'
+import { clothes, friends, gifts, isFood, items, residents, type Gift, type Furniture,
   type Item, type Move, type Resident, type Clothing } from './model'
 import { move, useRoom } from './store'
 
 const panels = { shop: 'おみせ', presents: 'プレゼント', decorate: 'もようがえ', dress: 'きせかえ' }
 type Panel = keyof typeof panels
 const isGift = (item: Item): item is Gift => item in gifts
-const catalogs = { presents: gifts, decorate: furniture, dress: clothes }
-type Category = keyof typeof catalogs
-const categories = Object.keys(catalogs) as Category[]
+type Category = keyof typeof shelves
+const categories = Object.keys(shelves) as Category[]
 
 export function Room() {
   const { room, status, name: player } = useRoom()
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<Panel>('shop')
   const [category, setCategory] = useState<Category>('presents')
+  const [shelf, setShelf] = useState('')
   const [selected, setSelected] = useState<Resident>('tomori')
   const [paused, setPaused] = useState(false)
   const [purchase, setPurchase] = useState<Item>()
@@ -29,8 +30,12 @@ export function Room() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const shopping = panel === 'shop'
-  const catalog = catalogs[category]
-  const choices = (Object.keys(catalog) as Item[]).filter(item => shopping || category === 'dress' || room.bag[item])
+  const groups = Object.entries(shelves[category]).map(([name, catalog]) => ({
+    name,
+    choices: (Object.keys(catalog) as Item[]).filter(item => shopping || category === 'dress' || room.bag[item]),
+  })).filter(group => group.choices.length)
+  const current = groups.find(group => group.name === shelf) ?? groups[0]
+  const choices = current?.choices ?? []
   const placed = Object.values(room.furniture)
   const editing = !!(present || placing)
 
@@ -52,11 +57,20 @@ export function Room() {
     setPurchase(undefined)
   }
 
+  function wardrobeShelf() {
+    const wearing = room.outfits?.[selected]
+    const wardrobe = Object.entries(shelves.dress)
+    const match = wardrobe.find(([, group]) => wearing && wearing in group)
+      ?? wardrobe.find(([, group]) => (Object.keys(group) as Clothing[]).some(item => room.bag[item]))
+    return match?.[0] ?? ''
+  }
+
   function open(next: Panel, tab: Category = 'presents') {
     clear()
     play('press')
     setPanel(next)
     setPaused(true)
+    setShelf(next === 'dress' ? wardrobeShelf() : '')
     setCategory(next === 'shop' ? tab : next)
     dialog.current?.scrollTo(0, 0)
     if (!dialog.current?.open) dialog.current?.showModal()
@@ -154,14 +168,20 @@ export function Room() {
       </div> : <>
         {shopping && <div className="room-tabs">
           {categories.map(tab => <button key={tab} aria-pressed={category === tab}
-            onClick={() => setCategory(tab)}>{tab === 'decorate' ? 'かぐ' : tab === 'dress' ? 'おようふく' : panels[tab]}</button>)}
+            onClick={() => { setCategory(tab); setShelf('') }}>{tab === 'decorate' ? 'かぐ' : tab === 'dress' ? 'おようふく' : panels[tab]}</button>)}
         </div>}
         {panel === 'dress' && <div className="room-tabs">
           {friends.map(who => <button key={who} aria-pressed={selected === who} onClick={() => setSelected(who)}>
             <Avatar who={who} outfit={room.outfits?.[who]}/><span>{displayName(who, player)}</span>
           </button>)}
         </div>}
-        <div className="room-catalog" data-panel={panel}>
+        {groups.length > 1 && <div className="room-shelves" role="group" aria-label="しゅるい">
+          {groups.map(group => <button key={group.name} aria-pressed={current === group}
+            onClick={() => { play('press'); setShelf(group.name) }}>
+            <Picture item={group.choices[0]} who={selected}/>{group.name}
+          </button>)}
+        </div>}
+        <div className="room-catalog">
           {panel === 'dress' && <button className="room-item" aria-pressed={!room.outfits?.[selected]}
             disabled={busy} onClick={() => commit({ action: 'dress', item: 'usual', target: selected })}>
             <Avatar who={selected}/><span>いつもの</span><span>{room.outfits?.[selected] ? 'きる' : 'きてるよ'}</span>

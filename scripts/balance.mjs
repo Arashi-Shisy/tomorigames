@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { gifts, furniture, clothes, items, rewards } from '../src/room/balance.ts'
+import { food, gifts, furniture, clothes, items, rewards } from '../src/room/balance.ts'
 
 const groups = { プレゼント: gifts, 家具: furniture, 洋服: clothes }
 const entries = Object.entries(rewards)
@@ -13,10 +13,16 @@ for (const n of [...tiers, ...Object.values(prices)]) {
 if (entries.some(([, r]) => !Object.hasOwn(gifts, r.item))) throw Error('不明なプレゼントです')
 if (Math.min(...Object.values(prices)) <= Math.max(...tiers)) throw Error('1回の報酬で購入できる商品があります')
 
+const balance = {
+  prices, payouts,
+  food: Object.keys(food),
+  furniture: Object.keys(furniture),
+  clothes: Object.keys(clothes),
+}
 const sql = `-- Generated from src/room/balance.ts by npm run balance -- --migration
 create or replace function tomori.game_balance()
 returns jsonb language sql immutable security invoker set search_path = '' as $$
-  select '${JSON.stringify({ prices, payouts }).replaceAll("'", "''")}'::jsonb
+  select '${JSON.stringify(balance).replaceAll("'", "''")}'::jsonb
 $$;
 revoke execute on function tomori.game_balance() from public, authenticated;
 grant execute on function tomori.game_balance() to anon;

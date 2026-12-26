@@ -7,11 +7,43 @@ import plane from '../art/blocks/gift-plane.webp'
 import donut from '../art/factory/donut.webp'
 import rocket from '../art/blocks/gift-rocket.webp'
 import cake from '../art/restaurant/cake.webp'
-import { clothes, items, rewards, type Item, type Resident, type Clothing } from './model'
+import cookie from '../art/factory/cookie.webp'
+import waffle from '../art/factory/waffle.webp'
+import macaron from '../art/factory/macaron.webp'
+import ice from '../art/factory/ice.webp'
+import pancake from '../art/factory/pancake.webp'
+import apple from '../art/study/apple.webp'
+import melon from '../art/study/melon.webp'
+import banana from '../art/study/banana.webp'
+import berry from '../art/kindergarten/berry.webp'
+import peach from '../art/study/peach.webp'
+import pear from '../art/study/pear.webp'
+import persimmon from '../art/study/persimmon.webp'
+import cherry from '../art/factory/cherry.webp'
+import rice from '../art/kindergarten/rice.webp'
+import milk from '../art/kindergarten/milk.webp'
+import juice from '../art/restaurant/juice.webp'
+import shrimp from '../art/kindergarten/shrimp.webp'
+import sushi from '../art/study/sushi.webp'
+import egg from '../art/study/egg.webp'
+import carrot from '../art/study/carrot.webp'
+import tomato from '../art/study/tomato.webp'
+import boat from '../art/bath/boat.webp'
+import car from '../art/study/car.webp'
+import robot from '../art/restaurant/robot.webp'
+import dog from '../art/study/dog.webp'
+import cat from '../art/study/cat.webp'
+import rabbit from '../art/study/rabbit.webp'
+import squirrel from '../art/study/squirrel.webp'
+import elephant from '../art/study/elephant.webp'
+import giraffe from '../art/study/giraffe.webp'
+import tanuki from '../art/study/tanuki.webp'
+import bird from '../art/study/bird.webp'
+import { clothes, items, rewards, type Item, type Gift, type Furniture, type Resident, type Clothing } from './model'
 import { useRoom } from './store'
 
 const sprites = import.meta.glob<string>([
-  '../art/room/*.webp',
+  '../art/room/**/*.webp',
   '../art/blocks/{pilot,royal,space}-{purin,muffin}.webp',
   '../art/kindergarten/{purin,muffin}.webp',
 ], { eager: true, import: 'default' })
@@ -21,13 +53,20 @@ export function Avatar({ who, outfit, pose = 'wait' }: { who: Resident, outfit?:
   if (who !== 'tomori' && !outfit) {
     return <Friend who={who === 'purin' ? 0 : 1} pose={pose === 'sit' ? 'wait' : pose}/>
   }
+  const costume = outfit && sprites[`../art/room/outfits/${outfit}-${who}.webp`]
+  if (costume) return <img className="room-picture" draggable={false} alt="" src={costume}/>
   const path = who === 'tomori' ? 'room/' + (outfit ?? pose)
     : outfit === 'school' ? 'kindergarten/' + who : 'blocks/' + outfit + '-' + who
   return <img className="room-picture" draggable={false} alt="" src={sprites['../art/' + path + '.webp']}/>
 }
 
-const images = {
+const images: Record<Gift, string> & Partial<Record<Furniture, string>> = {
   bear, flan, star, duck, plane, donut, rocket, cake,
+  cookie, waffle, macaron, ice, pancake,
+  apple, melon, banana, berry, peach, pear, persimmon, cherry,
+  rice, milk, juice, shrimp, sushi, egg, carrot, tomato,
+  boat, car, robot,
+  dog, cat, rabbit, squirrel, elephant, giraffe, tanuki, bird,
   chest: picture(3), bench: picture(7), futon: picture(4),
   sofa: picture(1), plant: picture(2), books: picture(12), piano: picture(13),
   blocks: picture(14), balls: picture(15), house: picture(11), tent: picture(10),
@@ -45,7 +84,8 @@ export function Picture({ item, who = 'tomori' }: { item: Item, who?: Resident }
     <path d="M10 41Q13 77 70 78T130 42" fill="#ffb9b0"/>
     <path d="M70 30C45 9 29 40 70 61C111 40 95 9 70 30" fill="#ffe7ad"/>
   </svg>
-  return <img className="room-picture" draggable={false} src={images[item]} alt=""/>
+  const src = images[item] ?? sprites[`../art/room/furniture/${item}.webp`]
+  return <img className="room-picture" draggable={false} src={src} alt=""/>
 }
 
 export function ShirtIcon() {

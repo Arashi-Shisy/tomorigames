@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { clothes, food, gifts, shelves } from '../src/room/balance.ts'
 import { advanceCare, apply, condition, friends, furniture, initial, places, rewards, items } from '../src/room/model.ts'
 import { playerName, projected, reconcile } from '../src/room/sync.ts'
 
@@ -116,7 +117,7 @@ test('購入した服を3人で共有でき、普段着に戻してもほかの�
 
 test('12か所の全てに別々の家具を置ける', () => {
   let room = { ...initial, coins: 1000 }
-  const catalog = Object.keys(furniture)
+  const catalog = Object.keys(furniture).slice(0, places.length)
   assert.equal(places.length, 12)
   for (const [i, target] of places.entries()) {
     const item = catalog[i]
@@ -175,4 +176,32 @@ test('表示価格で購入し、古い価格のままの購入は実行しな�
   const buy = { action: 'buy', item: 'piano', target: String(items.piano.price) }
   assert.equal(apply(room, buy).coins, 200 - items.piano.price)
   assert.equal(apply(room, { ...buy, target: '15' }), room)
+})
+
+test('どの商品も一つの売り場だけに並び、購入後に使える', () => {
+  const ids = []
+  for (const [section, catalog] of Object.entries({ presents: gifts, decorate: furniture, dress: clothes })) {
+    const listed = Object.values(shelves[section]).flatMap(group => Object.keys(group))
+    assert.deepEqual(listed.sort(), Object.keys(catalog).sort())
+    ids.push(...listed)
+  }
+  assert.equal(new Set(ids).size, ids.length)
+  for (const item of ids) {
+    const coins = items[item].price
+    const bought = apply({ ...initial, coins }, { action: 'buy', item, target: String(coins) })
+    assert.equal(bought.coins, 0, item)
+    assert.equal(bought.bag[item], 1, item)
+    if (item in gifts) {
+      const fed = apply(bought, { action: 'give', item, target: 'tomori' })
+      assert.equal(fed.bag[item], 0, item)
+      assert.deepEqual(condition(fed, 'tomori'), item in food
+        ? { hunger: 0, happiness: 75 } : { hunger: 40, happiness: 95 }, item)
+    } else if (item in clothes) {
+      for (const target of friends) {
+        assert.equal(apply(bought, { action: 'dress', item, target }).outfits[target], item)
+      }
+    } else {
+      assert.equal(apply(bought, { action: 'place', item, target: 'left' }).furniture.left, item)
+    }
+  }
 })

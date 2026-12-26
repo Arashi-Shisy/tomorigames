@@ -19,34 +19,126 @@ export const rewards = {
   restaurant:   { event: 'レストラン・みちえらび3人完了、ほかの遊びは配膳成功', coins: 4, item: 'cake' },
 } as const satisfies Record<string, { event: string, coins: number, item: keyof typeof gifts }>
 
-export const gifts = {
-  bear: { name: 'くまさん', price: 16 },
+const treats = {
   flan: { name: 'プリン', price: 10 },
+  donut: { name: 'ドーナツ', price: 12 },
+  cake: { name: 'ケーキ', price: 16 },
+  cookie: { name: 'クッキー', price: 11 },
+  waffle: { name: 'ワッフル', price: 14 },
+  macaron: { name: 'マカロン', price: 15 },
+  ice: { name: 'アイス', price: 13 },
+  pancake: { name: 'ホットケーキ', price: 18 },
+}
+const fruits = {
+  apple: { name: 'りんご', price: 12 },
+  melon: { name: 'すいか', price: 16 },
+  banana: { name: 'バナナ', price: 11 },
+  berry: { name: 'いちご', price: 12 },
+  peach: { name: 'もも', price: 15 },
+  pear: { name: 'なし', price: 12 },
+  persimmon: { name: 'かき', price: 11 },
+  cherry: { name: 'さくらんぼ', price: 14 },
+}
+const meals = {
+  rice: { name: 'おにぎり', price: 13 },
+  milk: { name: 'ぎゅうにゅう', price: 11 },
+  juice: { name: 'ジュース', price: 12 },
+  shrimp: { name: 'えびてん', price: 16 },
+  sushi: { name: 'おすし', price: 20 },
+  egg: { name: 'たまご', price: 11 },
+  carrot: { name: 'にんじん', price: 11 },
+  tomato: { name: 'トマト', price: 11 },
+}
+const toys = {
+  bear: { name: 'くまさん', price: 16 },
   star: { name: 'おほしさま', price: 10 },
   duck: { name: 'あひる', price: 12 },
   plane: { name: 'ひこうき', price: 18 },
-  donut: { name: 'ドーナツ', price: 12 },
   rocket: { name: 'ロケット', price: 20 },
-  cake: { name: 'ケーキ', price: 16 },
+  boat: { name: 'ヨット', price: 15 },
+  car: { name: 'くるま', price: 17 },
+  robot: { name: 'ロボット', price: 24 },
 }
-export const furniture = {
+const animals = {
+  dog: { name: 'わんちゃん', price: 18 },
+  cat: { name: 'ねこちゃん', price: 18 },
+  rabbit: { name: 'うさぎ', price: 17 },
+  squirrel: { name: 'りす', price: 16 },
+  elephant: { name: 'ぞうさん', price: 21 },
+  giraffe: { name: 'きりん', price: 20 },
+  tanuki: { name: 'たぬき', price: 16 },
+  bird: { name: 'ひよこ', price: 13 },
+}
+const rest = {
   sofa: { name: 'ソファ', price: 42 },
+  bench: { name: 'ベンチ', price: 32 },
+  futon: { name: 'おふとん', price: 40 },
+  cushion: { name: 'クッション', price: 20 },
+  berryChair: { name: 'いちごイス', price: 48 },
+  orangeSeat: { name: 'みかんイス', price: 38 },
+  bed: { name: 'ほしのベッド', price: 62 },
+  daisyMat: { name: 'おはなマット', price: 26 },
+}
+const daily = {
+  kitchen: { name: 'キッチン', price: 70 },
+  fridge: { name: 'れいぞうこ', price: 48 },
+  teaTable: { name: 'おちゃかい', price: 44 },
+  vanity: { name: 'ドレッサー', price: 55 },
+  tub: { name: 'おふろ', price: 60 },
+  tank: { name: 'すいそう', price: 45 },
   plant: { name: 'うえきばち', price: 24 },
-  books: { name: 'ほんだな', price: 36 },
-  piano: { name: 'ピアノ', price: 75 },
+  tulips: { name: 'チューリップ', price: 25 },
+}
+const playroom = {
+  horse: { name: 'もくば', price: 40 },
+  slide: { name: 'すべりだい', price: 70 },
+  castle: { name: 'おしろ', price: 90 },
   blocks: { name: 'つみき', price: 28 },
   balls: { name: 'ボールかご', price: 38 },
   house: { name: 'おうち', price: 60 },
   tent: { name: 'テント', price: 65 },
-  bench: { name: 'ベンチ', price: 32 },
-  futon: { name: 'おふとん', price: 40 },
   chest: { name: 'おもちゃばこ', price: 35 },
-  cushion: { name: 'クッション', price: 20 },
 }
-export const clothes = {
-  school: { name: 'ようちえん', price: 30 },
+const hobbies = {
+  books: { name: 'ほんだな', price: 36 },
+  piano: { name: 'ピアノ', price: 75 },
+  radio: { name: 'ラジオ', price: 34 },
+  tv: { name: 'テレビ', price: 58 },
+  easel: { name: 'おえかき', price: 36 },
+  scope: { name: 'ぼうえんきょう', price: 52 },
+  train: { name: 'きしゃ', price: 42 },
+  drums: { name: 'ドラム', price: 56 },
+}
+const jobs = {
+  chef: { name: 'ケーキやさん', price: 42 },
+  farmer: { name: 'のうかさん', price: 36 },
+  fire: { name: 'しょうぼうし', price: 52 },
+  doctor: { name: 'おいしゃさん', price: 48 },
   pilot: { name: 'ひこうし', price: 45 },
-  royal: { name: 'おうさま', price: 65 },
   space: { name: 'うちゅうふく', price: 75 },
 }
+const casual = {
+  yukata: { name: 'ゆかた', price: 55 },
+  winter: { name: 'セーター', price: 38 },
+  pajamas: { name: 'パジャマ', price: 28 },
+  rain: { name: 'かっぱ', price: 32 },
+  school: { name: 'ようちえん', price: 30 },
+}
+const fantasy = {
+  fairy: { name: 'ようせい', price: 68 },
+  wizard: { name: 'まほうつかい', price: 70 },
+  dino: { name: 'きょうりゅう', price: 58 },
+  mermaid: { name: 'にんぎょ', price: 80 },
+  royal: { name: 'おうさま', price: 65 },
+}
+
+export const shelves = {
+  presents: { おやつ: treats, くだもの: fruits, ごはん: meals, おもちゃ: toys, どうぶつ: animals },
+  decorate: { くつろぐ: rest, くらし: daily, あそび: playroom, しゅみ: hobbies },
+  dress: { おしごと: jobs, おでかけ: casual, ゆめ: fantasy },
+}
+export const food = { ...treats, ...fruits, ...meals }
+export const gifts = { ...food, ...toys, ...animals }
+export const furniture = { ...rest, ...daily, ...playroom, ...hobbies }
+export const clothes = { ...jobs, ...casual, ...fantasy }
 export const items = { ...gifts, ...furniture, ...clothes }

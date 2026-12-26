@@ -6,9 +6,14 @@ import { Avatar, Picture } from './Art'
 import { condition, friends, items, places, residents, slots, type Furniture, type Gift,
   type Resident, type Room, type Slot } from './model'
 
+const props: Partial<Record<Furniture, Gift>> = {
+  chest: 'bear', kitchen: 'pancake', fridge: 'milk', teaTable: 'macaron', tub: 'duck', scope: 'star',
+}
+
 function Activity({ item }: { item: Furniture }) {
-  if (item === 'plant') return <img className="room-prop" src={wateringCan} alt=""/>
-  if (item === 'chest') return <span className="room-prop"><Picture item="bear"/></span>
+  if (item === 'plant' || item === 'tulips') return <img className="room-prop" src={wateringCan} alt=""/>
+  const prop = props[item]
+  if (prop) return <span className="room-prop"><Picture item={prop}/></span>
   if (item === 'balls') return <svg className="room-prop" viewBox="0 0 50 50" aria-hidden="true">
     <circle cx="25" cy="25" r="22" fill="#ff7f7a" stroke="currentColor" strokeWidth="3"/>
     <path d="M6 16Q32 6 45 32Q20 24 6 16" fill="#fff4c6"/>
@@ -17,7 +22,7 @@ function Activity({ item }: { item: Furniture }) {
     <path d="M3 5Q18 1 32 10Q46 1 61 5V39Q46 35 32 44Q18 35 3 39ZM32 10V44"
       fill="#a6eaff" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
   </svg>
-  if (item === 'piano') return <span className="room-prop" aria-hidden="true">♫</span>
+  if (item === 'piano' || item === 'drums' || item === 'radio') return <span className="room-prop" aria-hidden="true">♫</span>
   return null
 }
 
@@ -28,6 +33,14 @@ const activities = {
   piano: ['play', 'ド レ ミ ♪'], balls: ['play', 'ぽーん！'], blocks: ['play', 'つめたよ！'],
   chest: ['play', 'なにがでるかな？'], house: ['play', 'ただいま！'],
   plant: ['look', 'おおきくなあれ'], books: ['look', 'むかし むかし…'],
+  berryChair: ['sit', 'いちごの いす！'], orangeSeat: ['sit', 'もっちもち〜'],
+  bed: ['sleep', 'いい ゆめ…'], daisyMat: ['sit', 'おはなの うえ'],
+  kitchen: ['play', 'やけたよ！'], fridge: ['look', 'ひえひえ〜'], teaTable: ['sit', 'おちゃに しよう'],
+  vanity: ['look', 'かわいい？'], tub: ['sit', 'ぽかぽか〜'], tank: ['look', 'きんぎょさん！'],
+  tulips: ['look', 'きれいに さいてね'], horse: ['sit', 'ぱっか ぱっか'],
+  slide: ['play', 'しゅーっ！'], castle: ['play', 'ようこそ！'],
+  tv: ['look', 'つぎは なあに？'], radio: ['play', 'ららら〜 ♪'], easel: ['look', 'おはな かけた！'],
+  scope: ['look', 'ほし みつけた！'], train: ['play', 'しゅっぽっぽ'], drums: ['play', 'とん とん ♪'],
 } as const
 
 export function displayName(who: Resident, player: string) {
@@ -58,8 +71,8 @@ function VisitTimer({ who, visit, removed, reduced, setVisits }: {
       return
     }
     if (visit.phase === 'use') {
-      if (visit.item === 'piano') play('music')
-      if (visit.item === 'plant') play('pour')
+      if (visit.item === 'piano' || visit.item === 'drums' || visit.item === 'radio') play('music')
+      if (visit.item === 'plant' || visit.item === 'tulips') play('pour')
       if (visit.item === 'balls') play('throw')
     }
     const timer = window.setTimeout(advance, visit.phase === 'use' ? visitDuration : 1800)
