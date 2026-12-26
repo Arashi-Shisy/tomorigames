@@ -3,7 +3,11 @@ import assert from 'node:assert/strict'
 import { initial } from '../src/room/model.ts'
 import { advanceVisit, startIdleVisit, startVisit } from '../src/room/visits.ts'
 
-const { furniture } = initial
+const furniture = { left: 'sofa', right: 'plant', backB: 'bench', frontC: 'futon' }
+
+test('家具がない部屋では誰も家具を使いに行かない', () => {
+  assert.deepEqual(startIdleVisit({}, initial.furniture), {})
+})
 
 test('3人が異なる家具を使い、ひとりが移動しても残りの利用時間を維持する', () => {
   const first = startVisit({}, 'tomori', 'left', furniture, true)

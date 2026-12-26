@@ -36,21 +36,13 @@ const samples: Record<Mode, string> = {
 }
 const modes: Mode[] = ['mix', ...kinds]
 function Menu({ course, select, close }: {
-  course: Course, select: (mode: Mode, advanced: boolean) => void, close: () => void
+  course: Course, select: (mode: Mode) => void, close: () => void
 }) {
-  const [advanced, level] = useState(course.advanced)
   return <>
     <h2 id="learn-modes">もんだいを えらぶ</h2>
-    <div className="learn-level">
-      {[false, true].map(hard => <TapButton key={String(hard)} aria-pressed={hard === advanced}
-        onTap={() => { play('pat'); level(hard) }}>
-        {hard ? 'ちょうせん' : 'やさしい'}
-        <small>{hard ? '10まで ・ 3〜4もじ' : '5まで ・ 2もじ'}</small>
-      </TapButton>)}
-    </div>
     <div className="learn-genres">
       {modes.map(mode => <TapButton key={mode} aria-pressed={mode === course.mode}
-        onTap={() => select(mode, advanced)}>
+        onTap={() => select(mode)}>
         <span aria-hidden="true" className={'sample-' + mode}>
           {mode === 'maze' ? <svg viewBox="0 0 52 40" fill="none" stroke="currentColor" strokeWidth="4">
             <path d="M2 14V3H49V25M50 34V38H2V24H14V12H28V26H39V13M26 27V38"/>
@@ -185,9 +177,9 @@ export function Study() {
         onTap={() => openPage(nextQuestion(course))}>{solved ? 'つぎへ' : 'パス'}<Icon name="next"/></TapButton>
     </footer>
     <dialog ref={menu} className="learn-menu" aria-labelledby="learn-modes" onClose={() => showMenu(false)}>
-      {menuOpen && <Menu course={course} close={() => menu.current?.close()} select={(mode, advanced) => {
+      {menuOpen && <Menu course={course} close={() => menu.current?.close()} select={(mode) => {
         menu.current?.close()
-        if (course.mode !== mode || course.advanced !== advanced) openPage(nextQuestion(course, mode, advanced))
+        if (course.mode !== mode) openPage(nextQuestion(course, mode))
       }}/>}
     </dialog>
     <dialog ref={reset} aria-labelledby="learn-reset">

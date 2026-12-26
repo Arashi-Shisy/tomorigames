@@ -83,9 +83,9 @@ function choices(answer: string, pool: string[]): Choices {
   return { answer, options: shuffle([...others, answer]) }
 }
 
-function numbers(kind: Numbers['kind'], advanced: boolean, previous?: Numbers): Numbers {
-  const high = advanced ? 10 : 5
-  const low = advanced ? 6 : kind === 'add' ? 2 : 1
+function numbers(kind: Numbers['kind'], previous?: Numbers): Numbers {
+  const high = 10
+  const low = 6
   const totals = Array.from({ length: high - low + 1 }, (_, i) => low + i)
   const total = pick(totals.filter(n => n !== (kind === 'add' ? Number(previous?.answer) : previous?.a)))
   const b = kind === 'count' ? 0 : 1 + Math.floor(Math.random() * (kind === 'add' ? total - 1 : total))
@@ -97,10 +97,10 @@ function numbers(kind: Numbers['kind'], advanced: boolean, previous?: Numbers): 
   return { kind, picture: pick(pictures), a, b, ...choices(String(answer), pool.map(String)) }
 }
 
-function pattern(advanced: boolean): Pattern {
+function pattern(): Pattern {
   const items = shuffle(pictures).slice(0, 3)
-  const unit = advanced ? pick([[0, 1, 2], [0, 1, 1], [0, 0, 1], [0, 1, 0]]) : [0, 1]
-  const length = advanced ? 6 : 5
+  const unit = pick([[0, 1, 2], [0, 1, 1], [0, 0, 1], [0, 1, 0]])
+  const length = 6
   const sequence = Array.from({ length }, (_, i) => items[unit[i % unit.length]])
   const answer = items[unit[length % unit.length]]
   return { kind: 'pattern', period: unit.length, sequence, options: shuffle(items), answer }
@@ -108,7 +108,6 @@ function pattern(advanced: boolean): Pattern {
 
 export type Course = {
   mode: Mode
-  advanced: boolean
   queue: Subject[]
   wordsLeft: Picture[]
   previous: Partial<Record<Subject, Question>>
@@ -123,35 +122,35 @@ function take<T>(list: T[], pool: T[], last?: T) {
   return list.shift()!
 }
 
-export function nextQuestion(course?: Course, mode: Mode = course?.mode ?? 'mix', advanced = course?.advanced ?? false): Course {
+export function nextQuestion(course?: Course, mode: Mode = course?.mode ?? 'mix'): Course {
   const queue = mode === 'mix' && course?.mode === mode ? [...course.queue] : []
   const kind = mode === 'mix' ? take(queue, kinds, course?.question.kind) : mode
-  const wordsLeft = course?.advanced === advanced ? [...course.wordsLeft] : []
+  const wordsLeft = course ? [...course.wordsLeft] : []
   const previous = course?.previous ?? {}
   const last = previous[kind]
   let question: Question
   switch (kind) {
     case 'maze':
-      question = { kind, maze: makeMaze(advanced) }
+      question = { kind, maze: makeMaze() }
       break
     case 'trace':
     case 'letter': {
-      const pool = pictures.filter(key => (words[key].length > 2) === advanced)
+      const pool = pictures.filter(key => words[key].length > 2)
       const picture = take(wordsLeft, pool, last && 'picture' in last ? last.picture : undefined)
       const word = words[picture]
       if (kind === 'trace') question = { kind, picture }
       else {
-        const gap = advanced ? Math.floor(Math.random() * word.length) : 0
+        const gap = Math.floor(Math.random() * word.length)
         const alphabet = Array.from(new Set(Object.values(words).join('')))
         question = { kind, picture, gap, ...choices(word[gap], alphabet) }
       }
       break
     }
     case 'pattern':
-      question = pattern(advanced)
+      question = pattern()
       break
     default:
-      question = numbers(kind, advanced, last && 'a' in last ? last : undefined)
+      question = numbers(kind, last && 'a' in last ? last : undefined)
   }
-  return { mode, advanced, queue, wordsLeft, previous: { ...previous, [kind]: question }, question }
+  return { mode, queue, wordsLeft, previous: { ...previous, [kind]: question }, question }
 }

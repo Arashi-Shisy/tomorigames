@@ -303,7 +303,7 @@
 .cafe-extra[aria-checked=true] .cafe-toggle { background: #a5d344; justify-content: flex-end; }
 .cafe-book .lit { background: #ffea98; outline: 3px dashed var(--wood); }
 .cafe-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.cafe:not(.cafe-running) * { animation: none; transition: none; }
+.cafe:not(.cafe-running):not(.cafe-paths) * { animation: none; transition: none; }
 @keyframes cafe-arrive { from { transform: translateX(80%); } }
 @keyframes cafe-pop { from { transform: translateY(-28%) scale(.7); } }
 @keyframes cafe-bounce { 45% { transform: translateY(-7%); } }

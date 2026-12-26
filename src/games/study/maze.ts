@@ -41,11 +41,11 @@ function growMaze(cols: number, rows: number): Maze {
   return { cols, rows, paths }
 }
 
-export function makeMaze(advanced: boolean): Maze {
-  const cols = advanced ? 11 : 7
-  const steps = advanced ? 26 : 16
-  const bends = advanced ? 13 : 7
-  const forks = advanced ? 4 : 2
+export function makeMaze(): Maze {
+  const cols = 11
+  const steps = 26
+  const bends = 13
+  const forks = 4
   let best: Maze | undefined
   let bestScore = -1
   for (let attempt = 0; attempt < 100; attempt++) {

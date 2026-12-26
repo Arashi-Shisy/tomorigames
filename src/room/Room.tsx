@@ -52,14 +52,14 @@ export function Room() {
     setPurchase(undefined)
   }
 
-  function open(next: Panel) {
+  function open(next: Panel, tab: Category = 'presents') {
     clear()
     play('press')
     setPanel(next)
     setPaused(true)
-    setCategory(next === 'shop' ? 'presents' : next)
+    setCategory(next === 'shop' ? tab : next)
     dialog.current?.scrollTo(0, 0)
-    dialog.current?.showModal()
+    if (!dialog.current?.open) dialog.current?.showModal()
   }
 
   function choose(item: Item) {
@@ -183,8 +183,8 @@ export function Room() {
           })}
         </div>
         {!choices.length && <div className="room-empty">
-          <p>ゲームで あつめよう！</p>
-          <button className="room-action pink" onClick={() => open('shop')}><StoreIcon/>おみせ</button>
+          <p>{panel === 'decorate' ? 'おみせで かぐを えらぼう！' : 'ゲームで あつめよう！'}</p>
+          <button className="room-action pink" onClick={() => open('shop', category)}><StoreIcon/>おみせ</button>
         </div>}
         {(shopping || panel === 'dress') && choices.some(item => items[item].price > room.coins && (isGift(item) || !room.bag[item])) &&
           <p>コインは ゲームで もらえるよ</p>}

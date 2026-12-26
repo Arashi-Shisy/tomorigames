@@ -16,7 +16,7 @@ export const rewards = {
   study:        { event: 'おべんきょう・1問達成', coins: 5, item: 'star' },
   factoryFree:  { event: 'おかしこうじょう・自由制作', coins: 2, item: 'donut' },
   factory:      { event: 'おかしこうじょう・注文達成', coins: 5, item: 'donut' },
-  restaurant:   { event: 'レストラン・注文通りの配膳', coins: 4, item: 'cake' },
+  restaurant:   { event: 'レストラン・みちえらび3人完了、ほかの遊びは配膳成功', coins: 4, item: 'cake' },
 } as const satisfies Record<string, { event: string, coins: number, item: keyof typeof gifts }>
 
 export const gifts = {

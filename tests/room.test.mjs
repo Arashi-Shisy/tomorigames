@@ -3,6 +3,16 @@ import assert from 'node:assert/strict'
 import { advanceCare, apply, condition, friends, furniture, initial, places, rewards, items } from '../src/room/model.ts'
 import { playerName, projected, reconcile } from '../src/room/sync.ts'
 
+test('新しい部屋はコイン10枚だけで、家具もアイテムもない', () => {
+  assert.equal(initial.coins, 10)
+  assert.deepEqual(initial.bag, {})
+  assert.deepEqual(initial.furniture, {})
+  assert.deepEqual(initial.outfits, {})
+  assert.deepEqual(initial.gifts, {})
+  assert.equal(apply(initial, { action: 'place', item: 'sofa', target: 'left' }), initial)
+  assert.equal(apply(initial, { action: 'give', item: 'bear', target: 'purin' }), initial)
+})
+
 test('名前の前後の空白と文字幅をそろえ、空の名前は受け付けない', () => {
   assert.equal(playerName('　ともり '), 'ともり')
   assert.equal(playerName('ＡＢＣ'), 'ABC')
@@ -27,28 +37,31 @@ test('別の端末の報酬が先に届いても、自分の未送信分は消�
 test('最後の一個を別の端末が渡した場合は次の報酬だけを反映する', () => {
   const give = { action: 'give', item: 'bear', target: 'purin' }
   const earn = { action: 'earn', item: 'cake' }
-  const save = { device: 'second', synced: initial, pending: [give, earn], ack: 0 }
-  const other = apply(initial, { ...give, target: 'muffin' })
+  const room = { ...initial, bag: { bear: 1 } }
+  const save = { device: 'second', synced: room, pending: [give, earn], ack: 0 }
+  const other = apply(room, { ...give, target: 'muffin' })
   const merged = reconcile(save, { room: other, ack: 1, accepted: false })
   assert.deepEqual(merged.pending, [earn])
   assert.deepEqual(projected(merged), apply(other, earn))
 })
 
 test('ゲーム報酬を受け取り、同じ品をふたりに一つずつ渡す', () => {
-  const earned = apply(initial, { action: 'earn', item: rewards.doctor.item, target: 'doctor' })
-  assert.equal(earned.coins, initial.coins + rewards.doctor.coins)
+  const prize = { action: 'earn', item: rewards.doctor.item, target: 'doctor' }
+  const earned = apply(apply(initial, prize), prize)
+  assert.equal(earned.coins, initial.coins + 2 * rewards.doctor.coins)
   assert.equal(earned.bag.bear, 2)
   const first = apply(earned, { action: 'give', item: 'bear', target: 'purin' })
   const both = apply(first, { action: 'give', item: 'bear', target: 'muffin' })
   assert.equal(both.bag.bear, 0)
   assert.deepEqual(both.gifts, { purin: { last: 'bear', count: 1 }, muffin: { last: 'bear', count: 1 } })
   assert.equal(apply(both, { action: 'give', item: 'bear', target: 'purin' }), both)
-  assert.equal(both.revision, 3)
+  assert.equal(both.revision, 4)
 })
 
 test('買えない時は残高と同期番号を変えず、家具を重複購入しない', () => {
   assert.equal(apply(initial, { action: 'buy', item: 'piano' }), initial)
-  assert.equal(apply(initial, { action: 'buy', item: 'sofa' }), initial)
+  const owned = { ...initial, coins: 100, bag: { sofa: 1 } }
+  assert.equal(apply(owned, { action: 'buy', item: 'sofa' }), owned)
   const bought = apply({ ...initial, coins: items.cake.price + 5 }, { action: 'buy', item: 'cake' })
   assert.equal(bought.coins, 5)
   assert.equal(bought.bag.cake, 1)
@@ -56,7 +69,7 @@ test('買えない時は残高と同期番号を変えず、家具を重複購�
 })
 
 test('家具を移すと元の場所が空き、入れ替えた家具もまた置ける', () => {
-  const original = { ...initial, furniture: { left: 'sofa', right: 'plant' } }
+  const original = { ...initial, bag: { sofa: 1, plant: 1 }, furniture: { left: 'sofa', right: 'plant' } }
   const moved = apply(original, { action: 'place', item: 'sofa', target: 'right' })
   assert.deepEqual(moved.furniture, { right: 'sofa' })
   const replaced = apply(moved, { action: 'place', item: 'plant', target: 'frontLeft' })
@@ -68,7 +81,7 @@ test('家具を移すと元の場所が空き、入れ替えた家具もまた�
 })
 
 test('3人の状態は別々に変わり、以前の端末データも初期値から遊べる', () => {
-  const old = { ...initial, care: undefined, outfits: undefined }
+  const old = { ...initial, bag: { bear: 1 }, care: undefined, outfits: undefined }
   const earned = apply(old, { action: 'earn', item: 'cake' })
   for (const who of friends) assert.deepEqual(condition(earned, who), { hunger: 50, happiness: 55 })
   const fed = apply(earned, { action: 'give', item: 'cake', target: 'tomori' })
@@ -125,7 +138,7 @@ test('端末を切り替えても経過時間を重複させず、1時間未満�
 })
 
 test('数日後は満腹だった子も空腹になり、未送信のおやつは一度だけ反映する', () => {
-  const synced = { ...initial, care_at: new Date(0).toISOString(), care: { tomori: { hunger: 0, happiness: 100 } } }
+  const synced = { ...initial, bag: { flan: 1 }, care_at: new Date(0).toISOString(), care: { tomori: { hunger: 0, happiness: 100 } } }
   const now = 120 * 3_600_000
   assert.deepEqual(condition(advanceCare(synced, now), 'tomori'), { hunger: 100, happiness: 0 })
   const pending = [{ action: 'give', target: 'tomori', item: 'flan' }]

@@ -48,9 +48,8 @@ export type Room = {
 }
 
 export const initial: Room = {
-  revision: 0, coins: 10, bag: { bear: 1, flan: 1, sofa: 1, plant: 1, bench: 1, chest: 1, futon: 1 },
-  gifts: {}, care: {}, outfits: {},
-  furniture: { left: 'sofa', right: 'plant', backB: 'bench', frontA: 'chest', frontC: 'futon' },
+  revision: 0, coins: 10,
+  bag: {}, furniture: {}, gifts: {}, care: {}, outfits: {},
 }
 
 export function condition(room: Room, who: Resident): Care {

@@ -35,7 +35,9 @@ import donut from '../../art/factory/donut.webp'
 import cookie from '../../art/factory/cookie.webp'
 import waffle from '../../art/factory/waffle.webp'
 import berry from '../../art/factory/berry.webp'
+import { answer, decision, nextGuest, service } from './branch'
 import './restaurant.css'
+import './paths.css'
 
 const images = {
   rabbit, monkey, cat, carrot, banana, fish, juice, cake, hungry, hot, birthday,
@@ -95,9 +97,111 @@ function Invite({ guest, change }: { guest: Guest, change: (guest: Guest) => voi
   </div>
 }
 
+let savedService = service()
+let startWithPaths = true
+
+function Paths({ showModes }: { showModes: () => void }) {
+  const [game, setGame] = useState(savedService)
+  const [hint, setHint] = useState(false)
+  const { guest, byBadge, test, actual, yes, no } = decision(game)
+  const { served, turn, guests, second } = game
+  const matches = test === actual
+  const last = turn === guests.length - 1
+  const subject = byBadge ? 'しるしは ' : ''
+  const suffix = byBadge ? '' : 'さん'
+  const compared = subject + labels[actual] + suffix + ' だね'
+  const reason = labels[test] + suffix + (matches ? ' だから ' : ' じゃないから ')
+  const question = subject + labels[test] + suffix + ' かな？'
+
+  function update(next: typeof game) {
+    savedService = next
+    setGame(next)
+    setHint(false)
+  }
+
+  function choose(value: boolean) {
+    if (served || savedService !== game) return
+    const next = answer(game, value)
+    if (next === game) {
+      play('pat')
+      setHint(true)
+      return
+    }
+    play(next.served ? 'win' : 'bell')
+    if (last && next.served) void reward('restaurant')
+    update(next)
+  }
+
+  return <>
+    <section className="cafe-room" aria-label="おきゃくさん">
+      <button className="cafe-mode" aria-haspopup="dialog" onClick={showModes}>みちえらび<Icon name="next"/></button>
+      {served ? <button className="path-next" onClick={() => {
+        play('bell')
+        update(nextGuest(game))
+      }}>{last ? 'つぎの ルール' : 'つぎの こ'}<Icon name="next"/></button> : <div className="path-line" aria-label="おきゃくさんの じゅんばん">
+        {guests.map((g, i) => <span key={i} aria-current={turn === i ? 'step' : undefined}>
+          <img src={i < turn ? smiles[g.animal] : images[g.animal]} alt={labels[g.animal]}/>
+        </span>)}
+      </div>}
+      <div className={'cafe-friends' + (served ? ' glad' : '')}>
+        <div className="cafe-purin" role="img" aria-label="プリン"/>
+        <button className="cafe-muffin" aria-label="マフィンの ヒント" aria-pressed={hint}
+          disabled={!!served} onClick={() => { play('press'); setHint(!hint) }}>{!served && <span>？</span>}</button>
+      </div>
+      <div className="path-guest" key={turn}>
+        <img src={served ? smiles[guest.animal] : images[guest.animal]} alt={labels[guest.animal]}/>
+        {game.round % 3 !== 0 && <img className="path-mark" data-focus={byBadge} src={images[guest.badge]} alt={labels[guest.badge]}/>}
+      </div>
+      <img className="path-table" src={table} alt=""/>
+      <img className="path-robot" data-serve={!!served} src={robot} alt="てんいんロボット"/>
+      {served && <Tray items={[served]} served/>}
+    </section>
+    <section className="path-board" aria-label="みちを えらぶ">
+      <div className="path-guide" role="status">
+        {served ? reason + labels[served] + '！' : hint ? compared :
+          second ? labels[game.animal] + 'さんじゃないね。つぎは しるし！' :
+          byBadge ? 'しるしを みてね' : 'おきゃくさんを みてね'}
+      </div>
+      <div className="path-question" aria-live="polite">
+        <img src={images[test]} alt=""/>
+        {question}
+      </div>
+      <svg className="path-fork" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true">
+        {[true, false].map(value => <path key={String(value)} d="M300 0V12Q300 25 282 25H28Q10 25 10 42V58M0 46L10 60L20 46"
+          transform={value ? undefined : 'translate(600) scale(-1 1)'}
+          stroke={served && value === matches ? '#236138' : 'currentColor'} strokeWidth="7" fill="none"
+          strokeLinecap="round" strokeLinejoin="round"/>)}
+      </svg>
+      <div className="path-choices" role="group" aria-label={question}>
+        {[true, false].map(value => {
+          const dish = value ? yes : no
+          const lit = (hint || !!served) && matches === value
+          return <button key={String(value)} className="path-choice" data-lit={lit} disabled={!!served}
+            onClick={() => choose(value)}>
+            <span>{value ? 'はい' : 'いいえ'}</span>
+            <Arrow/>
+            <span><img src={images[dish ?? guest.badge]} alt=""/>{dish ? labels[dish] : 'しるしを みる'}</span>
+          </button>
+        })}
+      </div>
+    </section>
+  </>
+}
+
 export function Restaurant() {
-  const [game, setGame] = useState(saved)
+  const [paths, setPaths] = useState(startWithPaths)
   const [open, setOpen] = useState(false)
+  const [pathKey, setPathKey] = useState(0)
+  function switchPaths(enabled: boolean) {
+    startWithPaths = enabled
+    setPaths(enabled)
+    setOpen(false)
+    if (enabled) {
+      savedService = service()
+      setPathKey(k => k + 1)
+    }
+  }
+  const [game, setGame] = useState(saved)
   const [hint, setHint] = useState(false)
   const [panel, setPanel] = useState<'modes' | 'reset' | number | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -117,7 +221,7 @@ export function Restaurant() {
   const pleased = served && happy
   const visible = preparing?.items ?? (moving ? items : [])
   const duration = served ? 1550 : carrying ? 900 : step === 0 ? 580 : 680
-  const running = open && panel === null
+  const running = !paths && open && panel === null
   const used = (condition: Condition) => active === condition ||
     (moving && rules.extras[condition] && signs.includes(condition))
 
@@ -163,7 +267,7 @@ export function Restaurant() {
 
   function next(nextMode: Mode) {
     play('bell')
-    setOpen(false)
+    switchPaths(false)
     setHint(false)
     setGame(plan(newParty(nextMode, menu)))
   }
@@ -189,10 +293,11 @@ export function Restaurant() {
     setOpen(true)
   }
 
-  return <main className={'cafe' + (running ? ' cafe-running' : '') + (planning ? ' cafe-planning' : '')}
+  return <main className={paths ? 'cafe cafe-paths' : 'cafe' + (running ? ' cafe-running' : '') + (planning ? ' cafe-planning' : '')}
     tabIndex={-1} aria-label="レストラン">
     <a className="round home" href="#/" aria-label="ホーム" onClick={() => play('press')}><Icon name="home"/></a>
     <button className="round reset" aria-label="やりなおす" onClick={() => show('reset')}><Icon name="reset"/></button>
+    {paths ? <Paths key={pathKey} showModes={() => show('modes')}/> : <>
     <section className="cafe-room" aria-label="おみせ">
       <button className="cafe-mode" aria-haspopup="dialog" onClick={() => show('modes')}>
         {labels[mode]}<Icon name="next"/>
@@ -283,15 +388,19 @@ export function Restaurant() {
         [labels[animal], labels[badge], ...signs.map(sign => labels[sign]), ...visible.map(item => labels[item]),
           served ? happy ? 'ありがとう！' : 'もういちど みてね' : ''].join(' ')}
     </div>
+    </>}
     <dialog ref={dialog} aria-labelledby="cafe-title" onClose={() => setPanel(null)}>
       <h2 id="cafe-title">{panel === 'reset' ? 'はじめから あそぶ？' : panel === 'modes' ? 'なにして あそぶ？' : 'だれを よぶ？'}</h2>
       {panel === 'modes' && <div className="cafe-modes">
+        <button onClick={() => { switchPaths(true); dialog.current?.close() }}>
+          <img src={carrot} alt=""/><span>みちえらび<small>はい？ いいえ？</small></span><Icon name="next"/>
+        </button>
         {modes.map(m => <button key={m} onClick={() => { next(m); dialog.current?.close() }}>
           <img src={{ orders: rabbit, repair: robot, free: pudding }[m]} alt=""/>
           <span>{labels[m]}<small>{invitations[m]}</small></span>
           <Icon name="next"/>
         </button>)}
-        {free && <div className="cafe-menus">{menus.map((kit, index) =>
+        {!paths && free && <div className="cafe-menus">{menus.map((kit, index) =>
           <button key={index} aria-label={kit.map(food => labels[food]).join('、')} aria-pressed={menu === index}
             onClick={() => {
               setOpen(false)
@@ -307,6 +416,10 @@ export function Restaurant() {
       <form method="dialog">
         <button>{typeof panel === 'number' ? 'よぶ' : 'もどる'}</button>
         {panel === 'reset' && <button onClick={() => {
+          if (paths) {
+            switchPaths(true)
+            return
+          }
           setOpen(false)
           setGame(plan(newParty('orders')))
           setHint(false)

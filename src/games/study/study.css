@@ -26,7 +26,7 @@
   -webkit-touch-callout: none;
 }
 .learn img { display: block; object-fit: contain; pointer-events: none; }
-.learn header, .learn footer, .learn-small, .learn-friends, .learn-tools, .learn-level, .learn-options,
+.learn header, .learn footer, .learn-small, .learn-friends, .learn-tools, .learn-options,
 .learn-question, .learn-menu-button, .learn-sample, .learn-equation, .learn-spelling, .learn-sets,
 .learn-letters, .learn-boxes, .learn-pattern {
   display: flex;
@@ -406,12 +406,6 @@
 }
 .learn-menu h2 { font-size: 1.25em; margin-bottom: var(--space-4); }
 .learn-menu button { margin: 0; padding: .3em .4em .48em; font-size: var(--fs); }
-.learn-level button {
-  width: 45%;
-  background: #fff;
-  border-color: #9e795f;
-}
-.learn-level small { display: block; font-size: max(16px, .72em); }
 .learn-genres {
   margin-block: var(--space-4);
   display: grid;
@@ -490,9 +484,7 @@
 @media (max-width: 520px) {
   .learn-tools span { display: none; }
   .learn-genres button { flex-direction: column; }
-  .learn-level button { width: 50%; font-size: 16px; padding-inline: 2px; }
-  .learn-level small { text-wrap: balance; }
-  .learn-genres, .learn-level { gap: var(--space-2); }
+  .learn-genres { gap: var(--space-2); }
   .learn-book { padding-inline: 5% 2%; }
   .learn-stamp { right: 0; top: -3%; }
   .learn-maze { width: calc(100% - var(--wall)); }
