@@ -147,27 +147,21 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
     }
     setVisits(settle(allVisits, home, here, false, reduced))
   })
-  const [turn, setTurn] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [inviting, setInviting] = useState(false)
   const available = friends.filter(who => !room.life?.looks?.[who]?.sleeping)
-  const host = available[turn % available.length]
   const idle = available.filter(who => !visits[who])
   const pair = playing && idle.length >= 2 && !paused && !editing && !cheering ? [idle[0],idle.at(-1)!] : []
   useEffect(() => {
     let timer: number
-    let expiry: number
     function cycle() {
       setPlaying(true)
       timer = window.setTimeout(() => {
         setPlaying(false)
-        setInviting(true)
-        expiry = window.setTimeout(() => { setInviting(false); setTurn(t => t + 1) }, 18_000)
       }, 7600)
     }
     const start = window.setTimeout(cycle, 3800)
     const repeat = window.setInterval(cycle, 90_000)
-    return () => { clearTimeout(start); clearTimeout(timer); clearTimeout(expiry); clearInterval(repeat) }
+    return () => { clearTimeout(start); clearTimeout(timer); clearInterval(repeat) }
   }, [])
   const canWander = !paused && !editing && !cheering
   useEffect(() => {
@@ -237,9 +231,6 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
       })}
       {!!pair.length && <span className="catch-ball" data-from={pair[0]} data-to={pair[1]} aria-label="ふたりで キャッチボール"><Activity item="balls"/></span>}
     </div>
-    {inviting && host && !paused && !editing && !message && <a className="invitation"
-      href={'#/' + residents[host].game} onClick={() => play('press')}>
-      <Avatar who={host} pose="smile"/>{residents[host].ask}</a>}
     <div className="room-hint" role="status">
       {editing ? <><Picture item={present ?? placing!}/>{present ? 'だれに あげる？' : 'どこに おく？'}</>
         : (!cheering && message) || <><Avatar who={selected} outfit={room.outfits?.[selected]}/>
