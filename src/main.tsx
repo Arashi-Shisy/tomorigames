@@ -20,8 +20,8 @@ import { Study } from './games/study/Study'
 import studyCover from './art/study/cover.webp'
 import { Factory } from './games/factory/Factory'
 import factoryCover from './art/factory/cover.webp'
-import { Restaurant } from './games/restaurant/Restaurant'
-import restaurantCover from './art/restaurant/cover.webp'
+import { Sorting } from './games/sorting/Sorting'
+import sortingCover from './art/sorting/cover.webp'
 import kindergartenCover from './art/kindergarten/cover.webp'
 import blocksCover from './art/blocks/cover.webp'
 import bedtimeCover from './art/bedtime/cover.webp'
@@ -55,21 +55,26 @@ const games = [
   { id: 'shoot', title: 'うちゅうまとあて', cover: shootCover, Screen: Shoot },
   { id: 'study', title: 'おべんきょう', cover: studyCover, Screen: Study },
   { id: 'factory', title: 'おかしこうじょう', cover: factoryCover, Screen: Factory },
-  { id: 'restaurant', title: 'レストラン', cover: restaurantCover, Screen: Restaurant },
+  { id: 'sorting', title: 'おにもつしわけ', cover: sortingCover, Screen: Sorting },
 ]
+
+function currentRoute() {
+  return location.hash === '#/restaurant' ? '#/sorting' : location.hash
+}
 
 function App() {
   const player = usePlayer()
-  const [route, setRoute] = useState(location.hash)
+  const [route, setRoute] = useState(currentRoute)
   const [sound, changeSound] = useState(true)
   const [page, setPage] = useState(() => Math.max(0, games.findIndex(item => route === '#/' + item.id)))
   const game = games.find(item => route === '#/' + item.id)
   const entry = games[page]
   useEffect(() => {
     const onRoute = () => {
-      setRoute(location.hash)
-      if (['', '#/', '#/room'].includes(location.hash)) void syncRoom()
-      const index = games.findIndex(item => location.hash === '#/' + item.id)
+      const next = currentRoute()
+      setRoute(next)
+      if (['', '#/', '#/room'].includes(next)) void syncRoom()
+      const index = games.findIndex(item => next === '#/' + item.id)
       if (index >= 0) setPage(index)
     }
     window.addEventListener('hashchange', onRoute)

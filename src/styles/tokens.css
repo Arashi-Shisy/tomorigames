@@ -4,6 +4,14 @@
   font-display: swap;
 }
 
+/* む is in a separate font subset from the other hiragana. */
+@font-face {
+  font-family: 'Mochiy Pop One';
+  src: url('@fontsource/mochiy-pop-one/files/mochiy-pop-one-115-400-normal.woff2') format('woff2');
+  unicode-range: U+3080;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Mochiy Pop One';
   src: url('@fontsource/mochiy-pop-one/files/mochiy-pop-one-latin-400-normal.woff2') format('woff2');
