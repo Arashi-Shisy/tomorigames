@@ -1,5 +1,6 @@
+import { kind, type Owned, type Piece } from './copies'
 import { Outdoor } from '../games/workshop/Art'
-import { recipes, type Paint, type Product } from '../games/workshop/recipes'
+import { recipes, type Paint } from '../games/workshop/recipes'
 import { residents as personalities } from './model'
 import { Friend, picture } from '../games/hide/Art'
 import { seeds } from './balance'
@@ -92,23 +93,23 @@ function isClothing(item: Item): item is Clothing {
   return item in clothes
 }
 
-type PictureProps = { item: Item, who?: Resident, paint?: Paint }
+type PictureProps = { item: Owned, who?: Resident, paint?: Paint }
 
 export function Picture(props: PictureProps) {
-  if (Object.hasOwn(recipes, props.item)) return <Finished {...props}/>
-  return <Original {...props}/>
+  if (Object.hasOwn(recipes, kind(props.item))) return <Finished {...props}/>
+  return <Original {...props} item={kind(props.item)}/>
 }
 
 function Finished({ item, paint }: PictureProps) {
   const { room } = useRoom()
-  const color = paint ?? room.life?.paints?.[item as Product]
-  if (!color || color === 'plain') return <Original item={item}/>
+  const color = paint ?? room.life?.paints?.[item as Piece]
+  if (!color || color === 'plain') return <Original item={kind(item)}/>
   return <span className="room-picture finish" style={{ filter: 'url(#finish-' + color + ')' }}>
-    <Original item={item}/>
+    <Original item={kind(item)}/>
   </span>
 }
 
-function Original({ item, who = 'tomori' }: PictureProps) {
+function Original({ item, who = 'tomori' }: { item: Item, who?: Resident }) {
   if (item === 'waterSlide' || item === 'pool' || item === 'hideout') return <Outdoor item={item}/>
   if (isSeed(item)) return <svg className="room-picture" viewBox="0 0 100 100" aria-hidden="true">
     <rect x="14" y="5" width="72" height="90" rx="8" stroke="currentColor" strokeWidth="4" fill="#ffe196"/>

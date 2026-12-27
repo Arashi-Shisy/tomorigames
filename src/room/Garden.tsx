@@ -1,3 +1,4 @@
+import { kind } from './copies'
 import { useEffect, useRef, useState } from 'react'
 import potArt from '../art/kindergarten/pot.webp'
 import sprout from '../art/kindergarten/sprout.webp'
@@ -47,7 +48,7 @@ export function GardenPot({ slot, pot, crop, disabled, open }: {
   const { step, seconds } = useGrowth(crop)
   const label = step === 'wait' ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : labels[step]
   return <button className="room-spot garden-spot" data-at={slot} disabled={disabled}
-    aria-label={slots[slot] + 'の ' + items[crop ? seeds[crop.seed].crop : pot].name + ' ' + label}
+    aria-label={slots[slot] + 'の ' + items[crop ? seeds[crop.seed].crop : kind(pot)].name + ' ' + label}
     onClick={() => { play('press'); open(pot) }}>
     <Plant crop={crop} ready={step === 'harvest'}/>
     <b data-step={step}>{step === 'water' && <img src={can} alt=""/>}{label}</b>

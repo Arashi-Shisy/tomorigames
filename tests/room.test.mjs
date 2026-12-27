@@ -59,10 +59,10 @@ test('ゲーム報酬を受け取り、同じ品をふたりに一つずつ渡�
   assert.equal(both.revision, 4)
 })
 
-test('買えない時は残高と同期番号を変えず、家具を重複購入しない', () => {
+test('買えない時は残高と同期番号を変えず、家具は複数購入できる', () => {
   assert.equal(apply(initial, { action: 'buy', item: 'piano' }), initial)
   const owned = { ...initial, coins: 100, bag: { sofa: 1 } }
-  assert.equal(apply(owned, { action: 'buy', item: 'sofa' }), owned)
+  assert.equal(apply(owned, { action: 'buy', item: 'sofa' }).bag.sofa, 2)
   const bought = apply({ ...initial, coins: items.cake.price + 5 }, { action: 'buy', item: 'cake' })
   assert.equal(bought.coins, 5)
   assert.equal(bought.bag.cake, 1)

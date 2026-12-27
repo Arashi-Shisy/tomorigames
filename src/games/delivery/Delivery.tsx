@@ -1,5 +1,6 @@
 import { repeat } from '../../tricks'
-import { shippingList, items, type Furniture, type Item } from '../../room/model'
+import { kind, type Owned, type Piece } from '../../room/copies'
+import { shippingList, items, furniture } from '../../room/model'
 import { Avatar, Coin, Picture as RoomItem, Wallet } from '../../room/Art'
 import { move, useRoom } from '../../room/store'
 import { useEffect, useId, useReducer, useRef, useState, type PointerEvent } from 'react'
@@ -163,10 +164,10 @@ export function Delivery() {
   const cargo = useRef<HTMLDialogElement>(null)
   const porch = stop.stage === 'door' || stop.stage === 'thanks'
   useEffect(() => { trips.set(name,state) }, [name,state])
-  function pack(item: Item) {
+  function pack(item: Owned) {
     const choices = addresses.filter(i => stop.stage === 'load' || i !== stop.cargo)
     const address = choices[Math.floor(Math.random()*choices.length)]
-    send({type:'pack', cargo:address, item, paint:room.life?.paints?.[item as Furniture]})
+    send({type:'pack', cargo:address, item, paint:room.life?.paints?.[item as Piece]})
     warn(false)
     play('press')
     cargo.current?.close()
@@ -174,7 +175,7 @@ export function Delivery() {
   async function give() {
     if (stop.stage !== 'door' || handing.current) return
     handing.current = true
-    const ok = await move({ action:'ship', item:stop.item, target:String(items[stop.item].price) })
+    const ok = await move({ action:'ship', item:stop.item, target:String(items[kind(stop.item)].price) })
     handing.current = false
     if (!ok) {
       warn(true)
@@ -207,7 +208,7 @@ export function Delivery() {
           <Resident address={stop.cargo} happy={stop.stage === 'thanks'}/>
         </div>
         {stop.stage === 'thanks' && <>
-          <div className="delivered" role="img" aria-label={items[stop.item].name}>
+          <div className="delivered" role="img" aria-label={items[kind(stop.item)].name}>
             <RoomItem item={stop.item} paint={stop.paint}/>
           </div>
           <div className="parcel-arrival" aria-hidden="true"><Box address={stop.cargo}/></div>
@@ -250,18 +251,18 @@ export function Delivery() {
         {stop.stage !== 'load' && stop.stage !== 'door' && <div className="ship-label" role="status">
           <RoomItem item={stop.item} paint={stop.paint}/>
           <span>{stop.stage !== 'pack' && <>{stop.stage === 'thanks' ? 'とどいたよ！' : homes[stop.cargo].name + 'の おうち'}<br/></>}
-            <Coin/>+{items[stop.item].price}</span>
+            <Coin/>+{items[kind(stop.item)].price}</span>
         </div>}
         {error && <span role="status">えらびなおしてね</span>}
       </div>
     </div>
     {stop.stage === 'door' && <div className="ship-label hand-price">
-      <RoomItem item={stop.item} paint={stop.paint}/>１つ わたすと <Coin/>+{items[stop.item].price}</div>}
+      <RoomItem item={stop.item} paint={stop.paint}/>１つ わたすと <Coin/>+{items[kind(stop.item)].price}</div>}
     <dialog ref={cargo} className="room-panel ship-panel" aria-label="もちもの">
       <header><Wallet/><h2>もちもの</h2><button className="round" aria-label="とじる" onClick={() => cargo.current?.close()}>×</button></header>
       <p>とどけると １つ へって コインが もらえるよ</p>
       <div className="room-catalog">{pending.map(item => <button className="room-item" key={item} onClick={() => pack(item)}>
-        <RoomItem item={item}/><span>{items[item].name} × {room.bag[item]}</span><span><Coin/>+{items[item].price}</span>
+        <RoomItem item={item}/><span>{items[kind(item)].name}{kind(item) in furniture ? ' ' + (item.split('#')[1] ?? '1') : ' × ' + room.bag[kind(item)]}</span><span><Coin/>+{items[kind(item)].price}</span>
       </button>)}</div>
       {!pending.length && <p>はこべる ものが ないよ</p>}
       <p>つかっている ものは しまってね</p>

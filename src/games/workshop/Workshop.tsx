@@ -30,7 +30,7 @@ export function Workshop() {
   const book = useRef<HTMLDialogElement>(null)
   const confirm = useRef<HTMLDialogElement>(null)
   const goal = pattern(recipe)
-  const owned = result && room.bag[result]
+  const [bought, setBought] = useState(false)
   const hint = notice || (result ? 'いろを えらぼう！' : held !== undefined ? 'どこに うごかす？'
     : check ? 'しるしの ところを みてね' : board === goal ? 'くみたてよう！'
     : tool === '.' ? 'けしたい ところを タップ' : 'おてほんと おなじに しよう')
@@ -38,6 +38,7 @@ export function Workshop() {
   function update(next: string) {
     setBoard(next)
     hold(undefined)
+    setBought(false)
     finish(undefined)
     tell('')
     if (next === empty) mark(false)
@@ -63,13 +64,13 @@ export function Workshop() {
     } else play('press')
   }
   async function buy() {
-    if (!result || owned || busy) return
+    if (!result || bought || busy) return
     lock(true)
     const ok = await life({ op:'craft', board, product:result, paint, price:cost(result) })
     lock(false)
     confirm.current?.close()
     tell(ok ? 'もようがえで おけるよ！' : 'もういちど たしかめてね')
-    if (ok) play('coin')
+    if (ok) { setBought(true); play('coin') }
   }
 
   return <main className="workshop" aria-label="かぐこうじょう" tabIndex={-1}>
@@ -106,9 +107,8 @@ export function Workshop() {
             <button key={id} aria-label={paints[id][0]} aria-pressed={paint === id}
               style={{backgroundColor:paints[id][1]}} onClick={() => { tint(id); play('press') }}>
               {paint === id && '✓'}</button>)}</div>
-          {owned ? <a className="ws-buy" href="#/room">おうちへ</a>
+          {bought ? <a className="ws-buy" href="#/room">おうちへ</a>
             : <button className="ws-buy" onClick={() => confirm.current?.showModal()}>かう</button>}
-          {owned && <small>もってるよ</small>}
         </> : <>
           <h2>ざいりょう</h2>
           <div className="ws-parts">{(Object.keys(materials) as Material[]).map(id =>
@@ -146,7 +146,7 @@ export function Workshop() {
         <h2><Coin/>{cost(result)} で かう？</h2>
         {room.coins < cost(result) && <p>あと {cost(result)-room.coins}まい ひつようだよ</p>}
         <button disabled={busy} onClick={() => confirm.current?.close()}>やめる</button>
-        <button className="ws-buy" disabled={busy || !!owned || room.coins < cost(result)} onClick={buy}>かう</button>
+        <button className="ws-buy" disabled={busy || bought || room.coins < cost(result)} onClick={buy}>かう</button>
       </>}
     </dialog>
   </main>

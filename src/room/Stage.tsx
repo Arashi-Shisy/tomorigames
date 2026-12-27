@@ -1,3 +1,4 @@
+import { kind, type Piece } from './copies'
 import { GardenPot } from './Garden'
 import { isPot, layout, type Area, type Pot } from './life'
 import { Marks } from './Marks'
@@ -100,7 +101,7 @@ type Props = {
   busy: boolean
   paused: boolean
   present?: Gift
-  placing?: Furniture
+  placing?: Piece
   cheering?: Resident
   received?: Gift
   message: string
@@ -181,7 +182,7 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
       if (!trip) return null
       const location = who === 'tomori' ? area : (Object.keys(groups) as Area[]).find(key => groups[key].includes(who))!
       return <VisitTimer key={who} audible={location === area} who={who} visit={trip} reduced={reduced} setVisits={setVisits}
-        removed={layout(home, location)[trip.slot] !== trip.item}/>
+        removed={layout(home, location)[trip.slot] !== trip.piece}/>
     })}
     <div key={area} className="room-stage">
       {places.map(slot => {
@@ -192,8 +193,8 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
         const taken = !placing && occupied(visits, slot)
         const using = taken && friends.some(who => visits[who]?.slot === slot && visits[who]?.phase === 'use')
         return <button key={slot} className="room-spot" data-at={slot} data-active={!!placing}
-          data-using={using ? item : undefined} disabled={busy || !!present || taken}
-          aria-label={slots[slot] + (placing ? 'に おく' : 'の ' + items[item!].name + 'を つかう')}
+          data-using={using && item ? kind(item) : undefined} disabled={busy || !!present || taken}
+          aria-label={slots[slot] + (placing ? 'に おく' : 'の ' + items[kind(item!)].name + 'を つかう')}
           onClick={() => {
             if (placing) return onPlace(slot)
             play('press')

@@ -1,4 +1,4 @@
-import type { Item } from '../../room/model.ts'
+import type { Owned } from '../../room/copies.ts'
 import type { Paint } from '../workshop/recipes.ts'
 
 export const homes = [
@@ -11,7 +11,7 @@ export const homes = [
 ] as const
 export const addresses = [0,1,2,3,4,5] as const
 export type Address = typeof addresses[number]
-export type Shipment = { cargo: Address, item: Item, paint?: Paint }
+export type Shipment = { cargo: Address, item: Owned, paint?: Paint }
 
 type Stop = { stage:'load' } | (Shipment & { stage:'pack' | 'drive' | 'bell' | 'door' | 'thanks' })
 export type Route = { stop: Stop, parked: number, facingLeft: boolean, hint: boolean }

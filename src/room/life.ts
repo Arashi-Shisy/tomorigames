@@ -1,3 +1,4 @@
+import { changePieces, copies, kind, nextPiece, type Piece } from './copies.ts'
 import { assemble, cost, paints, type Paint, type Product } from '../games/workshop/recipes.ts'
 import { growthMs, pots, seeds } from './balance.ts'
 import { surprises, type Occasion } from './calendar.ts'
@@ -28,7 +29,8 @@ export type Mail = {
   who: 'purin' | 'muffin', text: string, item: Gift | null, opened?: boolean
 }
 export type Life = {
-  paints?: Partial<Record<Furniture, Paint>>
+  copies?: Partial<Record<Furniture, Piece[]>>
+  paints?: Partial<Record<Piece, Paint>>
   crops?: Partial<Record<Pot, Crop>>
   inbox?: Mail[]
   rooms?: Partial<Record<Area, Room['furniture']>>
@@ -40,7 +42,7 @@ export type Life = {
   birthday?: string
   daily?: string
 }
-export type Pot = keyof typeof pots
+export type Pot = keyof typeof pots | `${keyof typeof pots}#${number}`
 export type Seed = keyof typeof seeds
 export type Crop = { seed: Seed, watered: number, readyAt: number }
 export type Gardening =
@@ -48,7 +50,7 @@ export type Gardening =
   | { op: 'water' | 'harvest', pot: Pot, seed: Seed, at: number }
 
 export function isPot(item?: string): item is Pot {
-  return !!item && Object.hasOwn(pots, item)
+  return !!item && Object.hasOwn(pots, item.split('#')[0])
 }
 
 export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' | 'harvest' | 'water' {
@@ -74,7 +76,7 @@ export function layout(room: Room, area: Area) {
   return area === 'living' ? room.furniture : room.life?.rooms?.[area] ?? {}
 }
 
-export function arrange(room: Room, item: Furniture, slot: Slot | 'bag', area: Area): Room {
+export function arrange(room: Room, item: Piece, slot: Slot | 'bag', area: Area): Room {
   const rooms = { ...room.life?.rooms, living: room.furniture }
   for (const key of Object.keys(rooms) as Area[]) {
     const copy = { ...rooms[key] }
@@ -94,17 +96,18 @@ export function changeLife(room: Room, change: Change): Room {
     case 'craft': {
       const { product, board, paint, price } = change
       if (!product || assemble(board) !== product || !Object.hasOwn(paints, paint) ||
-          price !== cost(product) || room.coins < price || room.bag[product]) return room
+          price !== cost(product) || room.coins < price) return room
       next.coins -= price
-      next.bag = { ...room.bag, [product]: 1 }
-      life.paints = { ...life.paints, [product]: paint }
+      const id = nextPiece(room,product)
+      life.paints = { ...life.paints, [id]: paint }
+      changePieces(room,next,id,true)
       break
     }
     case 'sow':
     case 'water':
     case 'harvest': {
       const { pot, seed } = change
-      if (!isPot(pot) || !Object.hasOwn(seeds, seed) || !room.bag[pot] ||
+      if (!isPot(pot) || !Object.hasOwn(seeds, seed) || !copies(room,kind(pot)).includes(pot) ||
           !Object.values(layout(room, 'garden')).includes(pot)) return room
       const crop = life.crops?.[pot]
       life.crops = { ...life.crops }
@@ -151,7 +154,7 @@ export function changeLife(room: Room, change: Change): Room {
         rooms[area] = Object.fromEntries(Object.entries(current).filter(([,item]) => !moving.has(item)))
       }
       rooms[restoreArea(work.area)] = Object.fromEntries(
-        Object.entries(work.furniture).filter(([,item]) => room.bag[item]))
+        Object.entries(work.furniture).filter(([,item]) => copies(room,kind(item)).includes(item)))
       const { living, ...others } = rooms
       return { ...next, furniture:living, life:{ ...life, rooms:others } }
     }

@@ -308,7 +308,7 @@ test('かぐこうじょうは正しい配置・色・価格を確認して1回�
     const before = room.coins
     await craft(change,true)
     assert.equal(room.coins,before-price)
-    await craft(change,false)
+    await craft({...change,price:price+1},false)
     const reply = await sync(name,device,++seq,'place',product,'garden:backA')
     room = apply(room,{action:'place',item:product,target:'backA',area:'garden'})
     assert.deepEqual(reply.room,room)
@@ -382,4 +382,54 @@ test('コインだけの時も参加者のお世話を更新し、当たりの�
     assert.equal(room.coins,10 + seq*5)
     assert.equal(room.bag.star ?? 0,seq === 1 ? 0 : 1)
   }
+})
+
+test('同じ家具を複数購入し、配置、色、配送、鉢の中身を個別に保存する', async () => {
+  const { pattern,cost } = await import('../src/games/workshop/recipes.ts')
+  const name = 'ふたつ'
+  const id = crypto.randomUUID()
+  await sync(name,id)
+  await db.exec("update tomori.rooms set coins=500 where save_key=(select room_id from tomori.players where name='ふたつ')")
+  let room = (await sync(name,id)).room
+  let seq = 0
+  async function check(move, ok=true) {
+    const target = move.change ? JSON.stringify(move.change) : move.area ? move.area+':'+move.target : move.target
+    const args = [name,id,++seq,move.action,move.item,target]
+    const reply = await sync(...args)
+    const next = apply(room,move)
+    assert.equal(next !== room,ok,JSON.stringify(move))
+    assert.equal(reply.accepted,ok,JSON.stringify(move))
+    assert.deepEqual(reply.room,next)
+    assert.deepEqual((await sync(...args)).room,next)
+    room = next
+  }
+  const life = change => check({action:'life',item:change.op,change})
+  const place = (item,target,area='living') => check({action:'place',item,target,area})
+  for (const paint of ['blue','pink']) await life({op:'craft',product:'pool',paint,board:pattern('pool'),price:cost('pool')})
+  assert.equal(room.bag.pool,2)
+  await place('pool','left')
+  await place('pool#2','right')
+  assert.deepEqual(room.furniture,{left:'pool',right:'pool#2'})
+  await life({op:'save',work:{kind:'layout',id:'two',at:1,area:'living',furniture:room.furniture,outfits:{}}})
+  await place('pool#2','left','garden')
+  await place('pool','bag')
+  await check({action:'ship',item:'pool',target:'58'})
+  assert.deepEqual(room.life.paints,{'pool#2':'pink'})
+  await life({op:'restore',id:'two'})
+  assert.deepEqual(room.furniture,{right:'pool#2'})
+  await check({action:'buy',item:'pool',target:'58'})
+  await place('pool#2','bag')
+  await check({action:'ship',item:'pool#2',target:'58'})
+  assert.equal(room.bag.pool,1)
+  await check({action:'place',item:'pool#2',target:'right'},false)
+  for (const item of ['pot','pot','pot']) await check({action:'buy',item,target:'12'})
+  assert.equal(room.bag.pot,3)
+  for (const [pot,slot,seed] of [['pot','left','berrySeed'],['pot#2','right','tulipSeed']]) {
+    await place(pot,slot,'garden')
+    await check({action:'buy',item:seed,target:'10'})
+    await life({op:'sow',pot,seed})
+  }
+  await check({action:'ship',item:'pot#3',target:'12'})
+  assert.equal(room.life.crops.pot.seed,'berrySeed')
+  assert.equal(room.life.crops['pot#2'].seed,'tulipSeed')
 })

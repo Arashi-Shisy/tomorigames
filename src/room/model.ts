@@ -1,5 +1,6 @@
+import { inventory, kind, changePieces, nextPiece, type Owned, type Piece } from './copies.ts'
 import { arrange, changeLife, type Life, type Area, type Change } from './life.ts'
-import { giftChance, seeds, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
+import { giftChance, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
@@ -28,11 +29,11 @@ export type Reward = keyof typeof rewards
 export type Partner = 'purin' | 'muffin' | 'solo' | 'both'
 export type Move =
   | { action: 'earn', item: Gift, target?: Reward, partner?: Partner, bonus?: boolean }
-  | { action: 'ship', item: Item, target: string }
+  | { action: 'ship', item: Owned, target: string }
   | { action: 'buy', item: Item, target?: string }
   | { action: 'give', item: Gift, target: Resident }
   | { action: 'dress', item: Outfit, target: Resident }
-  | { action: 'place', item: Furniture, target: Slot | 'bag', area?: Area }
+  | { action: 'place', item: Piece, target: Slot | 'bag', area?: Area }
   | { action: 'life', item: Change['op'], change: Change }
 
 export const household = Object.keys(residents) as Resident[]
@@ -54,7 +55,7 @@ export type Room = {
   coins: number
   bag: Partial<Record<Item, number>>
   gifts: Partial<Record<Resident, { last: Gift, count: number }>>
-  furniture: Partial<Record<Slot, Furniture>>
+  furniture: Partial<Record<Slot, Piece>>
 }
 
 export const initial: Room = {
@@ -95,7 +96,7 @@ export function shippingList(room: Room) {
     ...Object.values(room.furniture),
     ...Object.values(room.life?.rooms ?? {}).flatMap(layout => Object.values(layout)),
   ])
-  return (Object.keys(items) as Item[]).filter(item => room.bag[item] && !used.has(item))
+  return (Object.keys(items) as Item[]).flatMap(item => inventory(room,item)).filter(id => !used.has(id))
 }
 
 // Apply the same rules as tomori_play while the tablet is offline.
@@ -111,20 +112,26 @@ export function apply(room: Room, move: Move): Room {
     else return room
     return next
   }
-  const count = room.bag[item] ?? 0
+  const base = kind(item)
+  const count = room.bag[base] ?? 0
+  if (move.action === 'place' && !inventory(room,base).includes(item)) return room
   if (action === 'buy' || action === 'earn' || action === 'ship') {
-    const price = items[item].price
+    const price = items[base].price
     if (action === 'buy') {
-      if (room.coins < price || (!(item in gifts) && !(item in seeds) && count)) return room
+      if (room.coins < price || (item in clothes && count)) return room
       if (move.target !== undefined && move.target !== String(price)) return room
       next.coins -= price
+      if (item in furniture) {
+        changePieces(room,next,nextPiece(room,item as Furniture),true)
+        return next
+      }
     } else {
       if (action === 'ship') {
         if (!shippingList(room).includes(item) || move.target !== String(price)) return room
         next.coins += price
-        if (room.life?.paints && item in furniture) {
+        if (room.life?.paints && base in furniture) {
           const paints = { ...room.life.paints }
-          delete paints[item as Furniture]
+          delete paints[item as Piece]
           next.life = { ...room.life, paints }
         }
       } else {
@@ -146,7 +153,9 @@ export function apply(room: Room, move: Move): Room {
         }
       }
     }
-    if (move.action !== 'earn' || move.bonus !== false) {
+    if (move.action === 'ship' && base in furniture) {
+      changePieces(room,next,item as Piece,false)
+    } else if (move.action !== 'earn' || move.bonus !== false) {
       next.bag = { ...room.bag, [item]: count + (action === 'ship' ? -1 : 1) }
     }
   } else if (!count) {

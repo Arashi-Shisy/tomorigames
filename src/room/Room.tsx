@@ -1,4 +1,5 @@
 import { distribute } from './visits'
+import { inventory, kind, nextPiece, type Owned, type Piece } from './copies'
 import { trick } from '../tricks'
 import { Album, snapshot } from './Album'
 import { House } from './House'
@@ -10,13 +11,13 @@ import { play } from '../sound'
 import { Avatar, ShirtIcon, Coin, GiftIcon, Picture, StoreIcon, Wallet } from './Art'
 import { GardenDialog } from './Garden'
 import { seeds, shelves } from './balance'
-import { clothes, friends, gifts, isFood, items, residents, type Gift, type Furniture,
+import { slots, type Slot, clothes, friends, gifts, isFood, items, residents, type Gift,
   type Item, type Move, type Resident, type Clothing } from './model'
 import { life, remember, move, useRoom } from './store'
 
 const panels = { shop: 'おみせ', presents: 'プレゼント', decorate: 'もようがえ', dress: 'きせかえ' }
 type Panel = keyof typeof panels
-const isGift = (item: Item): item is Gift => item in gifts
+const isGift = (item: Owned): item is Gift => item in gifts
 type Category = keyof typeof shelves
 const categories = Object.keys(shelves) as Category[]
 
@@ -43,7 +44,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
   const [pot, setPot] = useState<Pot>()
   const [purchase, setPurchase] = useState<Item>()
   const [present, setPresent] = useState<Gift>()
-  const [placing, setPlacing] = useState<Furniture>()
+  const [placing, setPlacing] = useState<Piece>()
   const [happy, setHappy] = useState<Resident>()
   const [received, setReceived] = useState<Gift>()
   const [message, setMessage] = useState('')
@@ -51,7 +52,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
   const shopping = panel === 'shop'
   const groups = Object.entries(shelves[category]).map(([name, catalog]) => ({
     name,
-    choices: (Object.keys(catalog) as Item[]).filter(item => shopping || category === 'dress' || room.bag[item]),
+    choices: (Object.keys(catalog) as Item[]).flatMap(item => shopping || category === 'dress' ? [item] : inventory(home,item)),
   })).filter(group => group.choices.length)
   const current = groups.find(group => group.name === shelf) ?? groups[0]
   const choices = current?.choices ?? []
@@ -60,8 +61,9 @@ export function Room({ shop = false }: { shop?: boolean }) {
     if (pot && (area !== 'garden' || !Object.values(layout(home, 'garden')).includes(pot))) setPot(undefined)
   }, [area, home, pot])
 
-  function locationLabel(item: Furniture) {
-    if (placed.includes(item)) return 'うごかす'
+  function locationLabel(item: Piece) {
+    const position = Object.entries(room.furniture).find(([,value]) => value === item)
+    if (position) return <>{slots[position[0] as Slot]}<br/>うごかす</>
     const other = (Object.keys(areas) as Area[]).find(key => Object.values(layout(home,key)).includes(item))
     return other ? areas[other] + ' から' : 'おく'
   }
@@ -111,17 +113,17 @@ export function Room({ shop = false }: { shop?: boolean }) {
     if (shop) open('shop')
   }, [shop])
 
-  function choose(item: Item) {
+  function choose(item: Owned) {
     play('press')
-    if (shopping || !room.bag[item]) {
+    if (shopping || !room.bag[kind(item)]) {
       dialog.current?.scrollTo(0, 0)
-      setPurchase(item)
+      setPurchase(kind(item))
       return
     }
     if (!(item in clothes)) dialog.current?.close()
     if (isGift(item)) setPresent(item)
     else if (item in clothes) void commit({ action: 'dress', item: item as Clothing, target: selected })
-    else setPlacing(item as Furniture)
+    else setPlacing(item as Piece)
   }
 
   async function commit(command: Exclude<Move, { action: 'earn' | 'life' | 'ship' }>) {
@@ -156,7 +158,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
       else if (command.item in seeds) setMessage('はちに たねを まこう！')
       else if (isPot(command.item)) {
         travel('garden')
-        setPlacing(command.item)
+        setPlacing(nextPiece(home,command.item))
       } else setMessage(items[command.item].name + 'を かったよ！')
     } else {
       setMessage(command.target === 'bag' ? 'しまったよ！' : 'すてきだね！')
@@ -221,7 +223,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
         </button>
       </header>
       {purchase ? <div className="room-confirm">
-        <Picture item={purchase} who={selected}/>
+        <Picture item={purchase} who={selected} paint='plain'/>
         <div>{items[purchase].name}</div>
         <div><Coin/>{items[purchase].price} で かう？</div>
         <div className="room-actions">
@@ -251,18 +253,21 @@ export function Room({ shop = false }: { shop?: boolean }) {
             <Avatar who={selected}/><span>いつもの</span><span>{room.outfits?.[selected] ? 'きる' : 'きてるよ'}</span>
           </button>}
           {choices.map(item => {
-            const { name, price } = items[item]
-            const owned = !(item in seeds) && !isGift(item) && !!room.bag[item]
+            const base = kind(item)
+            const { name, price } = items[base]
+            const count = room.bag[base] ?? 0
+            const owned = item in clothes && !!count
             const priced = shopping || (!owned && panel === 'dress')
             const wearing = room.outfits?.[selected] === item
             return <button key={item} className="room-item" aria-pressed={panel === 'dress' ? wearing : undefined}
               disabled={busy || (shopping && owned) || (priced && price > room.coins)} onClick={() => choose(item)}>
-              <Picture item={item} who={selected}/>
-              <span>{name}{item in seeds && !!room.bag[item] && ' × ' + room.bag[item]}</span>
+              <Picture item={item} who={selected} paint={shopping ? 'plain' : undefined}/>
+              <span>{name}{shopping && !!count && (item in seeds || category === 'decorate') && ' × ' + count}
+                {!shopping && category === 'decorate' && count > 1 && ' ' + (item.split('#')[1] ?? '1')}</span>
               <span>{shopping && owned ? 'もってる' : priced ? <><Coin/>{price}</>
                 : isGift(item) ? (isFood(item) ? 'おなか' : 'しあわせ') + ' × ' + room.bag[item]
                 : panel === 'dress' ? wearing ? 'きてるよ' : 'きる'
-                : locationLabel(item as Furniture)}</span>
+                : locationLabel(item as Piece)}</span>
             </button>
           })}
         </div>
@@ -270,7 +275,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
           <p>{panel === 'decorate' ? 'おみせで かぐを えらぼう！' : 'ゲームで あつめよう！'}</p>
           <button className="room-action pink" onClick={() => open('shop', category)}><StoreIcon/>おみせ</button>
         </div>}
-        {(shopping || panel === 'dress') && choices.some(item => items[item].price > room.coins && (item in seeds || isGift(item) || !room.bag[item])) &&
+        {(shopping || panel === 'dress') && choices.some(item => items[kind(item)].price > room.coins && (!(item in clothes) || !room.bag[kind(item)])) &&
           <p>コインは ゲームで もらえるよ</p>}
         {shopping && status === 'local' && <small>このききに ほぞんずみ</small>}
       </>}
