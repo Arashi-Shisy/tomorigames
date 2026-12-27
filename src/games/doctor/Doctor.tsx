@@ -8,9 +8,10 @@ import plasters from '../../art/plasters.webp'
 import { Instrument, Layers, Symptom, Thorn } from './Art'
 import { arrive, colors, distance, dress, inside, patients, patterns, place, silhouette, thorn, tools,
   type Dressing, type Point, type Tool } from './clinic'
+import { symptoms } from './round'
 import './doctor.css'
 
-let saved = arrive(0)
+let saved = arrive()
 type Gesture = {
   id: number, tool: Tool, fromDesk: boolean, start: Point, last: Point,
   moved: boolean, length: number, strips: Dressing[], pulling: boolean
@@ -19,10 +20,10 @@ type Reaction = { text: string, tool?: Tool, at?: Point }
 
 export function Doctor() {
   const [visit, setVisit] = useState(saved)
-  const { index, tool, pattern, color, dressings, pulled, cared } = visit
+  const { index, symptom, tool, pattern, color, dressings, pulled, cared } = visit
   const patient = patients[index]
   const partner = patient.name === 'プリン' ? 'purin' : patient.name === 'マフィン' ? 'muffin' : 'solo'
-  const hasThorn = index === 4 && !pulled
+  const hasThorn = symptom === 4 && !pulled
   const [leaving, setLeaving] = useState(false)
   const [reaction, setReaction] = useState<Reaction>()
   const [ghost, setGhost] = useState<Point>()
@@ -36,17 +37,17 @@ export function Doctor() {
   const choiceSheet = tool === 'plaster' ? plasters : kit
   const snap = portrait?.index === index ? portrait.snap : undefined
   const choices = tool === 'plaster' ? patterns : tool === 'medicine' ? colors : []
-  const next = (index + 1) % patients.length
 
   useEffect(() => {
-    saved = leaving ? arrive(next) : visit
+    const next = leaving ? arrive(visit) : visit
+    saved = next
     if (!leaving) return
     const timer = window.setTimeout(() => {
-      setVisit(arrive(next))
+      setVisit(next)
       setLeaving(false)
     }, 1050)
     return () => window.clearTimeout(timer)
-  }, [visit, leaving, next])
+  }, [visit, leaving])
 
   useEffect(() => {
     if (!reaction) return
@@ -177,7 +178,7 @@ export function Doctor() {
         <svg viewBox="0 0 400 112" preserveAspectRatio="none" aria-hidden="true">
           <path d="M48 91C-6 97-9 27 45 24Q69-3 115 14Q156-5 199 10Q243-4 280 13Q332-4 355 24C410 27 411 98 350 91Q316 105 281 92Q254 103 211 95L193 109L193 96Q143 104 114 92Q76 104 48 91Z" fill="#fffefa" stroke="#793f25" strokeWidth="4"/>
         </svg>
-        {leaving ? 'ありがとう！' : mummy ? 'ミイラだぞ〜！' : full ? 'いっぱいだね！' : reaction?.text ?? patient.symptom}
+        {leaving ? 'ありがとう！' : mummy ? 'ミイラだぞ〜！' : full ? 'いっぱいだね！' : reaction?.text ?? symptoms[symptom]}
       </h1>
       <div className="dr-seat"/>
       <button key={index} ref={board} className={'dr-patient' + (leaving ? ' dr-leaving' : '')}
@@ -197,7 +198,7 @@ export function Doctor() {
           setPortrait({ index, snap: silhouette(e.currentTarget, patient.smile) })
         }}/>
         <span className="dr-body">{!snap && patient.name}</span>
-        {!happy && <Symptom index={index}/>}
+        {!happy && <Symptom index={symptom}/>}
         {mummy ? <Layers items={[4,11,18,25,32,60,67,74,81,88,95].map((y,i) => dress({ x:50, y },i))}/> : <Layers items={dressings}/>}
         <Layers items={wrapping}/>
         {hasThorn && <Thorn at={gesture.current?.pulling ? ghost : undefined}/>}
@@ -259,7 +260,7 @@ export function Doctor() {
         <button autoFocus>つづける</button>
         <button onClick={() => {
           setLeaving(false)
-          setVisit(arrive(0))
+          setVisit(arrive(visit, true))
           setReaction(undefined)
         }}>はじめから</button>
       </form>

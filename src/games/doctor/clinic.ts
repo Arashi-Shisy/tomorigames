@@ -1,3 +1,4 @@
+import { round, type Appointment } from './round'
 import friends from '../../art/customers.webp'
 import animals from '../../art/patients.webp'
 
@@ -17,11 +18,11 @@ export const colors = ['ピンク', 'きいろ', 'みどり', 'あお']
 
 // Positions are percentages of the same square in both poses.
 export const patients = [
-  { name: 'くま', symptom: 'おなかが いたい', sheet: animals, position: [0, 0], smile: [0, 100], chest: 60 },
-  { name: 'マフィン', symptom: 'くしゃみが でる', sheet: friends, position: [2, 100], smile: [97.7, 100], chest: 55 },
-  { name: 'うさぎ', symptom: 'ころんで すりむいた', sheet: animals, position: [50, 0], smile: [50, 100], chest: 62 },
-  { name: 'プリン', symptom: 'おねつが ある', sheet: friends, position: [2, 0], smile: [97.7, 0], chest: 53 },
-  { name: 'ねこ', symptom: 'とげが ささった', sheet: animals, position: [100, 0], smile: [100, 100], chest: 60 },
+  { name: 'くま', sheet: animals, position: [0, 0], smile: [0, 100], chest: 60 },
+  { name: 'マフィン', sheet: friends, position: [2, 100], smile: [97.7, 100], chest: 55 },
+  { name: 'うさぎ', sheet: animals, position: [50, 0], smile: [50, 100], chest: 62 },
+  { name: 'プリン', sheet: friends, position: [2, 0], smile: [97.7, 0], chest: 53 },
+  { name: 'ねこ', sheet: animals, position: [100, 0], smile: [100, 100], chest: 60 },
 ]
 export type Point = { x: number, y: number }
 export const thorn = { x: 73, y: 65 }
@@ -48,8 +49,8 @@ export function silhouette(sheet: HTMLImageElement, [x, y]: number[]) {
 }
 
 export type Dressing = Point & { angle: number, pattern?: number }
-export interface Visit {
-  index: number
+export interface Visit extends Appointment {
+  waiting: Appointment[]
   tool: Tool
   pattern: number
   color: number
@@ -57,8 +58,10 @@ export interface Visit {
   pulled: boolean
   cared: boolean
 }
-export function arrive(index: number): Visit {
-  return { index, tool: 'scope', dressings: [], pulled: false, cared: false, color: 0, pattern: 0 }
+export function arrive(previous?: Visit, restart = false): Visit {
+  const [current, ...waiting] = !restart && previous?.waiting.length
+    ? previous.waiting : round(patients.length, previous)
+  return { ...current, waiting, tool: 'scope', dressings: [], pulled: false, cared: false, color: 0, pattern: 0 }
 }
 
 export function dress(point: Point, index: number, pattern?: number): Dressing {
