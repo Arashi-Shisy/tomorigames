@@ -1,13 +1,13 @@
 :is(.room,.album-scene)[data-area=kitchen] { background-image:url('../art/meal/room.webp'); }
 :is(.room,.album-scene)[data-area=bath] { background-image:linear-gradient(#ffffff18,#ddfff69e),url('../art/bath/wall.webp'); }
 :is(.room,.album-scene)[data-area=bedroom] { background-image:url('../art/bedtime/room.webp'); }
-:is(.room,.album-scene)[data-area=garden] { background-image:url('../art/kindergarten/garden.webp'); }
+:is(.room,.album-scene)[data-area=garden] { background-image:url('../art/room/garden.webp'); }
 :is(.room,.album-scene)[data-area=entrance] { background-image:url('../art/hide/scene0.webp'); }
 :is(.room,.album-scene)[data-area=studio] { background-image:url('../art/kindergarten/room.webp'); }
 .room .house-open { right:calc(var(--right) + 2 * var(--round) + 24px); }
 .house-open svg { width:82%; vertical-align:middle; }
 .house-menu h2 { font-size:1.15em; text-align:center; }
-.house-areas { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:12px 0; }
+.house-areas { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0; }
 .house-areas button { flex-direction:column; }
 .house-areas .room-picture { height:clamp(46px,12vmin,110px); width:90%; }
 .house-menu a,.invitation {
@@ -39,4 +39,9 @@
 }
 @media(max-aspect-ratio:1/1) {
   .room .invitation { top:18%; }
+}
+.house-links > .album-tools { margin:0; }
+@media (max-height:680px) {
+  .house-menu .album-tools { gap:8px; }
+  .house-menu .album-tools a { padding-inline:8px; }
 }

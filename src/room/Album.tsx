@@ -7,7 +7,7 @@ import { Art } from '../games/kindergarten/Art'
 import objects from '../art/objects.webp'
 import { Avatar, Picture } from './Art'
 import { residents, friends, places, type Room, type Resident } from './model'
-import { areas, layout, type Area, type Work } from './life'
+import { savedAreas, restoreArea, layout, type Area, type Work } from './life'
 import { life, remember, useRoom } from './store'
 import { reopen } from './projects'
 import { displayName } from './Stage'
@@ -77,7 +77,7 @@ export function Album({ area, onArea, editing }: { area: Area, onArea: (area: Ar
   async function restore() {
     if (!work || !('area' in work)) return false
     if (!await life({ op:'restore', id:work.id })) return false
-    if (work.kind !== 'outfit') onArea(work.area)
+    if (work.kind !== 'outfit') onArea(restoreArea(work.area))
     return true
   }
   return <>
@@ -101,12 +101,12 @@ export function Album({ area, onArea, editing }: { area: Area, onArea: (area: Ar
         <div className="album-view"><WorkArt work={work}/></div>
         <p>{work.kind === 'sweet' ? product(work.line).map(part => names[part]).join(' → ')
           : work.kind === 'flan' ? (work.dish.extra === 4 ? 'おおきな ' : '') + colors[work.dish.color] + '・' + shapes[work.dish.shape]
-          : 'area' in work ? areas[work.area] : ''}</p>
+          : 'area' in work ? savedAreas[work.area] : ''}</p>
         <div className="album-tools">
           <button disabled={busy} aria-pressed={!!work.favorite} onClick={() => run(() => life({ op:'favorite', id }), '')}>
             {work.favorite ? '★' : '☆'} おきにいり</button>
           <button disabled={busy} onClick={() => run(() => life({ op:'display', id }), '')}>{shown === work ? 'はずす' : 'かざる'}</button>
-          {'area' in work ? <button disabled={busy} onClick={() => run(restore, 'もどしたよ！')}>このときに もどす</button>
+          {'area' in work ? <button disabled={busy} onClick={() => run(restore, 'もどしたよ！')}>{work.kind !== 'outfit' && restoreArea(work.area) !== work.area ? 'リビングに もどす' : 'このときに もどす'}</button>
             : work.kind !== 'snow' && <button onClick={() => reopen(work)}>また つくる</button>}
         </div>
         {(work.kind === 'sweet' || work.kind === 'flan') && (work.eaten ? <p>ごちそうさま！</p> : <>

@@ -86,7 +86,7 @@ export function Sorting() {
 
   function restart(next: boolean) {
     play('press')
-    setGame(ready(next ? newRound(round.index + 1) : round))
+    setGame(ready(next ? newRound(round) : round))
     cancelDrag()
     setKeyboardCard(undefined)
     setScan(-1)

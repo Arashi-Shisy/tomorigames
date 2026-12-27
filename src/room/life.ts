@@ -4,13 +4,14 @@ import type { Pudding } from '../games/pudding/shop.ts'
 import type { Stroke } from '../games/kindergarten/day.ts'
 import type { Line } from '../games/factory/line.ts'
 
-export const areas = {
-  living: 'リビング', kitchen: 'キッチン', bath: 'おふろ', bedroom: 'しんしつ',
-  garden: 'おにわ', entrance: 'げんかん', studio: 'こうさくしつ',
-}
+export const areas = { living:'リビング', kitchen:'キッチン', garden:'おにわ' }
 export type Area = keyof typeof areas
+export const savedAreas = { ...areas, bath:'おふろ', bedroom:'しんしつ', entrance:'げんかん', studio:'こうさくしつ' }
+export function restoreArea(area: keyof typeof savedAreas): Area {
+  return Object.hasOwn(areas,area) ? area as Area : 'living'
+}
 export type Snapshot = {
-  outfits: NonNullable<Room['outfits']>, furniture: Room['furniture'], area: Area
+  outfits: NonNullable<Room['outfits']>, furniture: Room['furniture'], area: keyof typeof savedAreas
 }
 export type Creation =
   | { kind: 'flan', dish: Pudding }
@@ -57,7 +58,7 @@ export function arrange(room: Room, item: Furniture, slot: Slot | 'bag', area: A
     for (const spot of Object.keys(copy) as Slot[]) if (copy[spot] === item) delete copy[spot]
     rooms[key] = copy
   }
-  if (slot !== 'bag') rooms[area] = { ...rooms[area], [slot]: item }
+  if (slot !== 'bag' && Object.hasOwn(areas,area)) rooms[area] = { ...rooms[area], [slot]: item }
   const { living, ...rest } = rooms
   return { ...room, furniture: living, life: { ...room.life, rooms: rest } }
 }
@@ -90,7 +91,7 @@ export function changeLife(room: Room, change: Change): Room {
         const current = rooms[area]!
         rooms[area] = Object.fromEntries(Object.entries(current).filter(([,item]) => !moving.has(item)))
       }
-      rooms[work.area] = work.furniture
+      rooms[restoreArea(work.area)] = work.furniture
       const { living, ...others } = rooms
       return { ...next, furniture:living, life:{ ...life, rooms:others } }
     }
@@ -111,13 +112,16 @@ export function changeLife(room: Room, change: Change): Room {
         next.care = { ...room.care, [who]: {
           hunger: Math.max(0, care.hunger - 50), happiness: Math.min(100, care.happiness + 20),
         } }
-        life.looks = { ...life.looks, [who]: { ...life.looks?.[who], dirty: true, clean: false } }
+        if (who !== 'tomori') life.looks = { ...life.looks, [who]: { ...life.looks?.[who], dirty: true, clean: false } }
       }
       break
     }
-    case 'look':
-      life.looks = { ...life.looks, [change.who]: { ...life.looks?.[change.who], ...change.look } }
+    case 'look': {
+      const look = { ...life.looks?.[change.who], ...change.look }
+      if (change.who === 'tomori') delete look.dirty
+      life.looks = { ...life.looks, [change.who]: look }
       break
+    }
     case 'deliver':
       if (!room.bag[change.furniture] || life.delivered?.[change.furniture]) return room
       life.delivered = { ...life.delivered, [change.furniture]: true }

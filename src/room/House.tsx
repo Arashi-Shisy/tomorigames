@@ -7,13 +7,9 @@ import { play } from '../sound'
 import './house.css'
 
 const spaces = {
-  living: ['sofa', { dance:'ダンス', blocks:'ぶろっく' }],
+  living: ['sofa', { dance:'ダンス', blocks:'ぶろっく', bedtime:'ねかしつけ', doctor:'おいしゃさん', study:'おべんきょう', bath:'おふろあそび' }],
   kitchen: ['kitchen', { meal:'ごはん', pudding:'プリンやさん', factory:'おかしこうじょう' }],
-  bath: ['tub', { bath:'おふろあそび' }],
-  bedroom: ['bed', { bedtime:'ねかしつけ', doctor:'おいしゃさん' }],
-  garden: ['slide', { snow:'ゆきあそび', hide:'かくれんぼ', shoot:'まとあて' }],
-  entrance: ['train', { delivery:'おにもつやさん', sorting:'おにもつしわけ' }],
-  studio: ['easel', { kindergarten:'ようちえん', study:'おべんきょう' }],
+  garden: ['slide', { snow:'ゆきあそび', hide:'かくれんぼ', shoot:'まとあて', kindergarten:'ようちえん', delivery:'おにもつやさん', sorting:'おにもつしわけ' }],
 } as const
 
 export function House({ area, travel, wash }: {
@@ -32,17 +28,19 @@ export function House({ area, travel, wash }: {
       <div className="album-tools">
         {Object.entries(spaces[area][1]).map(([id, title]) =>
           <a key={id} href={'#/' + id} onClick={() => play('press')}>{title}</a>)}
-        {area === 'bath' && <button onClick={() => { wash(); menu.current?.close() }}>ぜんぶ あらう</button>}
+        {area === 'kitchen' && <button onClick={() => { wash(); menu.current?.close() }}>ぜんぶ あらう</button>}
       </div>
       <h2>みんなで どこへ いく？</h2>
       <div className="house-areas">
         {(Object.keys(areas) as Area[]).map(key => <button key={key} aria-pressed={key === area}
           onClick={() => { play('press'); travel(key); menu.current?.close() }}>
           <Picture item={spaces[key][0]}/>{areas[key]}</button>)}
-        <Daily close={() => menu.current?.close()}/>
       </div>
-      <Mailbox close={() => menu.current?.close()}/>
-      <div className="album-tools"><a href="#/town">まちへ いく</a></div>
+      <div className="album-tools house-links">
+        <Daily close={() => menu.current?.close()}/>
+        <Mailbox close={() => menu.current?.close()}/>
+        <a href="#/town">まちへ いく</a>
+      </div>
     </dialog>
   </>
 }

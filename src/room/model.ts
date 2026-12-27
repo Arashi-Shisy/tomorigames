@@ -124,7 +124,7 @@ export function apply(room: Room, move: Move): Room {
       hunger: Math.max(0, hunger - (food ? 50 : 0)),
       happiness: Math.min(100, happiness + (food ? 15 : 35)),
     } }
-    if (['flan','cake','donut','ice','macaron','pancake','waffle','cookie'].includes(item)) {
+    if (move.target !== 'tomori' && ['flan','cake','donut','ice','macaron','pancake','waffle','cookie'].includes(item)) {
       const looks = room.life?.looks
       next.life = { ...room.life, looks:{ ...looks, [move.target]:{ ...looks?.[move.target], dirty:true, clean:false } } }
     }

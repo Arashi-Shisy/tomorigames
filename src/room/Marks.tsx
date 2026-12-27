@@ -8,7 +8,7 @@ export function Marks({ who }: { who: Resident }) {
   if (!look) return null
   const p = look.plaster
   return <svg className="life-marks" viewBox="0 0 100 100" aria-hidden="true" pointerEvents="none">
-    {look.dirty && <g fill="#713513" stroke="#fff0ce" strokeWidth=".6">
+    {who !== 'tomori' && look.dirty && <g fill="#713513" stroke="#fff0ce" strokeWidth=".6">
       <circle cx="60" cy="45" r="5"/><circle cx="67" cy="41" r="2.6"/><circle cx="43" cy="46" r="3"/>
     </g>}
     {p != null && <svg x="20" y="24" width="28" height="15" overflow="hidden"

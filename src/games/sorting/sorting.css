@@ -172,10 +172,12 @@
 .sort-moving, .sort-stuck { width: 9%; height: 12%; }
 .sort-parcel { display: block; width: 100%; filter: drop-shadow(0 .3cqw .1cqw #6d341b4d); }
 .sort-parcel[data-size=ちいさい] { width: 60%; }
+.sort-parcel[data-size=ふつう] { width: 80%; }
 .sort-arrivals { top: 81.8%; height: 9%; left: 27%; width: 22%; }
 .sort-arrivals[data-side="1"] { left: 65.6%; }
 .sort-arrivals .sort-parcel { width: 31%; }
 .sort-arrivals .sort-parcel[data-size=ちいさい] { width: 19%; }
+.sort-arrivals .sort-parcel[data-size=ふつう] { width: 25%; }
 .sort-stuck { top: 82%; left: 27%; }
 .sort-stuck[data-path="1"] { left: 65.6%; }
 .sort-stuck[data-path=stop] { left: 28.7%; top: 10%; width: 7%; height: 9%; }

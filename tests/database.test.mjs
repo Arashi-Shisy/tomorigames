@@ -12,6 +12,14 @@ await db.exec(`create role anon; create role authenticated; create schema auth; 
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;`)
 for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
+  if (file.endsWith('_three_rooms.sql')) {
+    await db.exec(`insert into tomori.players(name) values ('ひっこし');
+      insert into tomori.rooms(save_key,bag,life)
+      select room_id,'{"bed":1,"cake":1}',
+        '{"rooms":{"bedroom":{"left":"bed"}},"looks":{"tomori":{"dirty":true},"purin":{"dirty":true}},
+          "works":[{"id":"old","kind":"photo","area":"bedroom","furniture":{"left":"bed"},"outfits":{}}]}'
+      from tomori.players where name='ひっこし'`)
+  }
   await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'))
 }
 
@@ -163,4 +171,28 @@ test('記念写真から他室と重複なく一度に復元し、未所有の�
   const feed = await sync(name,id,++seq,'give','cake','muffin')
   assert.deepEqual(feed.room,apply(room,{action:'give',item:'cake',target:'muffin'}))
   assert.equal(feed.room.life.looks.muffin.dirty,true)
+})
+
+test('旧寝室の写真と家具は残り、ともりはプレゼントも手作りも口元が汚れない', async () => {
+  const name = 'ひっこし', device = crypto.randomUUID()
+  let room = (await sync(name,device)).room
+  assert.deepEqual(room.life.rooms,{})
+  assert.equal(room.bag.bed,1)
+  assert.equal(room.life.works[0].area,'bedroom')
+  assert.equal(room.life.looks.tomori.dirty,undefined)
+  assert.equal(room.life.looks.purin.dirty,true)
+  let seq = 0
+  const work = {id:'snack',kind:'flan',at:100,dish:{color:2,shape:0}}
+  for (const move of [
+    {action:'give',item:'cake',target:'tomori'},
+    ...[{op:'save',work},{op:'eat',who:'tomori',id:'snack'},{op:'restore',id:'old'}]
+      .map(change => ({action:'life',item:change.op,change})),
+  ]) {
+    room = apply(room,move)
+    const reply = await sync(name,device,++seq,move.action,move.item,move.target ?? JSON.stringify(move.change))
+    assert.ok(reply.accepted)
+    assert.deepEqual(reply.room,room)
+    assert.equal(room.life.looks.tomori.dirty,undefined)
+  }
+  assert.deepEqual(room.furniture,{left:'bed'})
 })

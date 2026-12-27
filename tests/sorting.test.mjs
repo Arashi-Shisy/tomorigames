@@ -5,9 +5,15 @@ import { newRound, options, route, simulate, feedback } from '../src/games/sorti
 test('絵の指示が毎回変わり、両方の箱に荷物が届く', () => {
   const attributes = Object.keys(options)
   assert.equal(attributes.length, 8)
+  let previous
+  const seen = new Set()
   for (let index = 0; index < 32; index++) {
-    const round = newRound(index)
-    assert.equal(round.by, attributes[index % attributes.length])
+    const round = newRound(previous)
+    assert.notEqual(round.by,previous?.by)
+    if (index % 8 === 0) seen.clear()
+    seen.add(round.by)
+    assert.equal(seen.size,index % 8 + 1)
+    previous = round
     assert.equal(round.cards.length, 12)
     assert.equal(new Set(round.cards).size, 12)
     const keys = round.cards.filter(card => card in options)
@@ -30,7 +36,7 @@ test('絵の指示が毎回変わり、両方の箱に荷物が届く', () => {
 
 test('12枚から3枚を選ぶ全1320通りで、5個とも正しい箱に届く組み合わせは一つ', () => {
   for (let index = 0; index < 24; index++) {
-    const round = newRound(index)
+    const round = newRound()
     const solutions = []
     for (const top of round.cards) {
       for (const left of round.cards) {
@@ -58,10 +64,11 @@ test('看板とは独立してカードどおりに進み、当てはまらな�
   assert.equal(route(['しるし', 'ほし', 'はあと'], parcel), null)
   assert.equal(route(['あお', 'いろ', 'あか'], parcel), null)
   const round = newRound()
-  assert.equal(feedback(round, ['あお', 'いろ', 'あか']).slot, 0)
-  assert.equal(feedback(round, ['いろ', 'まる', 'あか']).slot, 1)
-  assert.equal(feedback(round, ['いろ', 'あお', 'しかく']).slot, 2)
-  const wrong = simulate(round, ['いろ', 'あか', 'あお'])
+  const [left,right] = round.signs
+  assert.equal(feedback(round, [left,round.by,right]).slot, 0)
+  assert.equal(feedback(round, [round.by,right,left]).slot, 1)
+  assert.equal(feedback(round, [round.by,left,null]).slot, 2)
+  const wrong = simulate(round, [round.by,right,left])
   assert.equal(wrong.length, 1)
   assert.equal(wrong[0].correct, false)
   assert.notEqual(wrong[0].side, null)

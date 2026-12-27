@@ -1,12 +1,12 @@
 export const options = {
-  いろ: ['あお', 'あか', 'きいろ', 'みどり'],
-  かたち: ['まる', 'しかく', 'さんかく'],
-  おおきさ: ['おおきい', 'ちいさい'],
-  しるし: ['ほし', 'はあと', 'はな'],
-  もよう: ['しましま', 'みずたま'],
-  かず: ['ひとつ', 'ふたつ'],
-  むき: ['うえ', 'した'],
-  かお: ['えがお', 'なきがお'],
+  いろ: ['あお', 'あか', 'きいろ', 'みどり', 'むらさき', 'ぴんく', 'おれんじ', 'くろ', 'ちゃいろ'],
+  かたち: ['まる', 'しかく', 'さんかく', 'ひしがた', 'たまご', 'しずく'],
+  おおきさ: ['おおきい', 'ちいさい', 'ふつう'],
+  しるし: ['ほし', 'はあと', 'はな', 'つき', 'かみなり', 'おんぷ'],
+  もよう: ['しましま', 'みずたま', 'なみなみ', 'こうし', 'ぎざぎざ'],
+  かず: ['ひとつ', 'ふたつ', 'みっつ', 'よっつ', 'いつつ'],
+  むき: ['うえ', 'した', 'ひだり', 'みぎ'],
+  かお: ['えがお', 'なきがお', 'おこる', 'びっくり', 'ねむい'],
 } as const
 
 type Attribute = keyof typeof options
@@ -32,33 +32,36 @@ function shuffle<T>(source: readonly T[]) {
   return cards
 }
 
-function pair(attribute: Attribute, first: boolean): Pair {
-  const values = options[attribute]
-  const [left, right] = first ? values : shuffle<Value>(values)
-  return [left, right]
+function pair(attribute: Attribute): Pair {
+  const [left,right] = shuffle<Value>(options[attribute])
+  return [left,right]
 }
 
-export function newRound(index = 0) {
-  const by = attributes[index % attributes.length]
+type Deck = { by: Attribute, remaining: Attribute[] }
+
+export function newRound(previous?: Deck) {
+  const deck = previous?.remaining.length ? [...previous.remaining] : shuffle(attributes)
+  if (deck[0] === previous?.by) deck.push(deck.shift()!)
+  const [by,...remaining] = deck
   // Only one picture fits on the sticker. The three remaining attributes
   // describe the parcel itself, so every offered rule is visible on it.
-  const sticker = stickers.includes(by) ? by : index === 0 ? 'しるし' : shuffle(stickers)[0]
-  const others = shuffle(surfaces.filter(a => a !== by && (index > 0 || a !== 'もよう')))
+  const sticker = stickers.includes(by) ? by : shuffle(stickers)[0]
+  const others = shuffle(surfaces.filter(a => a !== by))
   const choices = by === sticker ? others.slice(0, 3) : [sticker, ...others.slice(0, 2)]
-  const signs = pair(by, index < attributes.length)
+  const signs = pair(by)
   const cards: Card[] = [by, ...signs]
-  const parcels: Parcel[] = Array.from({ length: 5 }, (_, i) => ({ [by]: signs[(i + index) % 2] }))
+  const parcels: Parcel[] = Array.from({ length: 5 }, (_, i) => ({ [by]: signs[i % 2] }))
 
   // The first two parcels go to different boxes. Give them the same
   // value for every distractor so no other attribute can solve the round.
   for (const attribute of choices) {
-    const values = pair(attribute, index === 0)
+    const values = pair(attribute)
     cards.push(attribute, ...values)
     const [a, b] = shuffle(values)
     const labels = [a, a, ...shuffle([b, b, Math.random() < .5 ? a : b])]
     parcels.forEach((parcel, i) => Object.assign(parcel, { [attribute]: labels[i] }))
   }
-  return { index, by, signs, cards: shuffle(cards), parcels: shuffle(parcels) }
+  return { remaining, by, signs, cards: shuffle(cards), parcels: shuffle(parcels) }
 }
 
 export type Round = ReturnType<typeof newRound>
