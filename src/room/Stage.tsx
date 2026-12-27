@@ -1,3 +1,5 @@
+import { GardenPot } from './Garden'
+import { isPot, type Pot } from './life'
 import { Marks } from './Marks'
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import wateringCan from '../art/kindergarten/can.webp'
@@ -33,7 +35,7 @@ const activities = {
   futon: ['sleep', 'すやすや…'], tent: ['sleep', 'おひるね…'],
   piano: ['play', 'ド レ ミ ♪'], balls: ['play', 'ぽーん！'], blocks: ['play', 'つめたよ！'],
   chest: ['play', 'なにがでるかな？'], house: ['play', 'ただいま！'],
-  plant: ['look', 'おおきくなあれ'], books: ['look', 'むかし むかし…'],
+  pot: ['look', 'おにわで そだてよう'], plant: ['look', 'おおきくなあれ'], books: ['look', 'むかし むかし…'],
   berryChair: ['sit', 'いちごの いす！'], orangeSeat: ['sit', 'もっちもち〜'],
   bed: ['sleep', 'いい ゆめ…'], daisyMat: ['sit', 'おはなの うえ'],
   kitchen: ['play', 'やけたよ！'], fridge: ['look', 'ひえひえ〜'], teaTable: ['sit', 'おちゃに しよう'],
@@ -94,11 +96,12 @@ type Props = {
   received?: Gift
   message: string
   onChoose: (who: Resident) => void
+  onGarden?: (pot: Pot) => void
   onPlace: (slot: Slot) => void
 }
 
 export function Stage({ room, player, selected, busy, paused, present, placing, cheering, received,
-  message, onChoose, onPlace }: Props) {
+  message, onChoose, onPlace, onGarden }: Props) {
   const [visits, setVisits] = useState<Visits>({})
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const editing = !!(placing || present)
@@ -110,7 +113,10 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
   }, [])
 
   const wander = useEffectEvent(() => {
-    setVisits(current => startIdleVisit(current, room.furniture, room.life?.looks))
+    const furniture = onGarden
+      ? Object.fromEntries(Object.entries(room.furniture).filter(([, item]) => !isPot(item)))
+      : room.furniture
+    setVisits(current => startIdleVisit(current, furniture, room.life?.looks))
   })
   const [turn, setTurn] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -146,6 +152,8 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
       {places.map(slot => {
         const item = room.furniture[slot]
         if (!placing && !item) return null
+        if (!placing && onGarden && isPot(item)) return <GardenPot key={slot} slot={slot} pot={item}
+          crop={room.life?.crops?.[item]} disabled={busy || !!present} open={onGarden}/>
         const taken = !placing && occupied(visits, slot)
         const using = taken && friends.some(who => visits[who]?.slot === slot && visits[who]?.phase === 'use')
         return <button key={slot} className="room-spot" data-at={slot} data-active={!!placing}

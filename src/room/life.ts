@@ -1,3 +1,4 @@
+import { growthMs, pots, seeds } from './balance.ts'
 import { surprises, type Occasion } from './calendar.ts'
 import type { Gift, Resident, Furniture, Room, Slot } from './model.ts'
 import type { Pudding } from '../games/pudding/shop.ts'
@@ -26,6 +27,7 @@ export type Mail = {
   who: 'purin' | 'muffin', text: string, item: Gift | null, opened?: boolean
 }
 export type Life = {
+  crops?: Partial<Record<Pot, Crop>>
   inbox?: Mail[]
   rooms?: Partial<Record<Area, Room['furniture']>>
   looks?: Partial<Record<Resident, Look>>
@@ -36,7 +38,25 @@ export type Life = {
   birthday?: string
   daily?: string
 }
+export type Pot = keyof typeof pots
+export type Seed = keyof typeof seeds
+export type Crop = { seed: Seed, watered: number, readyAt: number }
+export type Gardening =
+  | { op: 'sow', pot: Pot, seed: Seed }
+  | { op: 'water' | 'harvest', pot: Pot, seed: Seed, at: number }
+
+export function isPot(item?: string): item is Pot {
+  return !!item && Object.hasOwn(pots, item)
+}
+
+export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' | 'harvest' | 'water' {
+  if (!crop) return 'sow'
+  if (now < crop.readyAt) return 'wait'
+  return crop.watered === 2 ? 'harvest' : 'water'
+}
+
 export type Change =
+  | Gardening
   | { op: 'save', work: Work }
   | { op: 'favorite' | 'display' | 'restore', id: string }
   | { op: 'eat', id: string, who: Resident }
@@ -68,6 +88,32 @@ export function changeLife(room: Room, change: Change): Room {
   const next = { ...room, life, revision: room.revision + 1 }
   const works = life.works ?? []
   switch (change.op) {
+    case 'sow':
+    case 'water':
+    case 'harvest': {
+      const { pot, seed } = change
+      if (!isPot(pot) || !Object.hasOwn(seeds, seed) || !room.bag[pot] ||
+          !Object.values(layout(room, 'garden')).includes(pot)) return room
+      const crop = life.crops?.[pot]
+      life.crops = { ...life.crops }
+      if (change.op === 'sow') {
+        const count = room.bag[seed]
+        if (crop || !count) return room
+        next.bag = { ...room.bag, [seed]: count - 1 }
+        life.crops[pot] = { seed, watered: 0, readyAt: 0 }
+      } else {
+        if (!crop || crop.seed !== seed || !Number.isSafeInteger(change.at) ||
+            gardenStep(crop, change.at) !== change.op) return room
+        if (change.op === 'water') {
+          life.crops[pot] = { seed, watered: crop.watered + 1, readyAt: change.at + growthMs }
+        } else {
+          const item = seeds[seed].crop
+          next.bag = { ...room.bag, [item]: (room.bag[item] ?? 0) + 1 }
+          delete life.crops[pot]
+        }
+      }
+      break
+    }
     case 'save': {
       if (works.some(w => w.id === change.work.id) || JSON.stringify(change.work).length > 48000) return room
       const keep = works.slice()

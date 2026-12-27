@@ -1,5 +1,5 @@
 import { arrange, changeLife, type Life, type Area, type Change } from './life.ts'
-import { playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
+import { seeds, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
@@ -94,7 +94,7 @@ export function apply(room: Room, move: Move): Room {
   if (action === 'buy' || action === 'earn') {
     const price = items[item].price
     if (action === 'buy') {
-      if (room.coins < price || (!(item in gifts) && count)) return room
+      if (room.coins < price || (!(item in gifts) && !(item in seeds) && count)) return room
       if (move.target !== undefined && move.target !== String(price)) return room
       next.coins -= price
     } else {
@@ -118,6 +118,7 @@ export function apply(room: Room, move: Move): Room {
   } else if (!count) {
     return room
   } else if (action === 'give') {
+    if (!(item in gifts)) return room
     const { hunger, happiness } = condition(room, move.target)
     const food = isFood(item)
     next.care = { ...room.care, [move.target]: {

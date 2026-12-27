@@ -1,13 +1,14 @@
 import { trick } from '../tricks'
 import { Album, snapshot } from './Album'
 import { House } from './House'
-import { areas, layout, type Area } from './life'
+import { areas, isPot, layout, type Area, type Pot } from './life'
 import { useEffect, useRef, useState } from 'react'
 import { displayName, Stage } from './Stage'
 import { Icon } from '../Icon'
 import { play } from '../sound'
 import { Avatar, ShirtIcon, Coin, GiftIcon, Picture, StoreIcon, Wallet } from './Art'
-import { shelves } from './balance'
+import { GardenDialog } from './Garden'
+import { seeds, shelves } from './balance'
 import { clothes, friends, gifts, isFood, items, residents, type Gift, type Furniture,
   type Item, type Move, type Resident, type Clothing } from './model'
 import { life, remember, move, useRoom } from './store'
@@ -34,6 +35,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
   const [shelf, setShelf] = useState('')
   const [selected, setSelected] = useState<Resident>('tomori')
   const [paused, setPaused] = useState(false)
+  const [pot, setPot] = useState<Pot>()
   const [purchase, setPurchase] = useState<Item>()
   const [present, setPresent] = useState<Gift>()
   const [placing, setPlacing] = useState<Furniture>()
@@ -49,6 +51,10 @@ export function Room({ shop = false }: { shop?: boolean }) {
   const current = groups.find(group => group.name === shelf) ?? groups[0]
   const choices = current?.choices ?? []
   const placed = Object.values(room.furniture)
+  useEffect(() => {
+    if (pot && (area !== 'garden' || !Object.values(layout(home, 'garden')).includes(pot))) setPot(undefined)
+  }, [area, home, pot])
+
   function locationLabel(item: Furniture) {
     if (placed.includes(item)) return 'うごかす'
     const other = (Object.keys(areas) as Area[]).find(key => Object.values(layout(home,key)).includes(item))
@@ -87,8 +93,9 @@ export function Room({ shop = false }: { shop?: boolean }) {
     play('press')
     setPanel(next)
     setPaused(true)
-    setShelf(next === 'dress' ? wardrobeShelf() : '')
-    setCategory(next === 'shop' ? tab : next)
+    const section = next === 'shop' ? tab : next
+    setShelf(next === 'dress' ? wardrobeShelf() : area === 'garden' && section === 'decorate' ? 'おにわ' : '')
+    setCategory(section)
     dialog.current?.scrollTo(0, 0)
     if (!dialog.current?.open) dialog.current?.showModal()
   }
@@ -139,7 +146,11 @@ export function Room({ shop = false }: { shop?: boolean }) {
       }
     } else if (command.action === 'buy') {
       if (boughtClothes) setPanel('dress')
-      else setMessage(items[command.item].name + 'を かったよ！')
+      else if (command.item in seeds) setMessage('はちに たねを まこう！')
+      else if (isPot(command.item)) {
+        travel('garden')
+        setPlacing(command.item)
+      } else setMessage(items[command.item].name + 'を かったよ！')
     } else {
       setMessage(command.target === 'bag' ? 'しまったよ！' : 'すてきだね！')
     }
@@ -162,7 +173,14 @@ export function Room({ shop = false }: { shop?: boolean }) {
       play('pour')
       setMessage('ぴかぴか！')
     }}/>}
-    <Stage key={area} room={room} player={player} selected={selected} busy={busy} paused={paused}
+    {pot && area === 'garden' && placed.includes(pot) && <GardenDialog room={room} pot={pot}
+      close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
+      feedback={(text, item) => {
+        setMessage(text)
+        setHappy(item ? selected : undefined)
+        setReceived(item)
+      }}/>}
+    <Stage key={area} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={selected} busy={busy} paused={paused || !!pot}
       present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
       onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
     <Album area={area} onArea={travel} editing={editing}/>
@@ -173,7 +191,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
           <button className="room-action mint" disabled={busy}
             onClick={() => commit({ action: 'place', area, item: placing, target: 'bag' })}>しまう</button>}
       </> : <>
-        <button className="room-action pink" onClick={() => open('shop')}><StoreIcon/>おみせ</button>
+        <button className="room-action pink" onClick={() => open('shop', area === 'garden' ? 'decorate' : 'presents')}><StoreIcon/>おみせ</button>
         <button className="room-action" onClick={() => open('presents')}><GiftIcon/>プレゼント</button>
         <button className="room-action sky" onClick={() => open('dress')}><ShirtIcon/>きせかえ</button>
         <button className="room-action mint" aria-label="もようがえ" onClick={() => open('decorate')}><Picture item="sofa"/>もようがえ</button>
@@ -206,7 +224,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
       </div> : <>
         {shopping && <div className="room-tabs">
           {categories.map(tab => <button key={tab} aria-pressed={category === tab}
-            onClick={() => { setCategory(tab); setShelf('') }}>{tab === 'decorate' ? 'かぐ' : tab === 'dress' ? 'おようふく' : panels[tab]}</button>)}
+            onClick={() => { setCategory(tab); setShelf('') }}>{tab === 'seeds' ? 'たね' : tab === 'decorate' ? 'かぐ' : tab === 'dress' ? 'おようふく' : panels[tab]}</button>)}
         </div>}
         {panel === 'dress' && <div className="room-tabs">
           {friends.map(who => <button key={who} aria-pressed={selected === who} onClick={() => setSelected(who)}>
@@ -226,13 +244,13 @@ export function Room({ shop = false }: { shop?: boolean }) {
           </button>}
           {choices.map(item => {
             const { name, price } = items[item]
-            const owned = !isGift(item) && !!room.bag[item]
+            const owned = !(item in seeds) && !isGift(item) && !!room.bag[item]
             const priced = shopping || (!owned && panel === 'dress')
             const wearing = room.outfits?.[selected] === item
             return <button key={item} className="room-item" aria-pressed={panel === 'dress' ? wearing : undefined}
               disabled={busy || (shopping && owned) || (priced && price > room.coins)} onClick={() => choose(item)}>
               <Picture item={item} who={selected}/>
-              <span>{name}</span>
+              <span>{name}{item in seeds && !!room.bag[item] && ' × ' + room.bag[item]}</span>
               <span>{shopping && owned ? 'もってる' : priced ? <><Coin/>{price}</>
                 : isGift(item) ? (isFood(item) ? 'おなか' : 'しあわせ') + ' × ' + room.bag[item]
                 : panel === 'dress' ? wearing ? 'きてるよ' : 'きる'
@@ -244,7 +262,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
           <p>{panel === 'decorate' ? 'おみせで かぐを えらぼう！' : 'ゲームで あつめよう！'}</p>
           <button className="room-action pink" onClick={() => open('shop', category)}><StoreIcon/>おみせ</button>
         </div>}
-        {(shopping || panel === 'dress') && choices.some(item => items[item].price > room.coins && (isGift(item) || !room.bag[item])) &&
+        {(shopping || panel === 'dress') && choices.some(item => items[item].price > room.coins && (item in seeds || isGift(item) || !room.bag[item])) &&
           <p>コインは ゲームで もらえるよ</p>}
         {shopping && status === 'local' && <small>このききに ほぞんずみ</small>}
       </>}

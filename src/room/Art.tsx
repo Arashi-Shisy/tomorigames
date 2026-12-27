@@ -1,5 +1,10 @@
 import { residents as personalities } from './model'
 import { Friend, picture } from '../games/hide/Art'
+import { seeds } from './balance'
+import type { Seed } from './life'
+import pot from '../art/kindergarten/pot.webp'
+import sunflower from '../art/kindergarten/yellow.webp'
+import tulip from '../art/kindergarten/pink.webp'
 import bear from '../art/kindergarten/bear.webp'
 import flan from '../art/kindergarten/pudding.webp'
 import star from '../art/blocks/gift-star.webp'
@@ -62,7 +67,7 @@ export function Avatar({ who, outfit, pose = 'wait' }: { who: Resident, outfit?:
 }
 
 const images: Record<Gift, string> & Partial<Record<Furniture, string>> = {
-  bear, flan, star, duck, plane, donut, rocket, cake,
+  pot, sunflower, tulip, bear, flan, star, duck, plane, donut, rocket, cake,
   cookie, waffle, macaron, ice, pancake,
   apple, melon, banana, berry, peach, pear, persimmon, cherry,
   rice, milk, juice, shrimp, sushi, egg, carrot, tomato,
@@ -73,11 +78,24 @@ const images: Record<Gift, string> & Partial<Record<Furniture, string>> = {
   blocks: picture(14), balls: picture(15), house: picture(11), tent: picture(10),
 }
 
+function isSeed(item: Item): item is Seed {
+  return item in seeds
+}
+
 function isClothing(item: Item): item is Clothing {
   return item in clothes
 }
 
 export function Picture({ item, who = 'tomori' }: { item: Item, who?: Resident }) {
+  if (isSeed(item)) return <svg className="room-picture" viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="14" y="5" width="72" height="90" rx="8" stroke="currentColor" strokeWidth="4" fill="#ffe196"/>
+    <path d="M15 17H85M15 82H85" stroke="currentColor" strokeDasharray="5 3" strokeWidth="2"/>
+    <image x="21" y="19" width="58" height="58" href={images[seeds[item].crop]}/>
+    <g fill="#995833" stroke="currentColor" strokeWidth="2">
+      <ellipse cx="77" cy="82" rx="6" ry="9" transform="rotate(35 77 82)"/>
+      <ellipse cx="90" cy="89" rx="6" ry="9" transform="rotate(65 90 89)"/>
+    </g>
+  </svg>
   if (isClothing(item)) return <Avatar who={who} outfit={item}/>
   if (item === 'cushion') return <svg className="room-picture" viewBox="0 0 140 110" aria-hidden="true"
     stroke="#8b4625" strokeWidth="4" strokeLinejoin="round">

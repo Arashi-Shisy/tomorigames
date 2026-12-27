@@ -94,7 +94,6 @@ const daily = {
   vanity: { name: 'ドレッサー', price: 55 },
   tub: { name: 'おふろ', price: 60 },
   tank: { name: 'すいそう', price: 45 },
-  plant: { name: 'うえきばち', price: 24 },
   tulips: { name: 'チューリップ', price: 25 },
 }
 const playroom = {
@@ -140,13 +139,30 @@ const fantasy = {
   royal: { name: 'おうさま', price: 65 },
 }
 
+export const pots = {
+  pot: { name: 'たねの はち', price: 12 },
+  plant: { name: 'うえきばち', price: 24 },
+}
+const flowers = {
+  sunflower: { name: 'ひまわり', price: 16 },
+  tulip: { name: 'チューリップの はな', price: 14 },
+}
+export const seeds = {
+  berrySeed: { name: 'いちごの たね', price: 10, crop: 'berry' },
+  cherrySeed: { name: 'さくらんぼの たね', price: 10, crop: 'cherry' },
+  sunflowerSeed: { name: 'ひまわりの たね', price: 10, crop: 'sunflower' },
+  tulipSeed: { name: 'チューリップの たね', price: 10, crop: 'tulip' },
+} as const
+export const growthMs = 7.5 * 60_000
+
 export const shelves = {
-  presents: { おやつ: treats, くだもの: fruits, ごはん: meals, おもちゃ: toys, どうぶつ: animals },
-  decorate: { くつろぐ: rest, くらし: daily, あそび: playroom, しゅみ: hobbies },
+  presents: { おやつ: treats, くだもの: fruits, ごはん: meals, おもちゃ: toys, どうぶつ: animals, おはな: flowers },
+  decorate: { くつろぐ: rest, くらし: daily, あそび: playroom, しゅみ: hobbies, おにわ: pots },
+  seeds: { たね: seeds },
   dress: { おしごと: jobs, おでかけ: casual, ゆめ: fantasy },
 }
 export const food = { ...treats, ...fruits, ...meals }
-export const gifts = { ...food, ...toys, ...animals }
-export const furniture = { ...rest, ...daily, ...playroom, ...hobbies }
+export const gifts = { ...food, ...toys, ...animals, ...flowers }
+export const furniture = { ...rest, ...daily, ...playroom, ...hobbies, ...pots }
 export const clothes = { ...jobs, ...casual, ...fantasy }
-export const items = { ...gifts, ...furniture, ...clothes }
+export const items = { ...gifts, ...furniture, ...clothes, ...seeds }

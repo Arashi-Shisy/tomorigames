@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
+import { seeds, pots, growthMs, food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
 
-const groups = { プレゼント: gifts, 家具: furniture, 洋服: clothes }
+const groups = { プレゼント: gifts, 家具: furniture, 洋服: clothes, 種: seeds }
 const entries = Object.entries(rewards)
 const tiers = [...new Set(entries.map(([, r]) => r.coins))].sort((a, b) => a - b)
 const prices = Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.price]))
@@ -15,6 +15,8 @@ if (Math.min(...Object.values(prices)) <= Math.max(...tiers)) throw Error('1回�
 
 const balance = {
   prices, payouts, playCare,
+  pots: Object.keys(pots), growthMs,
+  seeds: Object.fromEntries(Object.entries(seeds).map(([id, seed]) => [id, seed.crop])),
   food: Object.keys(food),
   furniture: Object.keys(furniture),
   clothes: Object.keys(clothes),

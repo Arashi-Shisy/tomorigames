@@ -174,7 +174,7 @@
 .room-actor:disabled { pointer-events: none; }
 .room-stage:has(.room-spot[data-active=true]) .room-actor { opacity: .4; z-index: 0; }
 .room-spot[data-active=true] { z-index: 1; border: var(--rim) dashed var(--cocoa); background: #fff4acac; }
-.room-spot span {
+.room-spot[data-active=true] > span {
   position: absolute;
   inset: 0;
   margin: auto;
@@ -471,3 +471,38 @@
   body .room .invitation,body .today-call { top:calc(2% + var(--round) / 2); left:47%; font-size:14px; max-width:38%; padding:3px 5px; }
   body .today-call { white-space:normal; }
 }
+
+/* 奥の鉢に重なる案内は家のメニューからも開ける。 */
+body:has(.garden-spot[data-at=backB]) .today-call,
+.room:has(.garden-spot[data-at=backB]) .invitation { display: none; }
+.garden-plant {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  height: 100%;
+  margin: auto;
+  max-width: 100%;
+}
+.garden-plant > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.garden-plant > .room-picture { height: 46%; top: 0; }
+.garden-spot b {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 10%;
+  white-space: nowrap;
+  font-size: clamp(16px, 2.2vmin, 24px);
+  padding: 0 var(--space-2);
+  background: var(--paper);
+  border: 2px solid var(--cocoa);
+  border-radius: var(--radius-panel);
+}
+.garden-spot b img { width: 1.6em; vertical-align: middle; }
+.garden-spot b[data-step=harvest] { background: var(--color-primary); }
+.garden-spot b[data-step=water] { background: #ade5ff; }
+.garden-panel .garden-plant { height: min(25dvh, 36vw); }
+.garden-panel .round { font-size: 32px; }
+.garden-panel p { font-size: clamp(18px, 3vmin, 32px); }
+.garden-panel .room-catalog { display: flex; justify-content: center; flex-wrap: wrap; }
+.garden-panel .room-item { width: max(22%, 142px); }
+.garden-panel .room-action { margin-top: var(--space-3); max-width: none; }

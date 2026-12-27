@@ -196,3 +196,51 @@ test('旧寝室の写真と家具は残り、ともりはプレゼントも手�
   }
   assert.deepEqual(room.furniture,{left:'bed'})
 })
+
+test('にわで種を使い、2回の水やりと時間経過で収穫し、実と花を贈る', async () => {
+  const id = crypto.randomUUID()
+  const name = 'さいばい'
+  await sync(name,id)
+  await db.exec("update tomori.rooms set coins=100 where save_key=(select room_id from tomori.players where name='さいばい')")
+  let room = (await sync(name,id)).room
+  let seq = 0
+  async function check(move, ok = true) {
+    const target = move.change ? JSON.stringify(move.change) : move.area ? move.area + ':' + move.target : move.target
+    const reply = await sync(name,id,++seq,move.action,move.item,target)
+    assert.equal(reply.accepted,ok,JSON.stringify(move))
+    const next = apply(room,move)
+    assert.equal(next !== room,ok)
+    assert.deepEqual(reply.room,next)
+    room = next
+  }
+  const garden = (change, ok) => check({action:'life',item:change.op,change},ok)
+  await check({action:'buy',item:'pot',target:'12'})
+  const wait = 7.5 * 60_000
+  const at = Date.now() - 3 * wait
+  for (const [seed,item,who] of [['berrySeed','berry','tomori'],['sunflowerSeed','sunflower','muffin']]) {
+    const plant = {seed,pot:'pot'}
+    await check({action:'buy',item:seed,target:'10'})
+    await check({action:'buy',item:seed,target:'10'})
+    await check({action:'give',item:seed,target:who},false)
+    await check({action:'place',item:'pot',target:'bag',area:'garden'})
+    await garden({...plant,op:'sow'},false)
+    await check({action:'place',item:'pot',target:'left',area:'garden'})
+    await garden({...plant,op:'sow'})
+    await garden({...plant,op:'sow'},false)
+    assert.equal(room.bag[seed],1)
+    await garden({...plant,op:'harvest',at},false)
+    await garden({...plant,op:'water',at})
+    await garden({...plant,op:'water',at:at + wait - 1},false)
+    await check({action:'place',item:'pot',target:'right',area:'garden'})
+    await garden({...plant,op:'water',at:at + wait})
+    await garden({...plant,op:'harvest',at:at + 2 * wait - 1},false)
+    const harvest = {...plant,op:'harvest',at:at + 2 * wait}
+    await garden(harvest)
+    const duplicate = await sync(name,crypto.randomUUID(),1,'life','harvest',JSON.stringify(harvest))
+    assert.equal(duplicate.accepted,false)
+    assert.equal(duplicate.room.bag[item],1)
+    await check({action:'give',item,target:who})
+    assert.equal(room.bag[item],0)
+    assert.deepEqual(condition(room,who),item === 'berry' ? {hunger:0,happiness:75} : {hunger:40,happiness:95})
+  }
+})
