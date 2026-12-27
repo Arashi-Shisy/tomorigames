@@ -22,6 +22,9 @@ import { Study } from './games/study/Study'
 import studyCover from './art/study/cover.webp'
 import { Factory } from './games/factory/Factory'
 import factoryCover from './art/factory/cover.webp'
+import { PaintDefs } from './games/workshop/Art'
+import { Workshop } from './games/workshop/Workshop'
+import workshopCover from './art/workshop.jpg'
 import { Sorting } from './games/sorting/Sorting'
 import sortingCover from './art/sorting/cover.webp'
 import kindergartenCover from './art/kindergarten/cover.webp'
@@ -58,6 +61,7 @@ const games = [
   { id: 'shoot', title: 'うちゅうまとあて', cover: shootCover, Screen: Shoot },
   { id: 'study', title: 'おべんきょう', cover: studyCover, Screen: Study },
   { id: 'factory', title: 'おかしこうじょう', cover: factoryCover, Screen: Factory },
+  { id: 'workshop', title: 'かぐこうじょう', cover: workshopCover, Screen: Workshop },
   { id: 'sorting', title: 'おにもつしわけ', cover: sortingCover, Screen: Sorting },
 ]
 
@@ -110,6 +114,7 @@ function App() {
           <span><Icon name="play"/>{entry.title}</span>
         </a>
       </main>}
+    <PaintDefs/>
     <TrickShow key={route}/>
     <RewardNotice playing={!!game}/>
     <button className="round sound" aria-pressed={sound} aria-label="おと"

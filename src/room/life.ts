@@ -1,3 +1,4 @@
+import { assemble, cost, paints, type Paint, type Product } from '../games/workshop/recipes.ts'
 import { growthMs, pots, seeds } from './balance.ts'
 import { surprises, type Occasion } from './calendar.ts'
 import type { Gift, Resident, Furniture, Room, Slot } from './model.ts'
@@ -27,6 +28,7 @@ export type Mail = {
   who: 'purin' | 'muffin', text: string, item: Gift | null, opened?: boolean
 }
 export type Life = {
+  paints?: Partial<Record<Furniture, Paint>>
   crops?: Partial<Record<Pot, Crop>>
   inbox?: Mail[]
   rooms?: Partial<Record<Area, Room['furniture']>>
@@ -56,6 +58,7 @@ export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' 
 }
 
 export type Change =
+  | { op: 'craft', product: Product, board: string, paint: Paint, price: number }
   | Gardening
   | { op: 'save', work: Work }
   | { op: 'favorite' | 'display' | 'restore', id: string }
@@ -88,6 +91,15 @@ export function changeLife(room: Room, change: Change): Room {
   const next = { ...room, life, revision: room.revision + 1 }
   const works = life.works ?? []
   switch (change.op) {
+    case 'craft': {
+      const { product, board, paint, price } = change
+      if (!product || assemble(board) !== product || !Object.hasOwn(paints, paint) ||
+          price !== cost(product) || room.coins < price || room.bag[product]) return room
+      next.coins -= price
+      next.bag = { ...room.bag, [product]: 1 }
+      life.paints = { ...life.paints, [product]: paint }
+      break
+    }
     case 'sow':
     case 'water':
     case 'harvest': {

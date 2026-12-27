@@ -41,6 +41,7 @@ const activities = {
   kitchen: ['play', 'やけたよ！'], fridge: ['look', 'ひえひえ〜'], teaTable: ['sit', 'おちゃに しよう'],
   vanity: ['look', 'かわいい？'], tub: ['sit', 'ぽかぽか〜'], tank: ['look', 'きんぎょさん！'],
   tulips: ['look', 'きれいに さいてね'], horse: ['sit', 'ぱっか ぱっか'],
+  waterSlide: ['play', 'すいーっ！'], pool: ['play', 'ぷかぷか〜'], hideout: ['look', 'ここだよ！'],
   slide: ['play', 'しゅーっ！'], castle: ['play', 'ようこそ！'],
   tv: ['look', 'つぎは なあに？'], radio: ['play', 'ららら〜 ♪'], easel: ['look', 'おはな かけた！'],
   scope: ['look', 'ほし みつけた！'], train: ['play', 'しゅっぽっぽ'], drums: ['play', 'とん とん ♪'],

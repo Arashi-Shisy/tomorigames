@@ -174,7 +174,7 @@
 .room-actor:disabled { pointer-events: none; }
 .room-stage:has(.room-spot[data-active=true]) .room-actor { opacity: .4; z-index: 0; }
 .room-spot[data-active=true] { z-index: 1; border: var(--rim) dashed var(--cocoa); background: #fff4acac; }
-.room-spot[data-active=true] > span {
+.room-spot[data-active=true] > span:not(.finish) {
   position: absolute;
   inset: 0;
   margin: auto;

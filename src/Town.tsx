@@ -12,6 +12,7 @@ const destinations = [
   ['shoot','うちゅうセンター','rocket',84,12],
   ['hide','こうえん','slide',11,36],
   ['doctor','びょういん','doctor',31,35],
+  ['workshop','かぐこうじょう','horse',50,35],
   ['delivery','ゆうびんきょく','plane',69,35],
   ['sorting','しわけセンター','robot',89,36],
   ['dance','ダンスホール','piano',11,60],
@@ -86,7 +87,7 @@ export function Town() {
           <b>{title}</b>
         </button>
       })}
-      <div className="traveler" data-travel={!!stop} style={{left:(stop?.[3] ?? 50)+'%',top:(stop?.[4] ?? 36)+'%'}}>
+      <div className="traveler" data-travel={!!stop} style={{left:(stop?.[3] ?? 40)+'%',top:(stop?.[4] ?? 47)+'%'}}>
         <Avatar who="purin" pose={stop ? 'walk' : 'smile'} outfit={room.outfits?.purin}/>
       </div>
     </div>

@@ -7,7 +7,7 @@ import { play } from '../sound'
 import './house.css'
 
 const spaces = {
-  living: ['sofa', { dance:'ダンス', blocks:'ぶろっく', bedtime:'ねかしつけ', doctor:'おいしゃさん', study:'おべんきょう', bath:'おふろあそび' }],
+  living: ['sofa', { workshop:'かぐこうじょう', dance:'ダンス', blocks:'ぶろっく', bedtime:'ねかしつけ', doctor:'おいしゃさん', study:'おべんきょう', bath:'おふろあそび' }],
   kitchen: ['kitchen', { meal:'ごはん', pudding:'プリンやさん', factory:'おかしこうじょう' }],
   garden: ['slide', { snow:'ゆきあそび', hide:'かくれんぼ', shoot:'まとあて', kindergarten:'ようちえん', delivery:'おにもつやさん', sorting:'おにもつしわけ' }],
 } as const

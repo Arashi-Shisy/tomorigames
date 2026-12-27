@@ -272,3 +272,47 @@ test('動物3匹の空腹と幸せは個別に変わり、おやつも手作り�
     assert.deepEqual(condition(room,who),{hunger:0,happiness:100})
   }
 })
+
+test('かぐこうじょうは正しい配置・色・価格を確認して1回だけ購入し、色を保って配置する', async () => {
+  const { products, assemble, pattern, materials, cost, place, empty } = await import('../src/games/workshop/recipes.ts')
+  const { furniture } = await import('../src/room/balance.ts')
+  assert.equal(products.length,13)
+  assert.equal(place(place(empty,0,'W'),5,0),place(empty,5,'W'))
+  assert.equal(place(place(empty,1,'F'),1,'.'),empty)
+  const name = 'こうじょう'
+  const device = crypto.randomUUID()
+  await sync(name,device)
+  await db.exec("update tomori.rooms set coins=1000 where save_key=(select room_id from tomori.players where name='こうじょう')")
+  let room = (await sync(name,device)).room
+  let seq = 0
+  async function craft(change,ok) {
+    const reply = await sync(name,device,++seq,'life','craft',JSON.stringify(change))
+    const next = apply(room,{action:'life',item:'craft',change})
+    assert.equal(reply.accepted,ok)
+    assert.equal(next !== room,ok)
+    assert.deepEqual(reply.room,next)
+    room = next
+  }
+  for (const product of products) {
+    const board = pattern(product)
+    assert.equal(board.length,16)
+    assert.ok([...board].every(id => id === '.' || id in materials))
+    assert.equal(assemble(board),product)
+    const price = cost(product)
+    assert.ok(price < furniture[product].price && price >= furniture[product].price * .8)
+    const change = {op:'craft',product,board,price,paint:'blue'}
+    await craft({...change,price:1},false)
+    await craft({...change,board:empty},false)
+    await craft({...change,paint:'unknown'},false)
+    assert.equal(apply({...room,coins:0},{action:'life',item:'craft',change}).bag[product],undefined)
+    const before = room.coins
+    await craft(change,true)
+    assert.equal(room.coins,before-price)
+    await craft(change,false)
+    const reply = await sync(name,device,++seq,'place',product,'garden:backA')
+    room = apply(room,{action:'place',item:product,target:'backA',area:'garden'})
+    assert.deepEqual(reply.room,room)
+    assert.equal(room.life.rooms.garden.backA,product)
+    assert.equal(room.life.paints[product],'blue')
+  }
+})

@@ -97,6 +97,9 @@ const daily = {
   tulips: { name: 'チューリップ', price: 25 },
 }
 const playroom = {
+  waterSlide: { name: 'ウォータースライダー', price: 84 },
+  pool: { name: 'プール', price: 58 },
+  hideout: { name: 'ひみつきち', price: 76 },
   horse: { name: 'もくば', price: 40 },
   slide: { name: 'すべりだい', price: 70 },
   castle: { name: 'おしろ', price: 90 },
