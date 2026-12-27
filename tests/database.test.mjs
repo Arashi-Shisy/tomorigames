@@ -244,3 +244,31 @@ test('にわで種を使い、2回の水やりと時間経過で収穫し、実�
     assert.deepEqual(condition(room,who),item === 'berry' ? {hunger:0,happiness:75} : {hunger:40,happiness:95})
   }
 })
+
+test('動物3匹の空腹と幸せは個別に変わり、おやつも手作りも口を汚さない', async () => {
+  const name = 'どうぶつ'
+  const id = crypto.randomUUID()
+  await sync(name,id)
+  await db.exec(`update tomori.rooms set bag='{"cake":3,"sunflower":3}',care_at=now()-interval '2 hours'
+    where save_key=(select room_id from tomori.players where name='どうぶつ')`)
+  let room = (await sync(name,id)).room
+  let seq = 0
+  for (const who of ['elephant','zebra','koala']) {
+    assert.deepEqual(condition(room,who),{hunger:44,happiness:58})
+    const work = {kind:'flan',dish:{color:0,shape:0},id:who,at:100}
+    const moves = [
+      {action:'give',item:'cake',target:who},
+      {action:'give',item:'sunflower',target:who},
+      {action:'life',item:'save',change:{op:'save',work}},
+      {action:'life',item:'eat',change:{op:'eat',id:who,who}},
+    ]
+    for (const move of moves) {
+      const reply = await sync(name,id,++seq,move.action,move.item,move.target ?? JSON.stringify(move.change))
+      assert.equal(reply.accepted,true)
+      room = apply(room,move)
+      assert.deepEqual(reply.room,room)
+      assert.equal(room.life?.looks?.[who]?.dirty,undefined)
+    }
+    assert.deepEqual(condition(room,who),{hunger:0,happiness:100})
+  }
+})

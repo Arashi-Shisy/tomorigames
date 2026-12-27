@@ -1,3 +1,4 @@
+import { distribute } from './visits'
 import { trick } from '../tricks'
 import { Album, snapshot } from './Album'
 import { House } from './House'
@@ -24,7 +25,11 @@ const lastArea = new Map<string, Area>()
 export function Room({ shop = false }: { shop?: boolean }) {
   const { room: home, status, name: player } = useRoom()
   const [area, setArea] = useState<Area>(() => lastArea.get(player) ?? 'living')
+  const [locations, setLocations] = useState(distribute)
   function travel(next: Area) {
+    setSelected('tomori')
+    setMessage('')
+    setHappy(undefined)
     lastArea.set(player, next)
     setArea(next)
   }
@@ -61,6 +66,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
     return other ? areas[other] + ' から' : 'おく'
   }
   const editing = !!(present || placing)
+  const active = locations[area].includes(selected) ? selected : 'tomori'
 
   useEffect(() => {
     if (!message) return
@@ -91,6 +97,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
   function open(next: Panel, tab: Category = 'presents') {
     clear()
     play('press')
+    if ((next === 'dress' || next === 'shop') && !friends.includes(selected)) setSelected('tomori')
     setPanel(next)
     setPaused(true)
     const section = next === 'shop' ? tab : next
@@ -169,7 +176,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
     <a className="round home" href="#/" aria-label="ホーム"><Icon name="home"/></a>
     <Wallet/>
     {!editing && <House area={area} travel={travel} wash={() => {
-      void life({ op:'look', who:selected, look:{ clean:true, dirty:false, plaster:null } })
+      void life({ op:'look', who:active, look:{ clean:true, dirty:false, plaster:null } })
       play('pour')
       setMessage('ぴかぴか！')
     }}/>}
@@ -177,10 +184,11 @@ export function Room({ shop = false }: { shop?: boolean }) {
       close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
       feedback={(text, item) => {
         setMessage(text)
-        setHappy(item ? selected : undefined)
+        setHappy(item ? active : undefined)
         setReceived(item)
       }}/>}
-    <Stage key={area} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={selected} busy={busy} paused={paused || !!pot}
+    <Stage home={home} area={area} groups={locations} onMove={next => { setLocations(next); if (!next[area].includes(selected)) setSelected('tomori') }}
+      onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={active} busy={busy} paused={paused || !!pot}
       present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
       onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
     <Album area={area} onArea={travel} editing={editing}/>

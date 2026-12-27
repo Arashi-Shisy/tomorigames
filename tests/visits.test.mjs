@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial } from '../src/room/model.ts'
-import { advanceVisit, startIdleVisit, startVisit } from '../src/room/visits.ts'
+import { distribute, relocate, settle, advanceVisit, startIdleVisit, startVisit } from '../src/room/visits.ts'
 
 const furniture = { left: 'sofa', right: 'plant', backB: 'bench', frontC: 'futon' }
 
@@ -41,4 +41,26 @@ test('自動移動では歩いている子の行き先も予約し、空きが�
   assert.equal(done.tomori, undefined)
   assert.equal(done.purin, all.purin)
   assert.equal(done.muffin, all.muffin)
+})
+
+test('家の5人は別々の部屋に分かれ、家具と昼寝の途中では移動しない', () => {
+  const groups = distribute()
+  assert.deepEqual(Object.values(groups).flat().sort(), ['elephant','koala','muffin','purin','zebra'])
+  assert.deepEqual(Object.values(groups).map(g => g.length).sort(), [1,2,2])
+  const [resting] = groups.living
+  const room = { ...initial, furniture, life:{ looks:{ [resting]:{sleeping:true} },
+    rooms:{ kitchen:furniture, garden:{left:'pot',right:'plant',backB:'books'} } } }
+  const visits = settle({}, room, groups, false, true)
+  assert.equal(visits[resting], undefined)
+  for (const area of ['kitchen','garden']) {
+    const slots = groups[area].map(who => visits[who]?.slot).filter(Boolean)
+    assert.equal(new Set(slots).size,slots.length)
+    if (area === 'garden') assert.deepEqual(slots,['backB'])
+    else assert.equal(slots.length,groups.kitchen.length)
+  }
+  const next = relocate(groups,visits,room)
+  for (const area of Object.keys(groups)) {
+    for (const who of groups[area]) if (visits[who] || who === resting) assert.ok(next[area].includes(who))
+  }
+  assert.notDeepEqual(relocate(groups,{},initial),groups)
 })

@@ -1,12 +1,12 @@
 import { GardenPot } from './Garden'
-import { isPot, type Pot } from './life'
+import { isPot, layout, type Area, type Pot } from './life'
 import { Marks } from './Marks'
-import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import wateringCan from '../art/kindergarten/can.webp'
 import { play } from '../sound'
-import { advanceVisit, occupied, startIdleVisit, startVisit, type Visit, type Visits } from './visits'
+import { advanceVisit, occupied, relocate, settle, startVisit, type Locations, type Visit, type Visits } from './visits'
 import { Avatar, Picture } from './Art'
-import { condition, friends, items, places, residents, slots, type Furniture, type Gift,
+import { condition, household, items, places, residents, slots, type Furniture, type Gift,
   type Resident, type Room, type Slot } from './model'
 
 const props: Partial<Record<Furniture, Gift>> = {
@@ -60,7 +60,8 @@ function Meters({ room, who }: { room: Room, who: Resident }) {
 
 // A timer belongs to one character. Other characters keep their visit objects
 // when someone moves, so their three-minute timers don't restart.
-function VisitTimer({ who, visit, removed, reduced, setVisits }: {
+function VisitTimer({ who, visit, removed, reduced, setVisits, audible }: {
+  audible: boolean
   who: Resident
   visit: Visit
   removed: boolean
@@ -68,15 +69,18 @@ function VisitTimer({ who, visit, removed, reduced, setVisits }: {
   setVisits: Dispatch<SetStateAction<Visits>>
 }) {
   useEffect(() => {
-    const advance = () => setVisits(current => advanceVisit(current, who, visit, reduced, removed))
-    if (removed) {
-      advance()
-      return
-    }
+    if (!audible || removed) return
     if (visit.phase === 'use') {
       if (visit.item === 'piano' || visit.item === 'drums' || visit.item === 'radio') play('music')
       if (visit.item === 'plant' || visit.item === 'tulips') play('pour')
       if (visit.item === 'balls') play('throw')
+    }
+  }, [visit, audible, removed])
+  useEffect(() => {
+    const advance = () => setVisits(current => advanceVisit(current, who, visit, reduced, removed))
+    if (removed) {
+      advance()
+      return
     }
     const timer = window.setTimeout(advance, visit.phase === 'use' ? visitDuration : 1800)
     return () => clearTimeout(timer)
@@ -85,6 +89,10 @@ function VisitTimer({ who, visit, removed, reduced, setVisits }: {
 }
 
 type Props = {
+  home: Room
+  area: Area
+  groups: Locations
+  onMove: (next: Locations) => void
   room: Room
   player: string
   selected: Resident
@@ -100,9 +108,19 @@ type Props = {
   onPlace: (slot: Slot) => void
 }
 
-export function Stage({ room, player, selected, busy, paused, present, placing, cheering, received,
+export function Stage({ home, area, groups, onMove, room, player, selected, busy, paused, present, placing, cheering, received,
   message, onChoose, onPlace, onGarden }: Props) {
-  const [visits, setVisits] = useState<Visits>({})
+  const here = { ...groups, [area]: [...groups[area], 'tomori' as const] }
+  const [allVisits, setVisits] = useState<Visits>(() => settle({}, home, here, true, true))
+  const [previousArea, setPreviousArea] = useState(area)
+  if (previousArea !== area) {
+    setPreviousArea(area)
+    setVisits(settle({ ...allVisits, tomori: undefined }, home, here, true, true))
+  }
+  const [left, right] = groups[area]
+  const friends: Resident[] = right ? [left, 'tomori', right] : [left, 'tomori']
+  const visits: Visits = {}
+  for (const who of friends) if (allVisits[who]) visits[who] = allVisits[who]
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   const editing = !!(placing || present)
   useEffect(() => {
@@ -112,11 +130,20 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
     return () => query.removeEventListener('change', update)
   }, [])
 
+  // Give idle residents a chance to switch rooms before they pick another seat.
+  const movedAt = useRef(Date.now())
   const wander = useEffectEvent(() => {
-    const furniture = onGarden
-      ? Object.fromEntries(Object.entries(room.furniture).filter(([, item]) => !isPot(item)))
-      : room.furniture
-    setVisits(current => startIdleVisit(current, furniture, room.life?.looks))
+    if (busy || document.querySelector('dialog[open]')) return
+    if (Date.now() - movedAt.current >= 60_000) {
+      const next = relocate(groups, allVisits, home)
+      if (next !== groups) {
+        movedAt.current = Date.now()
+        onMove(next)
+        setVisits(settle(allVisits, home, { ...next, [area]: [...next[area], 'tomori'] }, false, reduced))
+        return
+      }
+    }
+    setVisits(settle(allVisits, home, here, false, reduced))
   })
   const [turn, setTurn] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -140,15 +167,22 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
     const repeat = window.setInterval(cycle, 90_000)
     return () => { clearTimeout(start); clearTimeout(timer); clearTimeout(expiry); clearInterval(repeat) }
   }, [])
-  const canWander = !paused && !editing && !reduced && !cheering
+  const canWander = !paused && !editing && !cheering
   useEffect(() => {
     if (!canWander) return
-    const timer = window.setInterval(wander, 12_000)
+    const timer = window.setInterval(wander, 7_000)
     return () => clearInterval(timer)
   }, [canWander])
 
   return <>
-    <div className="room-stage">
+    {household.map(who => {
+      const trip = allVisits[who]
+      if (!trip) return null
+      const location = who === 'tomori' ? area : (Object.keys(groups) as Area[]).find(key => groups[key].includes(who))!
+      return <VisitTimer key={who} audible={location === area} who={who} visit={trip} reduced={reduced} setVisits={setVisits}
+        removed={layout(home, location)[trip.slot] !== trip.item}/>
+    })}
+    <div key={area} className="room-stage">
       {places.map(slot => {
         const item = room.furniture[slot]
         if (!placing && !item) return null
@@ -162,7 +196,8 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
           onClick={() => {
             if (placing) return onPlace(slot)
             play('press')
-            setVisits(current => startVisit(current, selected, slot, room.furniture, reduced))
+            const next = startVisit(visits, selected, slot, room.furniture, reduced)
+            setVisits(current => ({ ...current, [selected]: next[selected] }))
           }}>
           {item && <Picture item={item}/>}
           {placing && <span aria-hidden="true">＋</span>}
@@ -180,12 +215,10 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
         const { hunger, happiness } = condition(room, who)
         const wish = hunger >= 70 ? residents[who].food : happiness <= 35 ? 'bear' : undefined
         return <button key={who} className="room-actor" data-who={who} data-action={action} data-using={action && trip?.item}
-          data-at={trip && trip.phase !== 'return' ? trip.slot : who} data-walking={!!walking}
+          data-at={trip && trip.phase !== 'return' ? trip.slot : who === left ? 'leftGuest' : who === right ? 'rightGuest' : 'tomori'} data-walking={!!walking}
           aria-pressed={selected === who} data-happy={happy}
           aria-label={name + (present ? 'に わたす' : wish ? '、' + items[wish].name + ' ほしいな' : '')} disabled={busy || !!placing}
           onClick={() => onChoose(who)}>
-          {trip && <VisitTimer who={who} visit={trip} reduced={reduced} setVisits={setVisits}
-            removed={room.furniture[trip.slot] !== trip.item}/>}
           <span className="room-body">
             <Avatar who={who} pose={pose} outfit={room.outfits?.[who]}/>
             {(who === 'tomori' || room.outfits?.[who]) && <Marks who={who}/>}

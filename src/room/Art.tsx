@@ -49,13 +49,17 @@ import { clothes, items, rewards, type Item, type Gift, type Furniture, type Res
 import { useRoom } from './store'
 
 const sprites = import.meta.glob<string>([
-  '../art/room/**/*.webp',
+  '../art/room/**/*.webp', '../art/room/*.png',
   '../art/blocks/{pilot,royal,space}-{purin,muffin}.webp',
   '../art/kindergarten/{purin,muffin}.webp',
 ], { eager: true, import: 'default' })
 
 type Pose = 'wait' | 'walk' | 'smile' | 'sit'
 export function Avatar({ who, outfit, pose = 'wait' }: { who: Resident, outfit?: Clothing, pose?: Pose }) {
+  if (who === 'elephant' || who === 'zebra' || who === 'koala') {
+    const suffix = pose === 'smile' ? '-happy' : ''
+    return <img className="room-picture" draggable={false} alt="" src={sprites['../art/room/' + who + suffix + '.png']}/>
+  }
   if (who !== 'tomori' && !outfit) {
     return <Friend who={who === 'purin' ? 0 : 1} pose={pose === 'sit' ? 'wait' : pose}/>
   }

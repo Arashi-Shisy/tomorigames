@@ -81,8 +81,8 @@
   border-radius: var(--radius-panel);
 }
 .room-stage :is([data-at=left],[data-at=sideA],[data-at=frontLeft]) { left: 10%; }
-.room-stage :is([data-at=backA],[data-at=purin],[data-at=frontA]) { left: 30%; }
-.room-stage :is([data-at=backC],[data-at=muffin],[data-at=frontC]) { left: 70%; }
+.room-stage :is([data-at=backA],[data-at=leftGuest],[data-at=frontA]) { left: 30%; }
+.room-stage :is([data-at=backC],[data-at=rightGuest],[data-at=frontC]) { left: 70%; }
 .room-stage :is([data-at=right],[data-at=sideB],[data-at=frontRight]) { left: 90%; }
 .room-stage :is([data-at^=back],[data-at=left],[data-at=right]) { top: 34%; }
 .room-stage [data-at^=front] { top: 80%; }

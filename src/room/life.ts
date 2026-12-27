@@ -158,13 +158,13 @@ export function changeLife(room: Room, change: Change): Room {
         next.care = { ...room.care, [who]: {
           hunger: Math.max(0, care.hunger - 50), happiness: Math.min(100, care.happiness + 20),
         } }
-        if (who !== 'tomori') life.looks = { ...life.looks, [who]: { ...life.looks?.[who], dirty: true, clean: false } }
+        if (who === 'purin' || who === 'muffin') life.looks = { ...life.looks, [who]: { ...life.looks?.[who], dirty: true, clean: false } }
       }
       break
     }
     case 'look': {
       const look = { ...life.looks?.[change.who], ...change.look }
-      if (change.who === 'tomori') delete look.dirty
+      if (change.who !== 'purin' && change.who !== 'muffin') delete look.dirty
       life.looks = { ...life.looks, [change.who]: look }
       break
     }

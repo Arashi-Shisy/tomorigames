@@ -3,6 +3,9 @@ import { seeds, playCare, clothes, food, furniture, gifts, items, rewards } from
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
+  elephant: { name:'ゾウ', thanks:'うれしいぞう！', food:'banana', seat:'bench', game:'blocks', ask:'ぶろっくで あそぼ！', yum:'あまくて おいしい！', joy:'つみき だいすき！' },
+  zebra: { name:'シマウマ', thanks:'やったー！', food:'carrot', seat:'horse', game:'delivery', ask:'おにもつ はこぼう！', yum:'ぽりぽり おいしい！', joy:'とどいたね！' },
+  koala: { name:'コアラ', thanks:'ありがとう！', food:'apple', seat:'cushion', game:'hide', ask:'かくれんぼ しよう！', yum:'しゃきしゃき！', joy:'みつけたね！' },
   purin: { name: 'プリン', thanks: 'うれしいな〜', food:'flan', seat:'sofa', game:'dance', ask:'のんびり おどろう？', yum:'とろ〜り しあわせ！', joy:'ダンス だいすき〜' },
   tomori: { name: 'ともり', thanks: 'やったあ！', food:'berry', seat:'easel', game:'snow', ask:'ゆきで あそぼ！', yum:'あまくて だいすき！', joy:'ゆきって たのしい！' },
   muffin: { name: 'マフィン', thanks: 'ありがとう！', food:'donut', seat:'slide', game:'hide', ask:'かくれんぼ しよう！', yum:'さくさく さいこう！', joy:'かくれるの とくい！' },
@@ -31,7 +34,9 @@ export type Move =
   | { action: 'place', item: Furniture, target: Slot | 'bag', area?: Area }
   | { action: 'life', item: Change['op'], change: Change }
 
-export const friends = Object.keys(residents) as Resident[]
+export const household = Object.keys(residents) as Resident[]
+// Only the original trio participate in mini-games and have costumes.
+export const friends: Resident[] = ['purin', 'tomori', 'muffin']
 export const places = Object.keys(slots) as Slot[]
 export function isFood(item: Gift) {
   return item in food
@@ -68,7 +73,7 @@ export function advanceCare(room: Room, now: number): Room {
   const elapsed = Math.floor((now - start) / hour)
   if (!(elapsed > 0)) return room
   const care: Room['care'] = {}
-  for (const who of friends) {
+  for (const who of household) {
     const { hunger, happiness } = condition(room, who)
     care[who] = {
       hunger: Math.min(100, hunger + 2 * elapsed),
@@ -84,6 +89,7 @@ export function apply(room: Room, move: Move): Room {
   const { item, action } = move
   const next = { ...room, revision: room.revision + 1 }
   if (action === 'dress') {
+    if (!friends.includes(move.target)) return room
     next.outfits = { ...room.outfits }
     if (item === 'usual') delete next.outfits[move.target]
     else if (room.bag[item]) next.outfits[move.target] = item
@@ -125,7 +131,7 @@ export function apply(room: Room, move: Move): Room {
       hunger: Math.max(0, hunger - (food ? 50 : 0)),
       happiness: Math.min(100, happiness + (food ? 15 : 35)),
     } }
-    if (move.target !== 'tomori' && ['flan','cake','donut','ice','macaron','pancake','waffle','cookie'].includes(item)) {
+    if ((move.target === 'purin' || move.target === 'muffin') && ['flan','cake','donut','ice','macaron','pancake','waffle','cookie'].includes(item)) {
       const looks = room.life?.looks
       next.life = { ...room.life, looks:{ ...looks, [move.target]:{ ...looks?.[move.target], dirty:true, clean:false } } }
     }
