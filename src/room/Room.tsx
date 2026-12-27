@@ -124,7 +124,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
     else setPlacing(item as Furniture)
   }
 
-  async function commit(command: Exclude<Move, { action: 'earn' | 'life' }>) {
+  async function commit(command: Exclude<Move, { action: 'earn' | 'life' | 'ship' }>) {
     if (busy) return
     setBusy(true)
     const ok = await move(command)

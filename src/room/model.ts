@@ -1,5 +1,5 @@
 import { arrange, changeLife, type Life, type Area, type Change } from './life.ts'
-import { seeds, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
+import { giftChance, seeds, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
@@ -27,7 +27,8 @@ export type Reward = keyof typeof rewards
 
 export type Partner = 'purin' | 'muffin' | 'solo' | 'both'
 export type Move =
-  | { action: 'earn', item: Gift, target?: Reward, partner?: Partner }
+  | { action: 'earn', item: Gift, target?: Reward, partner?: Partner, bonus?: boolean }
+  | { action: 'ship', item: Item, target: string }
   | { action: 'buy', item: Item, target?: string }
   | { action: 'give', item: Gift, target: Resident }
   | { action: 'dress', item: Outfit, target: Resident }
@@ -83,6 +84,20 @@ export function advanceCare(room: Room, now: number): Room {
   return { ...room, care, care_at: new Date(start + elapsed * hour).toISOString() }
 }
 
+export function gameReward(game: Exclude<Reward, 'delivery'>, partner: Partner | undefined, roll: number) {
+  return { action:'earn', item:rewards[game].item, target:game, partner, bonus:roll < giftChance } as const
+}
+
+export function shippingList(room: Room) {
+  const used = new Set<string>([
+    ...Object.keys(room.life?.crops ?? {}),
+    ...Object.values(room.outfits ?? {}),
+    ...Object.values(room.furniture),
+    ...Object.values(room.life?.rooms ?? {}).flatMap(layout => Object.values(layout)),
+  ])
+  return (Object.keys(items) as Item[]).filter(item => room.bag[item] && !used.has(item))
+}
+
 // Apply the same rules as tomori_play while the tablet is offline.
 export function apply(room: Room, move: Move): Room {
   if (move.action === 'life') return changeLife(room, move.change)
@@ -97,19 +112,30 @@ export function apply(room: Room, move: Move): Room {
     return next
   }
   const count = room.bag[item] ?? 0
-  if (action === 'buy' || action === 'earn') {
+  if (action === 'buy' || action === 'earn' || action === 'ship') {
     const price = items[item].price
     if (action === 'buy') {
       if (room.coins < price || (!(item in gifts) && !(item in seeds) && count)) return room
       if (move.target !== undefined && move.target !== String(price)) return room
       next.coins -= price
     } else {
-      // Legacy offline rewards didn't specify the game and paid one coin.
-      const prize = move.target === undefined ? { item, coins: 1 } : rewards[move.target]
-      if (prize?.item !== item) return room
-      next.coins += prize.coins
-      const [hungry, happy] = move.target ? playCare[move.target] : [0, 2]
-      const partner = move.partner ?? (move.target === 'meal' ? 'purin' : 'both')
+      if (action === 'ship') {
+        if (!shippingList(room).includes(item) || move.target !== String(price)) return room
+        next.coins += price
+        if (room.life?.paints && item in furniture) {
+          const paints = { ...room.life.paints }
+          delete paints[item as Furniture]
+          next.life = { ...room.life, paints }
+        }
+      } else {
+        // Legacy offline rewards didn't specify the game and paid one coin.
+        const prize = move.target === undefined ? { item, coins: 1 } : rewards[move.target]
+        if (prize?.item !== item) return room
+        next.coins += prize.coins
+      }
+      const game = move.action === 'ship' ? 'delivery' : move.target
+      const [hungry, happy] = game ? playCare[game] : [0, 2]
+      const partner = move.action === 'ship' ? 'both' : move.partner ?? (game === 'meal' ? 'purin' : 'both')
       next.care = { ...room.care }
       for (const who of friends) {
         if (who !== 'tomori' && partner !== 'both' && who !== partner) continue
@@ -120,7 +146,9 @@ export function apply(room: Room, move: Move): Room {
         }
       }
     }
-    next.bag = { ...room.bag, [item]: count + 1 }
+    if (move.action !== 'earn' || move.bonus !== false) {
+      next.bag = { ...room.bag, [item]: count + (action === 'ship' ? -1 : 1) }
+    }
   } else if (!count) {
     return room
   } else if (action === 'give') {

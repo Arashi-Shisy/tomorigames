@@ -47,9 +47,10 @@ if (process.argv.includes('--migration')) {
 } else if (process.argv.includes('--check')) {
   if (!current) throw Error('npm run balance -- --migration で設定を同期してください')
 } else {
-  console.table(entries.map(([id, r]) => ({
+  console.table(entries.filter(([id]) => id !== 'delivery').map(([id, r]) => ({
     達成条件: r.event, 空腹: playCare[id][0], 幸せ: playCare[id][1], コイン: r.coins, プレゼント: gifts[r.item].name,
   })))
+  console.log('配達は品物の定価を支払います。ほかのゲームのプレゼントは確率制です。')
   console.log('残高ゼロから購入までに必要な達成回数')
   console.table(Object.entries(groups).flatMap(([group, catalog]) =>
     Object.values(catalog).sort((a, b) => a.price - b.price).map(({ name, price }) => ({

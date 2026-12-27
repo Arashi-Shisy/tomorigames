@@ -185,11 +185,11 @@ export function RoomLink() {
 }
 
 export function RewardNotice({ playing }: { playing: boolean }) {
-  const { reward, status, room, conflict, issue } = useRoom()
+  const { reward, bonus, status, room, conflict, issue } = useRoom()
   const cheer = Object.values(personalities).find(person => person.game === reward)
   const prize = reward && rewards[reward]
   return <div className="room-notice" role="status">
     {status === 'error' ? 'ほぞん できないよ' : conflict ? 'ほかの ききで つかったよ' : issue || playing && prize &&
-      <span key={room.revision}>{cheer && cheer.joy} <Coin/>+{prize.coins} <Picture item={prize.item}/>{items[prize.item].name}</span>}
+      <span key={room.revision}>{cheer && cheer.joy} <Coin/>+{prize.coins} {bonus && <><Picture item={prize.item}/>{items[prize.item].name}</>}</span>}
   </div>
 }

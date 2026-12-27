@@ -316,3 +316,70 @@ test('かぐこうじょうは正しい配置・色・価格を確認して1回�
     assert.equal(room.life.paints[product],'blue')
   }
 })
+
+test('持ち物の配達で定価だけを受け取り、再送・二重売却・使用中の品を拒否する', async () => {
+  const name = 'もちもの'
+  const id = crypto.randomUUID()
+  await sync(name,id)
+  await db.exec(`update tomori.rooms set coins=100,bag='{"berry":2,"pot":1,"pilot":1,"sofa":1,"berrySeed":1}',
+    life='{"rooms":{"garden":{"left":"pot"}},"crops":{"pot":{"seed":"berrySeed","readyAt":0,"watered":0}}}',
+    outfits='{"purin":"pilot"}',furniture='{"right":"sofa"}'
+    where save_key=(select room_id from tomori.players where name='もちもの')`)
+  let room = (await sync(name,id)).room
+  let seq = 0
+  async function check(move,ok=true) {
+    const target = move.change ? JSON.stringify(move.change) : move.area ? move.area+':'+move.target : move.target
+    const args = [name,id,++seq,move.action,move.item,target]
+    const reply = await sync(...args)
+    assert.equal(reply.accepted,ok,JSON.stringify(move))
+    const next = apply(room,move)
+    assert.equal(next !== room,ok)
+    assert.deepEqual(reply.room,next)
+    assert.deepEqual((await sync(...args)).room,next)
+    room = next
+  }
+  const ship = (item,price,ok) => check({action:'ship',item,target:String(price)},ok)
+  const change = c => check({action:'life',item:c.op,change:c})
+  await ship('berry',13,false)
+  await ship('berry',12)
+  assert.equal(room.bag.berry,1)
+  assert.equal(room.coins,112)
+  await ship('berry',12)
+  await ship('berry',12,false)
+  await ship('pilot',45,false)
+  await ship('sofa',42,false)
+  await check({action:'place',item:'pot',target:'bag',area:'garden'})
+  await ship('pot',12,false)
+  await change({op:'save',work:{kind:'photo',id:'before',at:1,area:'living',outfits:room.outfits,furniture:room.furniture}})
+  await check({action:'dress',item:'usual',target:'purin'})
+  await check({action:'place',item:'sofa',target:'bag',area:'living'})
+  await ship('pilot',45)
+  await ship('sofa',42)
+  await change({op:'restore',id:'before'})
+  assert.deepEqual(room.outfits,{})
+  assert.deepEqual(room.furniture,{})
+  const { pattern,cost } = await import('../src/games/workshop/recipes.ts')
+  const craft = {op:'craft',product:'pool',board:pattern('pool'),paint:'pink',price:cost('pool')}
+  const before = room.coins
+  await change(craft)
+  await ship('pool',58)
+  assert.equal(room.coins,before+9)
+  assert.equal(room.life.paints.pool,undefined)
+  await change(craft)
+  await ship('pool',58)
+  assert.equal(room.coins,before+18)
+})
+
+test('コインだけの時も参加者のお世話を更新し、当たりの時だけアイテムを増やす', async () => {
+  const id = crypto.randomUUID()
+  const name = 'おまけ'
+  let room = (await sync(name,id)).room
+  let seq = 0
+  for (const bonus of [false,true,false]) {
+    const reply = await sync(name,id,++seq,'earn','star',bonus ? 'study:solo' : 'study:solo:coins')
+    room = apply(room,{action:'earn',item:'star',target:'study',partner:'solo',bonus})
+    assert.deepEqual(reply.room,room)
+    assert.equal(room.coins,10 + seq*5)
+    assert.equal(room.bag.star ?? 0,seq === 1 ? 0 : 1)
+  }
+})

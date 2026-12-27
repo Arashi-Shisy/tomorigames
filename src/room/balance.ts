@@ -1,9 +1,11 @@
 // 報酬・商品価格の編集はここだけ。npm run balance で一覧と必要回数を確認。
+export const giftChance = .05
 export const rewards = {
   snow:         { event: '雪遊び・宝物、雪山、的当て', coins: 1, item: 'star' },
   snowBuild:    { event: '雪遊び・雪だるま、かまくら完成', coins: 2, item: 'star' },
   pudding:      { event: 'プリンやさん・お会計', coins: 3, item: 'flan' },
-  delivery:     { event: 'おにもつやさん・手渡し', coins: 3, item: 'plane' },
+  // 旧版の未送信報酬だけに使用。現在の配達は品物の定価で精算する。
+  delivery:     { event: '旧版の配達', coins: 3, item: 'plane' },
   dance:        { event: 'ダンス・できたよ', coins: 1, item: 'donut' },
   doctor:       { event: 'おいしゃさん・手当てして見送り', coins: 2, item: 'bear' },
   hide:         { event: 'かくれんぼ・発見、隠れる遊びの完了', coins: 2, item: 'cake' },

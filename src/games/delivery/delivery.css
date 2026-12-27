@@ -2,7 +2,7 @@
   --line: clamp(3px, .45vmin, 6px);
   --words: clamp(17px, min(2.4vw, 3.7dvh), 44px);
   color: var(--cocoa);
-  background: #ffe6a6 url('../../art/town.webp') center / 100% 100% no-repeat;
+  background: #ffe6a6 url('../../art/meadow.webp') center / cover no-repeat;
   font-size: var(--words);
   white-space: nowrap;
 }
@@ -23,9 +23,9 @@
 .cottage {
   position: absolute;
   translate: -50% 0;
-  width: 27%;
-  top: 13%;
-  height: 35%;
+  width: 14.5%;
+  top: 17%;
+  height: 30%;
   border-radius: 35% 35% 15% 15%;
 }
 .cottage:active { background: #fff5ad40; }
@@ -35,7 +35,7 @@
   width: 15%;
   height: 13%;
   left: 51%;
-  bottom: 22%;
+  bottom: 91%;
   clip-path: polygon(0 0,100% 0,50% 100%);
   background: #ffe151;
   animation: point-to-door .36s ease-in-out 3 alternate;
@@ -46,7 +46,7 @@
   width: 21%;
   height: 19%;
   left: 48%;
-  bottom: 18%;
+  bottom: 89%;
   background: var(--cocoa);
   clip-path: polygon(0 0,100% 0,50% 100%);
   animation: point-to-door .36s ease-in-out 3 alternate;
@@ -126,16 +126,16 @@
   height: 100%;
   gap: var(--space-3);
 }
-.parcel, .loaded-space { width: 30%; height: 100%; }
+.parcel { width: 30%; height: 100%; }
 .parcel {
   cursor: grab;
   touch-action: none;
   display: grid;
   place-items: center;
 }
-.parcel > .delivery-art { min-height: 0; filter: drop-shadow(.22em .2em 0 #9e48194a); }
-.parcel:active > .delivery-art { scale: .94; }
-.parcel.lifted > .delivery-art { opacity: .36; }
+.parcel > .parcel-box { min-height: 0; filter: drop-shadow(.22em .2em 0 #9e48194a); }
+.parcel:active > .parcel-box { scale: .94; }
+.parcel.lifted > .parcel-box { opacity: .36; }
 .held-box {
   position: fixed;
   z-index: 2;
@@ -149,14 +149,15 @@
   background: #ffe151;
   border-radius: 3em;
   border: var(--rim) solid var(--cocoa);
-  font-size: 1.55em;
+  font-size: 1.24em;
   padding: .32em .9em .48em;
   display: flex;
   align-items: center;
   gap: .24em;
   box-shadow: inset 0 .1em #fff59b, inset 0 -.17em #ffa925, 0 .11em #9d4b19;
 }
-.delivery-action svg { width: 1.35em; }
+.delivery-action svg { width: 1.35em; flex:none; }
+.loading-bench .delivery-action { flex:none; }
 .delivery-action:active { transform: translateY(4px); }
 .door-friend {
   position: absolute;
@@ -190,7 +191,7 @@
   .delivery {
     --words: clamp(15px, 2.8vw, 30px);
   }
-  .delivery:not(.porch) { background-image: url('../../art/townTall.webp'); }
+
   .delivery h1 { top: 15%; inset-inline: 3%; font-size: 7.6vw; }
   .cottage { top: 33%; height: 22%; }
   .delivery-van { width: 37vw; bottom: 20%; }
@@ -225,10 +226,52 @@
   .delivery *, .delivery *::before, .delivery *::after { transition: none; animation: none; }
   .delivery .parcel-arrival { display: none; }
 }
-.ship-item, .ship-label {
-  background:var(--paper); border:3px solid var(--cocoa); border-radius:var(--radius-control);
-  display:flex; align-items:center; padding:6px; color:var(--cocoa); font-size:max(16px,2.6vmin);
+
+.delivery:not(.porch)::before {
+  content:''; position:absolute; inset:50% 0 24%; background:#ffe4a2; z-index:-2;
+  border-block:6px solid #e8b16b;
 }
-.ship-item { flex-direction:column; min-width:18%; }
-.ship-item .room-picture, .ship-label .room-picture { width:8vmin; height:8vmin; }
-.ship-label { position:absolute; left:var(--edge); top:calc(var(--top) + var(--round) + 12px); pointer-events:none; }
+.delivery:not(.porch)::after {
+  content:''; position:absolute; inset:64% 0 auto; border-top:6px dashed #fff8db; z-index:-1;
+}
+.delivery .dispatch { background:#edaf68; border:var(--rim) solid #8a4b22; border-radius:var(--radius-panel); padding:4px 1%; }
+.cottage { display:grid; justify-items:center; align-content:end; }
+.cottage > svg { width:100%; }
+.cottage > span { position:absolute; width:50%; bottom:1.4em; aspect-ratio:1; }
+.cottage b { margin-top:-5%; background:var(--paper); border:3px solid; padding:0 .4em; border-radius:1em; font-size:.9em; font-weight:400; }
+.cottage.here b { background:#ffe151; }
+.parcel-box { position:relative; display:block; width:100%; height:100%; }
+.parcel-box > span {
+  position:absolute; left:50%; top:56%; translate:-50% -50%; height:48%; aspect-ratio:1;
+  border:2px solid; border-radius:50%; background:var(--paper); padding:1%;
+}
+.cargo { aspect-ratio:1; }
+.delivery .choose-cargo { font-size:1.1em; padding:.3em .7em; }
+.choose-cargo .room-picture,.ship-label .room-picture { width:8vmin; height:8vmin; }
+.ship-label {
+  display:flex; align-items:center; gap:.3em; background:var(--paper); border:3px solid;
+  padding:.3em .6em; border-radius:var(--radius-control); text-align:center;
+}
+.hand-price { position:absolute; left:50%; translate:-50%; bottom:26%; }
+.ship-panel { color:var(--cocoa); white-space:normal; }
+.ship-panel .round { font-size:32px; }
+.ship-panel nav { display:flex; justify-content:center; gap:12px; margin:12px 0; }
+.ship-panel nav a { display:grid; align-items:center; padding:4px 12px; background:#b3efc9; border:3px solid; border-radius:var(--radius-control); }
+@media (orientation:portrait) {
+  .delivery:not(.porch)::before { top:55%; bottom:19%; }
+  .cottage { top:28%; height:25%; }
+  .cottage b { font-size:clamp(12px,2vw,22px); }
+  .delivery .loading-bench { flex-wrap:wrap; gap:4px; align-content:center; }
+  .delivery .choose-cargo,.delivery .ship-label { font-size:.95em; padding:.25em; }
+  .delivery .parcel { height:70%; }
+  .delivery .loading-bench:has(.parcel) { flex-wrap:nowrap; }
+  .hand-price { bottom:27%; }
+}
+@media (max-width:600px) {
+  .cottage b { padding:0; font-size:11px; }
+  .delivery .choose-cargo .room-picture { display:none; }
+  .delivery .loading-bench:has(.parcel) { flex-wrap:wrap; }
+  .delivery .bell svg { display:none; }
+  .delivery .delivery-action { padding:4px; font-size:1em; }
+  .ship-panel header h2 { font-size:16px; }
+}

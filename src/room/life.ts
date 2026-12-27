@@ -141,7 +141,8 @@ export function changeLife(room: Room, change: Change): Room {
     case 'restore': {
       const work = works.find(w => w.id === change.id)
       if (!work || !('area' in work)) return room
-      if (work.kind !== 'layout') next.outfits = work.outfits
+      if (work.kind !== 'layout') next.outfits = Object.fromEntries(
+        Object.entries(work.outfits).filter(([,item]) => room.bag[item]))
       if (work.kind === 'outfit') return next
       const rooms = { ...life.rooms, living:room.furniture }
       const moving = new Set(Object.values(work.furniture))
@@ -149,7 +150,8 @@ export function changeLife(room: Room, change: Change): Room {
         const current = rooms[area]!
         rooms[area] = Object.fromEntries(Object.entries(current).filter(([,item]) => !moving.has(item)))
       }
-      rooms[restoreArea(work.area)] = work.furniture
+      rooms[restoreArea(work.area)] = Object.fromEntries(
+        Object.entries(work.furniture).filter(([,item]) => room.bag[item]))
       const { living, ...others } = rooms
       return { ...next, furniture:living, life:{ ...life, rooms:others } }
     }

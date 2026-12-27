@@ -1,7 +1,7 @@
 import type { Change, Creation } from './life'
 import { createStore, get, keys, update } from 'idb-keyval'
 import { useSyncExternalStore } from 'react'
-import { apply, initial, rewards, type Reward, type Partner, type Move } from './model'
+import { apply, initial, gameReward, type Reward, type Partner, type Move } from './model'
 import { firstPlayer, projected, reconcile, type Reply, type Save } from './sync'
 
 type Status = 'loading' | 'local' | 'saved' | 'error'
@@ -11,7 +11,7 @@ const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('
 const listeners = new Set<() => void>()
 const sessionKey = 'tomori-games.player' + scope
 const prefix = 'player:'
-let snapshot = { issue:'', name: '', room: initial, status: 'loading' as Status, reward: null as Reward | null, conflict: false }
+let snapshot = { issue:'', name: '', room: initial, status: 'loading' as Status, reward: null as Reward | null, bonus: false, conflict: false }
 let hideReward = 0
 let hideIssue = 0
 const syncing = new Set<string>()
@@ -74,12 +74,13 @@ export async function remember(creation: Creation) {
   return ok
 }
 
-export async function reward(game: Reward, partner?: Partner) {
-  const { item } = rewards[game]
+export async function reward(game: Exclude<Reward, 'delivery'>, partner?: Partner) {
+  // Roll once before enqueueing. Offline projection and retries reuse this decision.
+  const earned = gameReward(game,partner,Math.random())
   const name = snapshot.name
-  if (await move({ action: 'earn', item, target: game, partner }) && snapshot.name === name) {
+  if (await move(earned) && snapshot.name === name) {
     window.clearTimeout(hideReward)
-    publish({ reward: game })
+    publish({ reward: game, bonus: earned.bonus })
     hideReward = window.setTimeout(() => publish({ reward: null }), 1900)
   }
 }
@@ -92,6 +93,7 @@ export function encodeTarget(command?: Move) {
   if (!command) return
   if (command.action === 'life') return JSON.stringify(command.change)
   if (command.action === 'place' && command.area) return command.area + ':' + command.target
+  if (command.action === 'earn' && command.bonus === false) return command.target + ':' + (command.partner ?? '') + ':coins'
   if (command.action === 'earn' && command.partner) return command.target + ':' + command.partner
   return command.target
 }

@@ -1,63 +1,45 @@
+import type { Item } from '../../room/model.ts'
+import type { Paint } from '../workshop/recipes.ts'
+
 export const homes = [
-  { mark: 'ハート', resident: 'うさぎさん', x: 20 },
-  { mark: 'ほし', resident: 'くまさん', x: 50 },
-  { mark: 'おはな', resident: 'ねこさん', x: 80 },
+  { name:'うさぎ', roof:'#ff9086', x:10 },
+  { name:'くま', roof:'#ffbc4e', x:26 },
+  { name:'ねこ', roof:'#86d9ad', x:42 },
+  { name:'ゾウ', roof:'#80caff', x:58 },
+  { name:'シマウマ', roof:'#ef9dcc', x:74 },
+  { name:'コアラ', roof:'#b3adf2', x:90 },
 ] as const
-export const gifts = ['ケーキ', 'ひこうき', 'おはな', 'ぬいぐるみ', 'きしゃ', 'ボール']
-export const addresses = [0, 1, 2] as const
+export const addresses = [0,1,2,3,4,5] as const
 export type Address = typeof addresses[number]
+export type Shipment = { cargo: Address, item: Item, paint?: Paint }
 
-// Only the driver can ring the bell, and only a handover can open a box.
-type Stop =
-  | { stage: 'load' }
-  | { stage: 'drive', cargo: Address, hint: boolean }
-  | { stage: 'bell' | 'door', cargo: Address }
-  | { stage: 'thanks', cargo: Address, gift: number }
-
-export type Route = {
-  stop: Stop
-  parked: number
-  facingLeft: boolean
-  order: readonly Address[]
-  lastGift: number
-}
-export const start: Route = {
-  stop: { stage: 'load' }, parked: 27, facingLeft: false, order: addresses, lastGift: -1,
-}
+type Stop = { stage:'load' } | (Shipment & { stage:'pack' | 'drive' | 'bell' | 'door' | 'thanks' })
+export type Route = { stop: Stop, parked: number, facingLeft: boolean, hint: boolean }
+export const start: Route = { stop:{stage:'load'}, parked:27, facingLeft:false, hint:false }
 
 export type Action =
-  | { type: 'load' | 'visit', address: Address }
-  | { type: 'ring' | 'help' | 'reset' }
-  | { type: 'give', random: number }
+  | ({ type:'pack' } & Shipment)
+  | { type:'visit', address:Address }
+  | { type:'load' | 'ring' | 'help' | 'reset' | 'give' }
 
 export function route(state: Route, action: Action): Route {
   const { stop } = state
   switch (action.type) {
-    case 'reset':
-      return start
+    case 'reset': return start
+    case 'pack':
+      return { ...state, hint:false, stop:{ stage:'pack', cargo:action.cargo, item:action.item, paint:action.paint } }
     case 'load':
-      if (stop.stage === 'door') return state
-      return { ...state, stop: { stage: 'drive', cargo: action.address, hint: false } }
+      return stop.stage === 'pack' ? { ...state, stop:{ ...stop, stage:'drive' } } : state
     case 'visit': {
       if (stop.stage === 'door' || stop.stage === 'thanks') return state
       const parked = homes[action.address].x
       const facingLeft = parked === state.parked ? state.facingLeft : parked < state.parked
-      const next: Stop = stop.stage === 'load' ? stop :
-        action.address === stop.cargo ? { stage: 'bell', cargo: stop.cargo } :
-          { stage: 'drive', cargo: stop.cargo, hint: true }
-      return { ...state, parked, facingLeft, stop: next }
+      if (stop.stage === 'load' || stop.stage === 'pack') return { ...state, parked, facingLeft }
+      const correct = stop.cargo === action.address
+      return { parked, facingLeft, hint:!correct, stop:{ ...stop, stage:correct ? 'bell' : 'drive' } }
     }
-    case 'help':
-      return stop.stage === 'drive' ? { ...state, stop: { ...stop, hint: true } } : state
-    case 'ring':
-      return stop.stage === 'bell' ? { ...state, stop: { ...stop, stage: 'door' } } : state
-    case 'give': {
-      if (stop.stage !== 'door') return state
-      // Vary the contents even if the child always chooses the same house.
-      const offset = Math.floor(action.random * (gifts.length - Number(state.lastGift >= 0)))
-      const gift = state.lastGift >= 0 && offset >= state.lastGift ? offset + 1 : offset
-      const [a,b,c] = state.order
-      return { ...state, lastGift: gift, order: [b,c,a], stop: { ...stop, stage: 'thanks', gift } }
-    }
+    case 'help': return stop.stage === 'drive' ? { ...state, hint:true } : state
+    case 'ring': return stop.stage === 'bell' ? { ...state, stop:{ ...stop, stage:'door' } } : state
+    case 'give': return stop.stage === 'door' ? { ...state, stop:{ ...stop, stage:'thanks' } } : state
   }
 }
