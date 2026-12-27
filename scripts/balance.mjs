@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cost, paints, pattern, products } from '../src/games/workshop/recipes.ts'
-import { seeds, pots, growthMs, food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
+import { dishes, seeds, pots, growthMs, food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
 
 const groups = { プレゼント: gifts, 家具: furniture, 洋服: clothes, 種: seeds }
 const entries = Object.entries(rewards)
@@ -20,6 +20,7 @@ const balance = {
   workshop: Object.fromEntries(products.map(id => [id, { board: pattern(id), price: cost(id) }])),
   pots: Object.keys(pots), growthMs,
   seeds: Object.fromEntries(Object.entries(seeds).map(([id, seed]) => [id, seed.crop])),
+  cooking: Object.fromEntries(Object.entries(dishes).map(([id, { ingredients, steps }]) => [id, { ingredients, steps }])),
   food: Object.keys(food),
   furniture: Object.keys(furniture),
   clothes: Object.keys(clothes),

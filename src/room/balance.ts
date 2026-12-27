@@ -59,6 +59,18 @@ const meals = {
   carrot: { name: 'にんじん', price: 11 },
   tomato: { name: 'トマト', price: 11 },
 }
+export type Ingredient = keyof typeof treats | keyof typeof fruits | keyof typeof meals
+export type CookingStep = 'cut' | 'mix' | 'bake' | 'fry' | 'simmer' | 'layer'
+export const dishes = {
+  omelet: { name: 'オムレツ', price: 27, ingredients: ['egg', 'tomato'], steps: ['mix', 'bake'] },
+  friedRice: { name: 'チャーハン', price: 42, ingredients: ['carrot', 'rice', 'egg'], steps: ['cut', 'mix', 'fry'] },
+  soup: { name: 'やさいスープ', price: 39, ingredients: ['tomato', 'carrot', 'milk'], steps: ['cut', 'simmer'] },
+  berryMilk: { name: 'いちごミルク', price: 28, ingredients: ['berry', 'milk'], steps: ['cut', 'mix'] },
+  parfait: { name: 'フルーツパフェ', price: 44, ingredients: ['banana', 'ice', 'cherry'], steps: ['cut', 'layer'] },
+  bakedApple: { name: 'やきりんご', price: 15, ingredients: ['apple'], steps: ['cut', 'bake'] },
+} as const satisfies Record<string, { name: string, price: number, ingredients: readonly Ingredient[], steps: readonly CookingStep[] }>
+export type Dish = keyof typeof dishes
+
 const toys = {
   bear: { name: 'くまさん', price: 16 },
   star: { name: 'おほしさま', price: 10 },
@@ -161,12 +173,12 @@ export const seeds = {
 export const growthMs = 7.5 * 60_000
 
 export const shelves = {
-  presents: { おやつ: treats, くだもの: fruits, ごはん: meals, おもちゃ: toys, どうぶつ: animals, おはな: flowers },
+  presents: { おやつ: treats, くだもの: fruits, ごはん: meals, りょうり: dishes, おもちゃ: toys, どうぶつ: animals, おはな: flowers },
   decorate: { くつろぐ: rest, くらし: daily, あそび: playroom, しゅみ: hobbies, おにわ: pots },
   seeds: { たね: seeds },
   dress: { おしごと: jobs, おでかけ: casual, ゆめ: fantasy },
 }
-export const food = { ...treats, ...fruits, ...meals }
+export const food = { ...treats, ...fruits, ...meals, ...dishes }
 export const gifts = { ...food, ...toys, ...animals, ...flowers }
 export const furniture = { ...rest, ...daily, ...playroom, ...hobbies, ...pots }
 export const clothes = { ...jobs, ...casual, ...fantasy }

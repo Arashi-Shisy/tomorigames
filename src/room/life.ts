@@ -1,6 +1,6 @@
 import { changePieces, copies, kind, nextPiece, type Piece } from './copies.ts'
 import { assemble, cost, paints, type Paint, type Product } from '../games/workshop/recipes.ts'
-import { growthMs, pots, seeds } from './balance.ts'
+import { dishes, type Dish, type CookingStep, growthMs, pots, seeds } from './balance.ts'
 import { surprises, type Occasion } from './calendar.ts'
 import type { Gift, Resident, Furniture, Room, Slot } from './model.ts'
 import type { Pudding } from '../games/pudding/shop.ts'
@@ -60,6 +60,7 @@ export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' 
 }
 
 export type Change =
+  | { op: 'cook', dish: Dish, steps: CookingStep[] }
   | { op: 'craft', product: Product, board: string, paint: Paint, price: number }
   | Gardening
   | { op: 'save', work: Work }
@@ -93,6 +94,21 @@ export function changeLife(room: Room, change: Change): Room {
   const next = { ...room, life, revision: room.revision + 1 }
   const works = life.works ?? []
   switch (change.op) {
+    case 'cook': {
+      const { dish, steps } = change
+      if (!Object.hasOwn(dishes, dish)) return room
+      const recipe = dishes[dish]
+      if (!Array.isArray(steps) || steps.length !== recipe.steps.length ||
+          recipe.steps.some((step, i) => step !== steps[i])) return room
+      next.bag = { ...room.bag }
+      for (const item of recipe.ingredients) {
+        const count = next.bag[item] ?? 0
+        if (count < 1) return room
+        next.bag[item] = count - 1
+      }
+      next.bag[dish] = (room.bag[dish] ?? 0) + 1
+      break
+    }
     case 'craft': {
       const { product, board, paint, price } = change
       if (!product || assemble(board) !== product || !Object.hasOwn(paints, paint) ||

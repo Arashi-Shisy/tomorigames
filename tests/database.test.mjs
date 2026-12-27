@@ -433,3 +433,53 @@ test('同じ家具を複数購入し、配置、色、配送、鉢の中身を�
   assert.equal(room.life.crops.pot.seed,'berrySeed')
   assert.equal(room.life.crops['pot#2'].seed,'tulipSeed')
 })
+
+test('料理は全工程と食材がそろった時だけ保存し、1個ずつ食べたり配達したりできる', async () => {
+  const { dishes, items } = await import('../src/room/balance.ts')
+  const { shippingList } = await import('../src/room/model.ts')
+  const name = 'きっちん'
+  const id = crypto.randomUUID()
+  await sync(name,id)
+  await db.exec("update tomori.rooms set coins=500 where save_key=(select room_id from tomori.players where name='きっちん')")
+  let room = (await sync(name,id)).room
+  let seq = 0
+  async function check(move, ok=true) {
+    const target = move.change ? JSON.stringify(move.change) : move.target
+    const args = [name,id,++seq,move.action,move.item,target]
+    const next = apply(room,move)
+    assert.equal(next !== room,ok,JSON.stringify(move))
+    const reply = await sync(...args)
+    assert.equal(reply.accepted,ok,JSON.stringify(move))
+    assert.deepEqual(reply.room,next)
+    assert.deepEqual((await sync(...args)).room,next)
+    room = next
+  }
+  const cook = (dish,steps,ok) => check({action:'life',item:'cook',change:{op:'cook',dish,steps}},ok)
+  await cook('unknown',['mix'],false)
+  for (const [dish,{ingredients,steps,price}] of Object.entries(dishes)) {
+    const start = room.coins
+    assert.equal(new Set(ingredients).size,ingredients.length)
+    for (const item of ingredients) {
+      await cook(dish,steps,false)
+      await check({action:'buy',item,target:String(items[item].price)})
+    }
+    await cook(dish,steps.slice(0,-1),false)
+    await cook(dish,[...steps].reverse(),false)
+    await cook(dish,steps)
+    assert.equal(room.bag[dish],1)
+    assert.ok(ingredients.every(item => room.bag[item] === 0))
+    assert.ok(shippingList(room).includes(dish))
+    await cook(dish,steps,false)
+    await check({action:'ship',item:dish,target:String(price)})
+    assert.ok(room.coins > start)
+    assert.equal(room.bag[dish],0)
+  }
+  for (let i=0; i<2; i++) {
+    await check({action:'buy',item:'apple',target:String(items.apple.price)})
+    await cook('bakedApple',dishes.bakedApple.steps)
+  }
+  assert.equal(room.bag.bakedApple,2)
+  await check({action:'give',item:'bakedApple',target:'koala'})
+  assert.equal(room.bag.bakedApple,1)
+  assert.deepEqual(condition(room,'koala'),{hunger:0,happiness:75})
+})

@@ -235,3 +235,7 @@
 ### かぐこうじょう
 
 2026年12月27日。ホームの木馬と工房の選択絵 `src/art/workshop.jpg` は Image Gen で制作したアプリ用素材。外部公開条件は未確認。素材6種と水遊びの家具・土のひみつきちは `src/games/workshop/Art.tsx` の自作SVG。お手本をまねる間は既存のマフィンが案内（P0・E0）、完成時はプリンが喜びます（P3・E3）。既存の `customers.webp` を反転せず使います。
+
+2026年12月28日追加。キッチンの完成品6点は Image Gen で本アプリ用に制作した透過素材を `src/art/cooking/` に分割。調理道具は `src/room/Cookware.tsx` の自作SVG。食材の絵は持ち物と共用し、キャラクターの変更はありません。
+
+キッチン専用背景 `src/art/room/kitchen.webp` はリビングの床を参照して Image Gen で制作。常設のコンロは既存の家具画像 `room/furniture/kitchen.webp` を使い、湯気はSVGで重ねています。

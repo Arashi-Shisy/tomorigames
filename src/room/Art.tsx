@@ -21,6 +21,12 @@ import waffle from '../art/factory/waffle.webp'
 import macaron from '../art/factory/macaron.webp'
 import ice from '../art/factory/ice.webp'
 import pancake from '../art/factory/pancake.webp'
+import omelet from '../art/cooking/omelet.webp'
+import friedRice from '../art/cooking/friedRice.webp'
+import soup from '../art/cooking/soup.webp'
+import berryMilk from '../art/cooking/berryMilk.webp'
+import parfait from '../art/cooking/parfait.webp'
+import bakedApple from '../art/cooking/bakedApple.webp'
 import apple from '../art/study/apple.webp'
 import melon from '../art/study/melon.webp'
 import banana from '../art/study/banana.webp'
@@ -76,6 +82,7 @@ export function Avatar({ who, outfit, pose = 'wait' }: { who: Resident, outfit?:
 const images: Record<Gift, string> & Partial<Record<Furniture, string>> = {
   pot, sunflower, tulip, bear, flan, star, duck, plane, donut, rocket, cake,
   cookie, waffle, macaron, ice, pancake,
+  omelet, friedRice, soup, berryMilk, parfait, bakedApple,
   apple, melon, banana, berry, peach, pear, persimmon, cherry,
   rice, milk, juice, shrimp, sushi, egg, carrot, tomato,
   boat, car, robot,

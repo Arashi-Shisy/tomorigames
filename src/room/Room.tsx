@@ -9,6 +9,7 @@ import { displayName, Stage } from './Stage'
 import { Icon } from '../Icon'
 import { play } from '../sound'
 import { Avatar, ShirtIcon, Coin, GiftIcon, Picture, StoreIcon, Wallet } from './Art'
+import { Cooking } from './Cooking'
 import { GardenDialog } from './Garden'
 import { seeds, shelves } from './balance'
 import { slots, type Slot, clothes, friends, gifts, isFood, items, residents, type Gift,
@@ -41,6 +42,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
   const [shelf, setShelf] = useState('')
   const [selected, setSelected] = useState<Resident>('tomori')
   const [paused, setPaused] = useState(false)
+  const [cooking, setCooking] = useState(false)
   const [pot, setPot] = useState<Pot>()
   const [purchase, setPurchase] = useState<Item>()
   const [present, setPresent] = useState<Gift>()
@@ -86,6 +88,12 @@ export function Room({ shop = false }: { shop?: boolean }) {
     setPresent(undefined)
     setPlacing(undefined)
     setPurchase(undefined)
+  }
+
+  function cook() {
+    clear()
+    play('press')
+    setCooking(true)
   }
 
   function wardrobeShelf() {
@@ -182,6 +190,10 @@ export function Room({ shop = false }: { shop?: boolean }) {
       play('pour')
       setMessage('ぴかぴか！')
     }}/>}
+    {cooking && <Cooking room={room} close={() => setCooking(false)} give={dish => {
+      setCooking(false)
+      setPresent(dish)
+    }}/>}
     {pot && area === 'garden' && placed.includes(pot) && <GardenDialog room={room} pot={pot}
       close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
       feedback={(text, item) => {
@@ -190,7 +202,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
         setReceived(item)
       }}/>}
     <Stage home={home} area={area} groups={locations} onMove={next => { setLocations(next); if (!next[area].includes(selected)) setSelected('tomori') }}
-      onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={active} busy={busy} paused={paused || !!pot}
+      onCook={cook} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={active} busy={busy} paused={paused || !!pot || cooking}
       present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
       onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
     <Album area={area} onArea={travel} editing={editing}/>

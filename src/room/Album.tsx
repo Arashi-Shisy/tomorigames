@@ -26,6 +26,7 @@ export function WorkArt({ work }: { work: Work }) {
       <image href={objects} width="1774" height="887"/>
     </svg>
     default: return <span className="album-scene" data-area={work.area}>
+      {work.area === 'kitchen' && <span className="album-prop kitchen-stove"><Picture item="kitchen"/></span>}
       {work.kind !== 'outfit' && places.map(slot => {
         const item = work.furniture[slot]
         return item && <span className="album-prop" data-at={slot} key={slot}><Picture item={item}/></span>

@@ -106,12 +106,13 @@ type Props = {
   received?: Gift
   message: string
   onChoose: (who: Resident) => void
+  onCook: () => void
   onGarden?: (pot: Pot) => void
   onPlace: (slot: Slot) => void
 }
 
 export function Stage({ home, area, groups, onMove, room, player, selected, busy, paused, present, placing, cheering, received,
-  message, onChoose, onPlace, onGarden }: Props) {
+  message, onChoose, onPlace, onGarden, onCook }: Props) {
   const here = { ...groups, [area]: [...groups[area], 'tomori' as const] }
   const [allVisits, setVisits] = useState<Visits>(() => settle({}, home, here, true, true))
   const [previousArea, setPreviousArea] = useState(area)
@@ -185,6 +186,13 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
         removed={layout(home, location)[trip.slot] !== trip.piece}/>
     })}
     <div key={area} className="room-stage">
+      {area === 'kitchen' && <button className="room-spot kitchen-stove" aria-label="キッチンで りょうり"
+        disabled={busy || !!present || !!placing} onClick={onCook}>
+        <Picture item="kitchen"/>
+        <svg viewBox="0 0 36 22" aria-hidden="true" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round">
+          <path d="M9 19C16 12 3 10 9 4M18 17C25 10 12 9 18 2M27 19C34 12 21 10 27 4"/>
+        </svg>
+      </button>}
       {places.map(slot => {
         const item = room.furniture[slot]
         if (!placing && !item) return null
@@ -197,6 +205,7 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
           aria-label={slots[slot] + (placing ? 'に おく' : 'の ' + items[kind(item!)].name + 'を つかう')}
           onClick={() => {
             if (placing) return onPlace(slot)
+            if (item && kind(item) === 'kitchen') return onCook()
             play('press')
             const next = startVisit(visits, selected, slot, room.furniture, reduced)
             setVisits(current => ({ ...current, [selected]: next[selected] }))

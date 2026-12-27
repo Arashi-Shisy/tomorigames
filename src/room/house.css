@@ -1,4 +1,24 @@
-:is(.room,.album-scene)[data-area=kitchen] { background-image:url('../art/meal/room.webp'); }
+/* The built-in stove has its own space, separate from the twelve movable pieces. */
+:is(.room,.album-scene)[data-area=kitchen] { background-image:url('/src/art/room/kitchen.webp'); background-size:100% 100%; }
+[data-area=kitchen] :is(.room-stage > *, .album-prop):is([data-at=left],[data-at^=back],[data-at=right],.kitchen-stove) {
+  width:15%; left:var(--place);
+}
+[data-area=kitchen] [data-at=left] { --place:8%; }
+[data-area=kitchen] .kitchen-stove { --place:24%; }
+[data-area=kitchen] [data-at=backA] { --place:40%; }
+[data-area=kitchen] [data-at=backB] { --place:56%; }
+[data-area=kitchen] [data-at=backC] { --place:72%; }
+[data-area=kitchen] [data-at=right] { --place:90%; }
+.album-scene[data-area=kitchen] .album-prop:is([data-at=left],[data-at^=back],[data-at=right],.kitchen-stove) { translate:-50%; }
+.room-stage .kitchen-stove { top:39%; height:min(24cqh,17cqw); }
+.kitchen-stove > svg { position:absolute; width:22%; left:23%; top:20%; filter:drop-shadow(0 1px 2px #a15226); }
+.room[data-area=kitchen] .room-actor::before, .room-stage .kitchen-stove::before {
+  content:''; position:absolute; inset:auto 10% -3%; height:10%; border-radius:50%; background:#87441b38; filter:blur(2px);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .kitchen-stove > svg { animation:kitchen-steam 2s ease-out infinite; }
+  @keyframes kitchen-steam { from { opacity:0; } 35% { opacity:1; } to { translate:0 -65%; opacity:0; } }
+}
 :is(.room,.album-scene)[data-area=bath] { background-image:linear-gradient(#ffffff18,#ddfff69e),url('../art/bath/wall.webp'); }
 :is(.room,.album-scene)[data-area=bedroom] { background-image:url('../art/bedtime/room.webp'); }
 :is(.room,.album-scene)[data-area=garden] { background-image:url('../art/room/garden.webp'); }
