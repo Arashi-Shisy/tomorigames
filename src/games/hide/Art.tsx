@@ -1,3 +1,4 @@
+import { Marks } from '../../room/Marks'
 import { useState } from 'react'
 import customers from '../../art/customers.webp'
 import dance from '../../art/danceA.webp'
@@ -29,6 +30,7 @@ export function Friend({ who, pose = 'wait' }: { who: number, pose?: Pose }) {
       style={pose === 'look' || pose === 'walk' ? { clipPath: who ? 'inset(0 0 0 9%)' : 'inset(0 3% 0 0)' } : undefined}>
       <image href={pose === 'look' || pose === 'walk' ? dance : customers}
         width="1536" height="1024" onError={() => setFailed(true)}/>
+      <svg x={x} y={y} width={size} height={size}><Marks who={who ? 'muffin' : 'purin'}/></svg>
     </svg>
 }
 

@@ -1,3 +1,5 @@
+import { trick } from '../../tricks'
+import { remember } from '../../room/store'
 import { useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -35,7 +37,10 @@ export function Drawing(lesson: Lesson) {
   const [cursor, move] = useState<Point>()
   const pen = useRef<number | undefined>(undefined)
   const art = day.art
+  const [saved, setSaved] = useState<Stroke[]>()
   function add(stroke: Stroke, id?: Pupil) {
+    const used = new Set(art.map(s => s.color))
+    if (used.size === 4 && !used.has(stroke.color)) trick('art')
     change({ art: [...art, stroke] }, id ? { who: id, text: names[id] + 'も かいたよ！', sound: 'coin' }
       : !art.length ? { text: 'せんせい、じょうず！', who: 'both', sound: 'pat' } : undefined)
   }
@@ -56,6 +61,10 @@ export function Drawing(lesson: Lesson) {
         aria-label={name} aria-pressed={ink === color} onTap={() => { choose(ink); play('press') }}>
         <span style={{ backgroundColor: ink }}/>
       </TapButton>)}
+      <TapButton className="kg-action" disabled={!art.length || saved === art}
+        onTap={async () => {
+          if (await remember({ kind: 'drawing', strokes: art })) { setSaved(art); play('win') }
+        }}>{saved === art ? 'のこしたよ' : 'のこす'}</TapButton>
       <TapButton className="kg-action" aria-label="ひとつ もどす" disabled={!art.length}
         onTap={() => { change({ art: art.slice(0, -1) }); play('pat') }}><Icon name="undo"/>もどす</TapButton>
     </>}>

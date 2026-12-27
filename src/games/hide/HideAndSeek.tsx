@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { reward } from '../../room/store'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
@@ -106,6 +107,7 @@ export function HideAndSeek() {
     play(next.phase === 'found' ? 'win' : 'press')
   }
 
+  const surprise = useRef(repeat('hide', 3, 4500))
   function choose(at: Place) {
     if (placing) {
       change({ ...round, place: typeof at === 'number' ? at : { x: at.x, y: Math.max(58, at.y) } })
@@ -115,6 +117,7 @@ export function HideAndSeek() {
         change({ ...round, phase: 'found' })
       } else {
         const item = (miss ? miss.item + 1 : Math.floor(Math.random() * surprises.length)) % surprises.length
+        surprise.current()
         play(item === 4 ? 'horn' : 'bell')
         setMiss({ at, item })
       }

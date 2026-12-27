@@ -552,7 +552,7 @@
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: 1fr 1fr;
   }
-  .kg[data-scene=music] .kg-tools { grid-template-columns: repeat(4, 1fr); }
+  .kg:is([data-scene=music],[data-scene=draw]) .kg-tools { grid-template-columns: repeat(4, 1fr); }
   .kg-key, .kg-chalk { width: 100%; }
   .kg-sides {
     grid-template: minmax(0, 1fr) auto / 1fr 1fr;

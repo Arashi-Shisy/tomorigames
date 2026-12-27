@@ -1,3 +1,7 @@
+import { trick } from '../tricks'
+import { Album, snapshot } from './Album'
+import { House } from './House'
+import { areas, layout, type Area } from './life'
 import { useEffect, useRef, useState } from 'react'
 import { displayName, Stage } from './Stage'
 import { Icon } from '../Icon'
@@ -6,7 +10,7 @@ import { Avatar, ShirtIcon, Coin, GiftIcon, Picture, StoreIcon, Wallet } from '.
 import { shelves } from './balance'
 import { clothes, friends, gifts, isFood, items, residents, type Gift, type Furniture,
   type Item, type Move, type Resident, type Clothing } from './model'
-import { move, useRoom } from './store'
+import { life, remember, move, useRoom } from './store'
 
 const panels = { shop: 'おみせ', presents: 'プレゼント', decorate: 'もようがえ', dress: 'きせかえ' }
 type Panel = keyof typeof panels
@@ -14,8 +18,16 @@ const isGift = (item: Item): item is Gift => item in gifts
 type Category = keyof typeof shelves
 const categories = Object.keys(shelves) as Category[]
 
-export function Room() {
-  const { room, status, name: player } = useRoom()
+const lastArea = new Map<string, Area>()
+
+export function Room({ shop = false }: { shop?: boolean }) {
+  const { room: home, status, name: player } = useRoom()
+  const [area, setArea] = useState<Area>(() => lastArea.get(player) ?? 'living')
+  function travel(next: Area) {
+    lastArea.set(player, next)
+    setArea(next)
+  }
+  const room = { ...home, furniture: layout(home, area) }
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<Panel>('shop')
   const [category, setCategory] = useState<Category>('presents')
@@ -37,6 +49,11 @@ export function Room() {
   const current = groups.find(group => group.name === shelf) ?? groups[0]
   const choices = current?.choices ?? []
   const placed = Object.values(room.furniture)
+  function locationLabel(item: Furniture) {
+    if (placed.includes(item)) return 'うごかす'
+    const other = (Object.keys(areas) as Area[]).find(key => Object.values(layout(home,key)).includes(item))
+    return other ? areas[other] + ' から' : 'おく'
+  }
   const editing = !!(present || placing)
 
   useEffect(() => {
@@ -76,6 +93,10 @@ export function Room() {
     if (!dialog.current?.open) dialog.current?.showModal()
   }
 
+  useEffect(() => {
+    if (shop) open('shop')
+  }, [shop])
+
   function choose(item: Item) {
     play('press')
     if (shopping || !room.bag[item]) {
@@ -89,7 +110,7 @@ export function Room() {
     else setPlacing(item as Furniture)
   }
 
-  async function commit(command: Exclude<Move, { action: 'earn' }>) {
+  async function commit(command: Exclude<Move, { action: 'earn' | 'life' }>) {
     if (busy) return
     setBusy(true)
     const ok = await move(command)
@@ -105,10 +126,17 @@ export function Room() {
     if (command.action === 'give') {
       setHappy(command.target)
       setReceived(command.item)
-      setMessage(isFood(command.item) ? 'おいしい！' : residents[command.target].thanks)
+      const friend = residents[command.target]
+      setMessage(command.item === friend.food ? friend.yum : isFood(command.item) ? 'おいしい！' : residents[command.target].thanks)
     } else if (command.action === 'dress') {
       setHappy(command.target)
       setMessage('にあうね！')
+      const { target, item } = command
+      if (item !== 'usual' && room.outfits?.[target] !== item &&
+        friends.every(who => who === target || room.outfits?.[who] === item)) {
+        trick('photo')
+        void remember({ kind:'photo', ...snapshot(home,area), outfits:{ ...home.outfits, [target]:item } })
+      }
     } else if (command.action === 'buy') {
       if (boughtClothes) setPanel('dress')
       else setMessage(items[command.item].name + 'を かったよ！')
@@ -120,23 +148,30 @@ export function Room() {
   function greet(who: Resident) {
     setSelected(who)
     if (present) return commit({ action: 'give', item: present, target: who })
+    if (room.life?.looks?.[who]?.sleeping) void life({ op:'look', who, look:{ sleeping:false } })
     play('giggle')
     setHappy(undefined)
     setMessage('')
   }
 
-  return <main className="room" tabIndex={-1} aria-label="おへや">
+  return <main className="room" data-area={area} tabIndex={-1} aria-label="おへや">
     <a className="round home" href="#/" aria-label="ホーム"><Icon name="home"/></a>
     <Wallet/>
-    <Stage room={room} player={player} selected={selected} busy={busy} paused={paused}
+    {!editing && <House area={area} travel={travel} wash={() => {
+      void life({ op:'look', who:selected, look:{ clean:true, dirty:false, plaster:null } })
+      play('pour')
+      setMessage('ぴかぴか！')
+    }}/>}
+    <Stage key={area} room={room} player={player} selected={selected} busy={busy} paused={paused}
       present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
-      onPlace={slot => placing && commit({ action: 'place', item: placing, target: slot })}/>
+      onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
+    <Album area={area} onArea={travel} editing={editing}/>
     <nav className="room-actions" aria-label="おへやで あそぶ">
       {editing ? <>
         <button className="room-action" onClick={clear} disabled={busy}><Icon name="undo"/>やめる</button>
         {placing && placed.includes(placing) &&
           <button className="room-action mint" disabled={busy}
-            onClick={() => commit({ action: 'place', item: placing, target: 'bag' })}>しまう</button>}
+            onClick={() => commit({ action: 'place', area, item: placing, target: 'bag' })}>しまう</button>}
       </> : <>
         <button className="room-action pink" onClick={() => open('shop')}><StoreIcon/>おみせ</button>
         <button className="room-action" onClick={() => open('presents')}><GiftIcon/>プレゼント</button>
@@ -145,7 +180,10 @@ export function Room() {
       </>}
     </nav>
     <dialog className="room-panel" ref={dialog} aria-labelledby="room-title"
-      onClose={() => setPaused(false)}
+      onClose={() => {
+        setPaused(false)
+        if (shop) location.replace('#/room')
+      }}
       onCancel={event => { if (busy) event.preventDefault() }}>
       <header>
         <h2 id="room-title">{panels[panel]}</h2>
@@ -198,7 +236,7 @@ export function Room() {
               <span>{shopping && owned ? 'もってる' : priced ? <><Coin/>{price}</>
                 : isGift(item) ? (isFood(item) ? 'おなか' : 'しあわせ') + ' × ' + room.bag[item]
                 : panel === 'dress' ? wearing ? 'きてるよ' : 'きる'
-                : placed.includes(item as Furniture) ? 'うごかす' : 'おく'}</span>
+                : locationLabel(item as Furniture)}</span>
             </button>
           })}
         </div>

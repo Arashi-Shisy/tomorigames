@@ -1,0 +1,9 @@
+.parent { background:#ffe5b9; overflow:auto; color:var(--cocoa); padding:var(--top) calc(var(--right) + var(--round)) 60px; touch-action:pan-y; font:600 18px/1.6 system-ui,sans-serif; }
+.parent section { max-width:680px; margin:auto; padding:clamp(14px,3vmin,32px); border:4px solid; border-radius:28px; background:var(--paper); }
+.parent header { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+.parent h1 { font-size:1.4em; }
+.parent fieldset,.parent label { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; border:0; padding:0; }
+.parent :is(input,button,select,textarea,a) { min-height:56px; font:inherit; color:inherit; border-radius:14px; border:2px solid; padding:8px 12px; background:white; min-width:0; max-width:100%; touch-action:auto; }
+.parent :is(input,textarea) { user-select:text; -webkit-user-select:text; }
+.parent button[type=submit] { background:#ffdf57; }
+@media(max-width:600px) { .parent { padding:100px 10px 36px; } }

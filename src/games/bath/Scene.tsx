@@ -1,3 +1,4 @@
+import { Marks } from '../../room/Marks'
 import { memo } from 'react'
 import friends from '../../art/customers.webp'
 import { art, capacity, colors, surface, toyPoint, type Bath, type Point, type Tool, type Toy } from './bath'
@@ -29,6 +30,9 @@ function Friend({ small, happy }: { small?: boolean, happy: boolean }) {
   return <svg x={small ? 425 : 146} y={small ? 235 : 147} width={size} height={size}
     viewBox={[center - crop / 2, small ? 548 : 30, crop, crop].join(' ')} overflow="hidden">
     <image href={friends} width="1536" height="1024"/>
+    <svg x={center - crop / 2} y={small ? 548 : 30} width={crop} height={crop}>
+      <Marks who={small ? 'muffin' : 'purin'}/>
+    </svg>
   </svg>
 }
 

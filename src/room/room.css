@@ -445,3 +445,29 @@
   .room-notice span { animation: room-cheer .36s ease; }
   @keyframes room-cheer { 45% { translate: 0 -7%; } }
 }
+/* Leave a full control width for the house and album on both sides of a rotation. */
+.room .room-hint:not(:empty) { left:49%; max-width:41%; }
+@media (max-aspect-ratio: 1/1) {
+  .room .room-hint:not(:empty) { left:50%; max-width:96%; top:calc(var(--top) + var(--round) + 6px); }
+  .room .invitation { top:20%; }
+  .room .room-stage :is([data-at^=back],[data-at=left],[data-at=right]) { top:38%; }
+}
+@media (max-height:570px) and (orientation:landscape) {
+  .room .room-hint:not(:empty) { left:47%; font-size:14px; max-width:38%; padding-inline:4px; }
+  .room .house-open,.room .album-open { top:2%; }
+  .room .invitation,.today-call { top:31%; }
+  .room .invitation { translate:-50% -50%; }
+}
+@media (max-width:430px) and (orientation:portrait) {
+  .room > .room-wallet { left:calc(var(--edge) + var(--round) + 4px); font-size:16px; padding-inline:4px; }
+}
+@media (max-width:365px) {
+  .room > .room-wallet { top:calc(var(--top) + var(--round) + 8px); left:6px; }
+  .room .room-hint:not(:empty) { left:61%; }
+  .room .room-hint .room-name { display:none; }
+}
+@media (max-height:570px) and (orientation:landscape) {
+  body:has(.today-call,.invitation) .room .room-hint:not(:empty) { visibility:hidden; }
+  body .room .invitation,body .today-call { top:calc(2% + var(--round) / 2); left:47%; font-size:14px; max-width:38%; padding:3px 5px; }
+  body .today-call { white-space:normal; }
+}

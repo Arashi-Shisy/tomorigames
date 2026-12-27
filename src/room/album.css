@@ -1,0 +1,56 @@
+.album-open, .house-open {
+  position:absolute; top:var(--top); right:calc(var(--right) + var(--round) + 12px);
+  width:var(--round); height:var(--round); z-index:3;
+  background:var(--paper); border:var(--rim) solid; border-radius:var(--radius-control);
+}
+.album-open svg { width:80%; vertical-align:middle; }
+.album-hanging, .album-snow {
+  position:absolute; display:grid; place-items:center; z-index:1;
+  top:34%; left:17%; width:10%; height:10%; pointer-events:none;
+}
+.album-hanging {
+  left: auto; right: 17%; pointer-events:auto; background:var(--paper);
+  border:5px solid #ae6833; box-shadow:0 4px #703b2260; rotate:3deg;
+}
+.album :is(.album-tools,header) {
+  display:flex; align-items:center; justify-content:center; gap:var(--space-3); flex-wrap:wrap;
+}
+.album-tools { margin:var(--space-3) 0; }
+.album header { justify-content:space-around; }
+.album button, .house-menu button, .house-menu a {
+  font-size:clamp(16px,2.4vmin,26px); background:var(--paper); border:3px solid;
+  border-radius:var(--radius-control); padding:var(--space-2) var(--space-3);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2);
+}
+.album button[aria-pressed=true], .album header button, .house-menu button[aria-pressed=true] { background:#ffdf5d; }
+.album-tools :is(img,svg) { height:2em; width:2em; }
+.album-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(160px,42%),1fr)); gap:12px; }
+.album-list button { flex-direction:column; min-width:0; }
+.album-list button > span,.album-view { display:grid; place-items:center; width:100%; aspect-ratio:1.5; }
+.album-view { width:min(100%,50dvh); margin:12px auto; }
+:is(.album-list button > span,.album-view,.album-hanging,.album-snow) > svg {
+  height:100%; width:100%; min-height:0; min-width:0; display:block; overflow:hidden;
+}
+:is(.album,.album-hanging) .kg-art { position:static; background:#247461; border-radius:6px; }
+.album-scene {
+  width:100%; height:100%; position:relative; overflow:hidden;
+  background:#ffd9ac url('../art/room/floor.webp') center/cover;
+}
+.album-prop { position:absolute; top:18%; left:42%; width:16%; height:23%; }
+.album-prop:is([data-at=left],[data-at=frontLeft],[data-at=sideA]) { left:3%; }
+.album-prop:is([data-at=backA],[data-at=frontA]) { left:22%; }
+.album-prop:is([data-at=backC],[data-at=frontC]) { left:62%; }
+.album-prop:is([data-at=right],[data-at=frontRight],[data-at=sideB]) { left:81%; }
+.album-prop[data-at^=front] { top:75%; z-index:1; }
+.album-prop[data-at^=side] { top:47%; }
+.album-friends { position:absolute; inset:30% 16% 21%; display:flex; align-items:end; }
+.album-friends > * { width:33%; object-fit:contain; object-position:bottom; max-height:100%; }
+.album-friends > :last-child { max-height:68%; }
+@media(max-width:640px) {
+  .album-open { right:calc(var(--right) + var(--round) + 6px); }
+  .album header { gap:4px; }
+  .album header button { padding:4px; }
+}
+.room-body { position:relative; }
+.room-body > .life-marks { position:absolute; inset:0; pointer-events:none; }
+.room-actor[data-action=sleep] .room-body { rotate:-24deg; }

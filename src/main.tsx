@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Town } from './Town'
+import { TrickShow } from './TrickShow'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Icon } from './Icon'
 import { play, setSound } from './sound'
@@ -40,6 +42,7 @@ import { RoomLink, RewardNotice } from './room/Art'
 import { Room } from './room/Room'
 import './room/room.css'
 
+const Parent = lazy(() => import('./room/Parent'))
 const games = [
   { id: 'snow', title: 'ゆきあそび', cover, Screen: SnowPlay },
   { id: 'pudding', title: 'プリンやさん', cover: puddingCover, Screen: PuddingShop },
@@ -73,7 +76,7 @@ function App() {
     const onRoute = () => {
       const next = currentRoute()
       setRoute(next)
-      if (['', '#/', '#/room'].includes(next)) void syncRoom()
+      if (['', '#/', '#/room', '#/shop', '#/town'].includes(next)) void syncRoom()
       const index = games.findIndex(item => next === '#/' + item.id)
       if (index >= 0) setPage(index)
     }
@@ -81,13 +84,14 @@ function App() {
     return () => window.removeEventListener('hashchange', onRoute)
   }, [])
   useEffect(() => {
-    const title = !player ? 'おなまえをおしえてね' : route === '#/room' ? 'おへや' : game?.title
+    const title = route === '#/parent' ? '保護者の方へ' : !player ? 'おなまえをおしえてね' : route === '#/town' ? 'みんなの まち' : route === '#/room' ? 'おへや' : route === '#/shop' ? 'おみせ' : game?.title
     document.title = title ? title + ' ｜ ともりGames' : 'ともりGames'
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
   }, [game, route, player])
 
   return <>
-    {!player ? <Login/> : game ? <game.Screen /> : route === '#/room' ? <Room/> :
+    {route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> : !player ? <Login/> : game ? <game.Screen /> :
+      route === '#/town' ? <Town/> : route === '#/room' || route === '#/shop' ? <Room shop={route === '#/shop'}/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>
         <RoomLink/>
@@ -106,6 +110,7 @@ function App() {
           <span><Icon name="play"/>{entry.title}</span>
         </a>
       </main>}
+    <TrickShow key={route}/>
     <RewardNotice playing={!!game}/>
     <button className="round sound" aria-pressed={sound} aria-label="おと"
       title={sound ? 'おとを けす' : 'おとを だす'} onClick={() => {

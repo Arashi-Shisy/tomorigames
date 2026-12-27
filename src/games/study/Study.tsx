@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
@@ -99,8 +100,10 @@ export function Study() {
     read(next.question.kind)
     page.current?.focus({ preventScroll: true })
   }
+  const surprise = useRef(repeat('study', 3, 300000))
   function finish(change: Partial<Work> = {}) {
     if (solved) return
+    surprise.current()
     reward('study')
     const line = q.kind === 'trace' ? 'written' : q.kind === 'maze' ? 'goal' : Math.random() < .5 ? 'nice' : 'wow'
     patch({ ...change, solved: true, hint: false, missing: undefined, wrong: undefined,

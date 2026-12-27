@@ -1,4 +1,7 @@
-import { reward } from '../../room/store'
+import { repeat } from '../../tricks'
+import { furniture, type Furniture } from '../../room/model'
+import { Picture as RoomItem } from '../../room/Art'
+import { life, reward, useRoom } from '../../room/store'
 import { useEffect, useId, useReducer, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -11,6 +14,7 @@ import './delivery.css'
 
 // Progress is private to the current tab. A reload starts a new day.
 let today = start
+let shipment: Furniture | undefined
 
 function Picture({ index, village = false }: { index: number, village?: boolean }) {
   const id = useId()
@@ -125,14 +129,18 @@ function instructions({ stop }: Route) {
 
 export function Delivery() {
   const [state, send] = useReducer(route, today)
+  const { room } = useRoom()
+  const pending = (Object.keys(furniture) as Furniture[]).filter(item => room.bag[item] && !room.life?.delivered?.[item])
   const { stop } = state
   const truck = useRef<HTMLButtonElement>(null)
   const recipient = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+  const cargo = useRef<HTMLDialogElement>(null)
   const porch = stop.stage === 'door' || stop.stage === 'thanks'
   useEffect(() => { today = state }, [state])
   function give() {
     if (stop.stage !== 'door') return
+    if (shipment) void life({ op:'deliver', furniture:shipment })
     reward('delivery')
     play('win')
     send({type:'give', random: Math.random()})
@@ -141,9 +149,11 @@ export function Delivery() {
     play('press')
     send({type:'visit', address})
   }
+  const ringing = useRef(repeat('bell', 4, 3000))
   function ring() {
+    ringing.current()
     play('bell')
-    send({type:'ring'})
+    if (stop.stage === 'bell') send({type:'ring'})
   }
 
   return <main className={'delivery' + (porch ? ' porch' : '')} tabIndex={-1} aria-label="おにもつやさん">
@@ -156,8 +166,8 @@ export function Delivery() {
           <Picture village index={stop.cargo}/>
         </div>
         {stop.stage === 'thanks' && <>
-          <div className="delivered" role="img" aria-label={gifts[stop.gift]}>
-            <Picture village index={stop.gift+3}/>
+          <div className="delivered" role="img" aria-label={shipment ? furniture[shipment].name : gifts[stop.gift]}>
+            {shipment ? <RoomItem item={shipment}/> : <Picture village index={stop.gift+3}/>}
           </div>
           <div className="parcel-arrival" aria-hidden="true"><Picture index={stop.cargo}/></div>
         </>}
@@ -177,7 +187,10 @@ export function Delivery() {
         <span className="directions" role="status">{instructions(state)}</span>
       </TapButton>
       <div className="loading-bench">
-        {stop.stage === 'bell' ? <TapButton className="delivery-action bell" onTap={ring}>
+        {pending.length > 0 && (stop.stage === 'load' || stop.stage === 'thanks') &&
+          <TapButton className="ship-item" onTap={() => cargo.current?.showModal()}>
+            <RoomItem item={pending[0]}/>かぐ</TapButton>}
+        {(stop.stage === 'bell' || stop.stage === 'door') && <TapButton className="delivery-action bell" onTap={ring}>
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <g stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
               <circle cx="24" cy="7" r="4" fill="#f19526"/>
@@ -186,16 +199,27 @@ export function Delivery() {
               <path d="M18 21q0-5 4-7" stroke="white"/>
             </g>
           </svg>ピンポーン
-        </TapButton> : stop.stage === 'door' ? <>
+        </TapButton>}
+        {stop.stage === 'bell' ? null : stop.stage === 'door' ? <>
           <Parcel address={stop.cargo} give target={recipient} onSend={give}/>
           <TapButton className="delivery-action" onTap={give}>どうぞ</TapButton>
         </> : state.order.map(i =>
           stop.stage === 'drive' && stop.cargo === i
             ? <span key={i} className="loaded-space" aria-hidden="true"/>
             : <Parcel key={i} address={i} target={truck}
-              onSend={() => { play('press'); send({ type:'load', address:i }) }}/>)}
+              onSend={() => { shipment = undefined; play('press'); send({ type:'load', address:i }) }}/>)}
       </div>
     </div>
+    {shipment && (stop.stage === 'drive' || porch) &&
+      <span className="ship-label"><RoomItem item={shipment}/>{stop.stage === 'thanks' ? 'とどいたよ！' : 'ハートの おうちへ'}</span>}
+    <dialog ref={cargo} className="room-panel album" aria-label="かぐを はこぶ">
+      <header><h2>かぐ</h2><button onClick={() => cargo.current?.close()}>とじる</button></header>
+      <div className="album-tools">{pending.map(item => <button key={item} onClick={() => {
+        shipment = item
+        send({ type:'load', address:0 })
+        cargo.current?.close()
+      }}><RoomItem item={item}/>{furniture[item].name}</button>)}</div>
+    </dialog>
     <a className="round home" href="#/" aria-label="ホーム" onClick={() => play('press')}><Icon name="home"/></a>
     <TapButton className="round reset" aria-label="やりなおす" onTap={() => dialog.current?.showModal()}>
       <Icon name="reset"/>
@@ -204,7 +228,7 @@ export function Delivery() {
       <h2 id="delivery-reset">はいたつを はじめから やる？</h2>
       <form method="dialog">
         <button autoFocus>つづける</button>
-        <button onClick={() => send({type:'reset'})}>はじめから</button>
+        <button onClick={() => { shipment = undefined; send({type:'reset'}) }}>はじめから</button>
       </form>
     </dialog>
   </main>

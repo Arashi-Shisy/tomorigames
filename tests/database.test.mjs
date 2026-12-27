@@ -1,0 +1,166 @@
+import { today, tokyoDay, surprises, season } from '../src/room/calendar.ts'
+import test, { after } from 'node:test'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { apply, condition, initial, rewards, friends } from '../src/room/model.ts'
+
+const db = new PGlite()
+after(() => db.close())
+await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;`)
+for (const file of readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
+  await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'))
+}
+
+async function sync(name, device, seq = 0, action = 'read', item = null, target = null) {
+  await db.exec('set role anon')
+  try {
+    const { rows } = await db.query('select public.tomori_sync($1,$2,$3,$4,$5,$6) as result',
+      [name,device,seq,action,item,target])
+    return rows[0].result
+  } finally { await db.exec('reset role') }
+}
+
+test('全ゲームで参加者だけが変化し、端末の計算とDBが一致する', async () => {
+  const id = crypto.randomUUID()
+  let room = initial
+  let seq = 0
+  for (const [target, {item}] of Object.entries(rewards)) {
+    const partner = target === 'doctor' ? 'solo' : target === 'pudding' ? 'muffin' : target === 'bedtime' ? 'purin' : undefined
+    const previous = room
+    room = apply(room, {action:'earn',item,target,partner})
+    const reply = await sync('あそび',id,++seq,'earn',item,partner ? target + ':' + partner : target)
+    assert.ok(reply.accepted)
+    assert.deepEqual(reply.room.care,room.care,target)
+    for (const who of friends) {
+      if (partner && who !== 'tomori' && who !== partner)
+        assert.deepEqual(condition(room,who),condition(previous,who))
+    }
+  }
+  await db.exec("update tomori.rooms set care_at=now()-interval '2 months' where revision > 0")
+  const old = await sync('あそび',id)
+  assert.equal(old.room.care.tomori.happiness,30)
+  assert.equal(old.room.care.tomori.hunger,100)
+})
+
+test('旧家具を別室へ移す・作品の再送と別端末での二重消費', async () => {
+  const id = crypto.randomUUID()
+  const second = crypto.randomUUID()
+  const name = 'ふたり'
+  await sync(name,id)
+  await db.exec("update tomori.rooms set furniture='{\"left\":\"sofa\"}',bag='{\"sofa\":1}' where save_key=(select room_id from tomori.players where name='ふたり')")
+  let room = (await sync(name,id)).room
+  const work = {kind:'sweet',line:['donut','cream'],at:100,id:'one'}
+  const moves = [
+    {action:'place',item:'sofa',area:'garden',target:'backA'},
+    ...[{op:'save',work},{op:'favorite',id:'one'},{op:'display',id:'one'},
+      {op:'look',who:'muffin',look:{sleeping:true}},{op:'deliver',furniture:'sofa'},
+      {op:'seen',id:'snow'},{op:'eat',id:'one',who:'muffin'}]
+      .map(change => ({ action:'life', item:change.op, change })),
+  ]
+  for (const [i,move] of moves.entries()) {
+    const args = [name,id,i+1,move.action,move.item,move.change ? JSON.stringify(move.change) : 'garden:backA']
+    const reply = await sync(...args)
+    assert.equal(reply.accepted,true,move.item)
+    room = apply(room,move)
+    assert.deepEqual(reply.room,room)
+    assert.deepEqual((await sync(...args)).room,room)
+  }
+  assert.deepEqual(room.furniture,{})
+  assert.equal(room.life.rooms.garden.backA,'sofa')
+  const stale = await sync(name,second,1,'life','eat',JSON.stringify(moves.at(-1).change))
+  assert.equal(stale.accepted,false)
+  assert.deepEqual(stale.room,room)
+})
+
+test('日替わりは日本時間、誕生日と季節を優先し、同じ日は同じ遊び', () => {
+  assert.equal(tokyoDay(Date.parse('2026-12-31T15:00:00Z')),'2027-01-01')
+  const dates = ['01-01','02-03','04-01','07-07','08-10','10-31','12-25']
+  assert.deepEqual(dates.map(md => season('2027-'+md)),['newYear','beans','flowers','wish','festival','costume','winter'])
+  assert.equal(today('2027-01-01','ともり','01-01'),'birthday')
+  const ids = new Set(Array.from({length:30}, (_,i) => today('2027-06-' + String(i+1).padStart(2,'0'),'ともり')))
+  assert.equal(ids.size,6)
+})
+
+test('全イベントの品、2台目での重複受取と未来日の拒否', async () => {
+  const date = tokyoDay()
+  for (const [event,[,item]] of Object.entries(surprises)) {
+    const name = '日' + event
+    const take = date => sync(name,crypto.randomUUID(),1,'life','daily', JSON.stringify({op:'daily',date,event}))
+    const first = await take(date)
+    assert.equal(first.room.bag[item],1,event)
+    assert.equal((await take(date)).accepted,false)
+    assert.equal((await take('2099-01-01')).accepted,false)
+  }
+})
+
+test('保護者の宛先制限、匿名拒否、予約配信と再送、宝物の重複拒否', async () => {
+  const uid = crypto.randomUUID(), other = crypto.randomUUID()
+  await sync('まい',crypto.randomUUID())
+  await db.query('insert into auth.users values ($1),($2)',[uid,other])
+  await db.query("insert into tomori.guardians select $1,room_id from tomori.players where name='まい'",[uid])
+  const send = async (user, name, kind, item = null, delay = 0, request = crypto.randomUUID()) => {
+    await db.exec(user ? 'set role authenticated' : 'set role anon')
+    try {
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user ?? ''])
+      const result = await db.query(`select public.tomori_parent($1,$2,'よくできたね','muffin',
+         $3,now()+make_interval(hours=>$4),$5) sent`,[name,kind,item,delay,request])
+      return result.rows[0].sent
+    } finally { await db.exec('reset role') }
+  }
+  await assert.rejects(send(null,'まい','letter'),/permission denied/)
+  await assert.rejects(send(other,'まい','letter'),/Forbidden/)
+  await assert.rejects(send(uid,'ともり','letter'),/Forbidden/)
+  await assert.rejects(send(uid,'まい','gift','not-in-catalog'),/Invalid mail/)
+  assert.deepEqual(await send(uid,null,'list'),['まい'])
+  for (const kind of ['letter','speech','gift','treasure','party','birthday']) {
+    const key = crypto.randomUUID()
+    for(let n=0;n<2;n++) await send(uid,'まい',kind,'cake',kind==='party'?1:0,key)
+  }
+  const first = await sync('まい',crypto.randomUUID())
+  const mail = first.room.life.inbox
+  assert.equal(mail.length,5)
+  assert.ok(!mail.some(m => m.kind==='party'))
+  assert.ok(!JSON.stringify(first).includes(uid))
+  const claim = id => sync('まい',crypto.randomUUID(),1,'life','open',JSON.stringify({op:'open',id,item:'rice'}))
+  assert.equal((await claim(crypto.randomUUID())).accepted,false)
+  for(const m of mail) {
+    assert.equal((await claim(m.id)).accepted,true)
+    assert.equal((await claim(m.id)).accepted,false)
+  }
+  await db.exec('update tomori.mail set due_at=now()')
+  const last = await sync('まい',crypto.randomUUID())
+  assert.equal(last.room.life.inbox.length,6)
+  assert.equal(last.room.life.inbox[0].kind,'party')
+  assert.deepEqual(last.room.bag,{cake:2})
+  assert.deepEqual((await sync('まい',crypto.randomUUID())).room,last.room)
+})
+
+test('記念写真から他室と重複なく一度に復元し、未所有の家具や不正なレシピを拒否', async () => {
+  const id = crypto.randomUUID(), name = 'もようがえ'
+  await sync(name,id)
+  await db.exec(`update tomori.rooms set bag='{"sofa":1,"plant":1,"pajamas":1,"cake":1}',
+    furniture='{"left":"sofa"}' where save_key=(select room_id from tomori.players where name='もようがえ')`)
+  const photo = {id:'a',at:123,kind:'photo',area:'garden',furniture:{right:'sofa'},outfits:{purin:'pajamas'}}
+  let room = (await sync(name,id)).room
+  let seq=0
+  const change = event => sync(name,id,++seq,'life',event.op,JSON.stringify(event))
+  for (const work of [{...photo,furniture:{left:'bed'}},{...photo,furniture:{left:'plant',right:'plant'}},
+    {...photo,outfits:{tomori:'pilot'}},{id:'x',kind:'sweet',line:['broken']},{id:'x',kind:'drawing',strokes:false}]) {
+    assert.equal((await change({op:'save',work})).accepted,false)
+  }
+  for (const event of [{op:'save',work:photo},{op:'restore',id:'a'}]) {
+    room = apply(room,{action:'life',item:event.op,change:event})
+    const reply = await change(event)
+    assert.ok(reply.accepted)
+    assert.deepEqual(reply.room,room)
+  }
+  assert.deepEqual(room.furniture,{})
+  assert.deepEqual(room.life.rooms.garden,photo.furniture)
+  const feed = await sync(name,id,++seq,'give','cake','muffin')
+  assert.deepEqual(feed.room,apply(room,{action:'give',item:'cake',target:'muffin'}))
+  assert.equal(feed.room.life.looks.muffin.dirty,true)
+})

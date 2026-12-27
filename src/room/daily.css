@@ -1,0 +1,33 @@
+.house-areas button > svg:not(.room-picture) { width:3em; height:3em; }
+.festive { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:3; }
+.festive i { position:absolute; color:#ffa218; font-size:3vmin; font-style:normal; opacity:.76; }
+.festive i:nth-child(even) { color:#f7748a; }
+.festive[data-event=shower] i { color:#36acf6; scale:.4 1; }
+.festive[data-event=winter] i { color:#9fd1ff; }
+.festive[data-event=flowers] i { color:#ff839e; }
+.daily-art { display:flex; height:min(32dvh,280px); margin:14px auto; justify-content:center; }
+.daily-art > * { width:40%; height:100%; object-fit:contain; }
+.daily { text-align:center; }
+.daily summary,.daily select { min-height:52px; font:inherit; cursor:pointer; }
+.today-call,.hidden-gift {
+  display:flex; align-items:center; position:absolute; z-index:5; translate:-50% -50%; color:var(--cocoa);
+  min-height:56px; min-width:56px; font-size:clamp(14px,2.6vmin,24px); white-space:nowrap;
+}
+.today-call { left:50%; top:19%; padding:4px 12px; border:var(--rim) solid; border-radius:2em; background:#ffef9c; }
+.today-call .room-picture { width:2em; height:2em; }
+.hidden-gift { background:transparent; border:0; justify-content:center; }
+.hidden-gift .room-picture { height:38px; width:38px; }
+@media(max-aspect-ratio:1/1) { .today-call { top:22%; } }
+@media(prefers-reduced-motion:no-preference) {
+  .festive i { animation:festive-fall 4s linear infinite; }
+  @keyframes festive-fall { from { translate:0 -50vh; } to { translate:3vw 60vh; rotate:280deg; } }
+  .hidden-gift { animation:glimmer 2.4s ease-in-out infinite alternate; }
+  @keyframes glimmer { from { opacity:.4; } to { rotate:24deg; } }
+}
+body:has(.post-call,.hidden-gift) :is(.today-call:not(.post-call),.invitation) { display:none; }
+.post-call { max-width:68%; background:var(--paper); }
+.post-call > span:last-child { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.post-call > :first-child { width:2em; height:2em; object-fit:contain; flex:none; }
+.mail p { white-space:pre-wrap; overflow-wrap:anywhere; text-align:center; max-width:28em; margin:auto; line-height:1.7; }
+.mail .album-tools button { overflow-wrap:anywhere; }
+.room-panel.album :is(button,a) { min-width:56px; min-height:56px; }

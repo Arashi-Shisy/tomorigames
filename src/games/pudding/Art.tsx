@@ -26,7 +26,8 @@ export function Prop({ index }: { index: number }) {
 }
 
 export function Flan({ dish }: { dish: Pudding }) {
-  return <Art sheet={flans} frame={[dish.shape * 313.5, dish.color * 313.5, 313.5, 313.5]} />
+  const inset = (dish.extra ?? 0) * 5
+  return <Art sheet={flans} frame={[dish.shape * 313.5 + inset, dish.color * 313.5 + inset, 313.5 - inset*2, 313.5 - inset*2]} />
 }
 
 export function Customer({ index, face }: { index: number, face: number }) {

@@ -1,3 +1,4 @@
+import { Marks } from './Marks'
 import { useEffect, useEffectEvent, useState, type Dispatch, type SetStateAction } from 'react'
 import wateringCan from '../art/kindergarten/can.webp'
 import { play } from '../sound'
@@ -109,8 +110,30 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
   }, [])
 
   const wander = useEffectEvent(() => {
-    setVisits(current => startIdleVisit(current, room.furniture))
+    setVisits(current => startIdleVisit(current, room.furniture, room.life?.looks))
   })
+  const [turn, setTurn] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  const available = friends.filter(who => !room.life?.looks?.[who]?.sleeping)
+  const host = available[turn % available.length]
+  const idle = available.filter(who => !visits[who])
+  const pair = playing && idle.length >= 2 && !paused && !editing && !cheering ? [idle[0],idle.at(-1)!] : []
+  useEffect(() => {
+    let timer: number
+    let expiry: number
+    function cycle() {
+      setPlaying(true)
+      timer = window.setTimeout(() => {
+        setPlaying(false)
+        setInviting(true)
+        expiry = window.setTimeout(() => { setInviting(false); setTurn(t => t + 1) }, 18_000)
+      }, 7600)
+    }
+    const start = window.setTimeout(cycle, 3800)
+    const repeat = window.setInterval(cycle, 90_000)
+    return () => { clearTimeout(start); clearTimeout(timer); clearTimeout(expiry); clearInterval(repeat) }
+  }, [])
   const canWander = !paused && !editing && !reduced && !cheering
   useEffect(() => {
     if (!canWander) return
@@ -139,14 +162,15 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
       })}
       {friends.map(who => {
         const trip = visits[who]
-        const [action, words] = trip?.phase === 'use' ? activities[trip.item] : []
+        const sleeping = room.life?.looks?.[who]?.sleeping
+        const [action, words] = sleeping ? ['sleep', 'すやすや…'] : trip?.phase === 'use' ? activities[trip.item] : []
         const walking = trip && !action
         const name = displayName(who, player)
         const happy = cheering === who
-        const pose = walking ? 'walk' : happy || action === 'play' ? 'smile'
+        const pose = walking ? 'walk' : pair.includes(who) || happy || action === 'play' ? 'smile'
           : action === 'sit' || action === 'sleep' ? 'sit' : 'wait'
         const { hunger, happiness } = condition(room, who)
-        const wish = hunger >= 70 ? 'flan' : happiness <= 35 ? 'bear' : undefined
+        const wish = hunger >= 70 ? residents[who].food : happiness <= 35 ? 'bear' : undefined
         return <button key={who} className="room-actor" data-who={who} data-action={action} data-using={action && trip?.item}
           data-at={trip && trip.phase !== 'return' ? trip.slot : who} data-walking={!!walking}
           aria-pressed={selected === who} data-happy={happy}
@@ -156,10 +180,11 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
             removed={room.furniture[trip.slot] !== trip.item}/>}
           <span className="room-body">
             <Avatar who={who} pose={pose} outfit={room.outfits?.[who]}/>
+            {(who === 'tomori' || room.outfits?.[who]) && <Marks who={who}/>}
           </span>
           {happy && received && <Picture item={received}/>}
-          {!trip && !editing && !happy && wish && <span className="room-wish"><Picture item={wish}/></span>}
-          {action && trip && <Activity item={trip.item}/>}
+          {!sleeping && !trip && !editing && !happy && wish && <span className="room-wish"><Picture item={wish}/></span>}
+          {!sleeping && action && trip && <Activity item={trip.item}/>}
           {words && !editing && <span className="room-speech">{words}</span>}
           {(!trip || present) && !placing && <span className="room-tag">
             <span>{name}</span>
@@ -167,7 +192,11 @@ export function Stage({ room, player, selected, busy, paused, present, placing, 
           </span>}
         </button>
       })}
+      {!!pair.length && <span className="catch-ball" data-from={pair[0]} data-to={pair[1]} aria-label="ふたりで キャッチボール"><Activity item="balls"/></span>}
     </div>
+    {inviting && host && !paused && !editing && !message && <a className="invitation"
+      href={'#/' + residents[host].game} onClick={() => play('press')}>
+      <Avatar who={host} pose="smile"/>{residents[host].ask}</a>}
     <div className="room-hint" role="status">
       {editing ? <><Picture item={present ?? placing!}/>{present ? 'だれに あげる？' : 'どこに おく？'}</>
         : (!cheering && message) || <><Avatar who={selected} outfit={room.outfits?.[selected]}/>

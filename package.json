@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "dev:world": "node scripts/local-world.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "balance": "node --experimental-strip-types scripts/balance.mjs",
     "build": "npm run balance -- --check && tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
@@ -15,11 +17,13 @@
   },
   "dependencies": {
     "@fontsource/mochiy-pop-one": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "idb-keyval": "6.2.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

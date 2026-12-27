@@ -1,0 +1,41 @@
+.town { background:#bce579 url('./art/meadow.webp') center / cover; color:var(--cocoa); overflow:auto; touch-action:pan-y; }
+.town::before { content:""; position:absolute; inset:16% 0 0; background:linear-gradient(transparent,#d2ed8f 23%,#92d995); }
+.town h1 {
+  position:absolute; left:50%; top:var(--top); translate:-50%; font-size:clamp(18px,4.5vmin,46px);
+  background:var(--paper); border:var(--rim) solid; border-radius:2em; padding:.12em .8em .22em;
+  margin:0; white-space:nowrap;
+}
+.town-map { position:absolute; inset:max(14%,calc(var(--top) + var(--round) + 8px)) 1% 1%; max-width:166dvh; margin:auto; container-type:size; }
+.town .home { z-index:2; }
+.paths { position:absolute; inset:0; width:100%; height:100%; }
+.facility { --roof:#ff8072; position:absolute; translate:-50% -50%; width:19%; height:23%;
+  display:flex; align-items:center; flex-direction:column; justify-content:center; background:none; border:none;
+  color:inherit; padding:0; font-size:clamp(16px,min(1.96cqw,3.55cqh),32px); gap:0;
+}
+.facility:nth-child(3n) { --roof:#67c8be; }
+.facility:nth-child(4n) { --roof:#ffb12e; }
+.facility:nth-child(7n) { --roof:#89c2ff; }
+.facility span { position:relative; height:70%; aspect-ratio:1.46; max-width:96%; }
+.facility span > svg:first-child { width:100%; height:100%; position:absolute; inset:0; }
+.facility span > :last-child { position:absolute; width:56%; height:73%; left:22%; bottom:3%; object-fit:contain; filter:drop-shadow(0 2px 1px #71300066); }
+.facility b { font-weight:400; position:relative; white-space:nowrap; background:var(--paper); padding:.08em .4em .16em; border:3px solid; border-radius:2em; box-shadow:0 3px #a07b45; }
+.facility[aria-pressed=true] b,.facility:active b { background:#ffe566; }
+.traveler { position:absolute; translate:-50% -52%; width:13%; height:19%; display:grid; place-items:center; pointer-events:none; }
+.traveler > * { max-width:100%; max-height:100%; object-fit:contain; }
+@media(prefers-reduced-motion:no-preference) {
+  .traveler { transition:top .85s ease-in-out,left .85s ease-in-out; }
+  .traveler[data-travel=true] > * { animation:town-walk .18s alternate infinite; }
+  @keyframes town-walk { to { translate:0 -9%; rotate:5deg; } }
+}
+.cover .room-link { margin-left:-5em; }
+.cover .room-link.town-link { margin-left:5em; background:#bef5de; }
+@media(max-width:740px) {
+  .town h1 { font-size:5vw; }
+  .town-map { min-height:490px; }
+  .town::before { min-height:530px; }
+  .facility { font-size:clamp(12px,2.05vw,15px); }
+  .facility b { white-space:normal; line-height:1.3; }
+  .facility span { flex-shrink:1; min-height:0; }
+  .cover .room-link { margin-left:-4.35em; font-size:clamp(16px,4.6vw,23px); }
+  .cover .room-link.town-link { margin-left:4.35em; }
+}

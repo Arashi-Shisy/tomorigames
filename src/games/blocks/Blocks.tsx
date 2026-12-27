@@ -1,3 +1,4 @@
+import { trick } from '../../tricks'
 import { reward } from '../../room/store'
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Icon } from '../../Icon'
@@ -122,6 +123,7 @@ export function Blocks() {
     }
     past.push(game)
     if (past.length > 12) past.shift()
+    if (result.lineCount > 1) trick('blocks')
     if (result.lineCount) reward('blocks')
     update(result.game)
     const present = !game.effect && !game.gift && result.game.gift

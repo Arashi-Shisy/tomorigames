@@ -1,11 +1,12 @@
-import { clothes, food, furniture, gifts, items, rewards } from './balance.ts'
+import { arrange, changeLife, type Life, type Area, type Change } from './life.ts'
+import { playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
 export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
-  purin: { name: 'プリン', thanks: 'うれしいな〜' },
-  tomori: { name: 'ともり', thanks: 'やったあ！' },
-  muffin: { name: 'マフィン', thanks: 'ありがとう！' },
-}
+  purin: { name: 'プリン', thanks: 'うれしいな〜', food:'flan', seat:'sofa', game:'dance', ask:'のんびり おどろう？', yum:'とろ〜り しあわせ！', joy:'ダンス だいすき〜' },
+  tomori: { name: 'ともり', thanks: 'やったあ！', food:'berry', seat:'easel', game:'snow', ask:'ゆきで あそぼ！', yum:'あまくて だいすき！', joy:'ゆきって たのしい！' },
+  muffin: { name: 'マフィン', thanks: 'ありがとう！', food:'donut', seat:'slide', game:'hide', ask:'かくれんぼ しよう！', yum:'さくさく さいこう！', joy:'かくれるの とくい！' },
+} as const
 export const slots = {
   left: 'ひだり おく', backA: 'おくの ひだり', backB: 'おくの まんなか', backC: 'おくの みぎ', right: 'みぎ おく',
   sideA: 'ひだり', sideB: 'みぎ',
@@ -21,12 +22,14 @@ export type Item = keyof typeof items
 
 export type Reward = keyof typeof rewards
 
+export type Partner = 'purin' | 'muffin' | 'solo' | 'both'
 export type Move =
-  | { action: 'earn', item: Gift, target?: Reward }
+  | { action: 'earn', item: Gift, target?: Reward, partner?: Partner }
   | { action: 'buy', item: Item, target?: string }
   | { action: 'give', item: Gift, target: Resident }
   | { action: 'dress', item: Outfit, target: Resident }
-  | { action: 'place', item: Furniture, target: Slot | 'bag' }
+  | { action: 'place', item: Furniture, target: Slot | 'bag', area?: Area }
+  | { action: 'life', item: Change['op'], change: Change }
 
 export const friends = Object.keys(residents) as Resident[]
 export const places = Object.keys(slots) as Slot[]
@@ -40,6 +43,7 @@ export type Room = {
   care_at?: string
   care?: Partial<Record<Resident, Care>>
   outfits?: Partial<Record<Resident, Clothing>>
+  life?: Life
   revision: number
   coins: number
   bag: Partial<Record<Item, number>>
@@ -68,7 +72,7 @@ export function advanceCare(room: Room, now: number): Room {
     const { hunger, happiness } = condition(room, who)
     care[who] = {
       hunger: Math.min(100, hunger + 2 * elapsed),
-      happiness: Math.max(0, happiness - elapsed),
+      happiness: Math.max(Math.min(30, happiness), happiness - elapsed),
     }
   }
   return { ...room, care, care_at: new Date(start + elapsed * hour).toISOString() }
@@ -76,6 +80,7 @@ export function advanceCare(room: Room, now: number): Room {
 
 // Apply the same rules as tomori_play while the tablet is offline.
 export function apply(room: Room, move: Move): Room {
+  if (move.action === 'life') return changeLife(room, move.change)
   const { item, action } = move
   const next = { ...room, revision: room.revision + 1 }
   if (action === 'dress') {
@@ -97,10 +102,16 @@ export function apply(room: Room, move: Move): Room {
       const prize = move.target === undefined ? { item, coins: 1 } : rewards[move.target]
       if (prize?.item !== item) return room
       next.coins += prize.coins
-      next.care = {}
+      const [hungry, happy] = move.target ? playCare[move.target] : [0, 2]
+      const partner = move.partner ?? (move.target === 'meal' ? 'purin' : 'both')
+      next.care = { ...room.care }
       for (const who of friends) {
+        if (who !== 'tomori' && partner !== 'both' && who !== partner) continue
         const { hunger, happiness } = condition(room, who)
-        next.care[who] = { hunger: Math.min(100, hunger + 10), happiness: Math.max(0, happiness - 5) }
+        next.care[who] = {
+          hunger: Math.min(100, Math.max(0, hunger + hungry)),
+          happiness: Math.min(100, happiness + happy),
+        }
       }
     }
     next.bag = { ...room.bag, [item]: count + 1 }
@@ -113,15 +124,15 @@ export function apply(room: Room, move: Move): Room {
       hunger: Math.max(0, hunger - (food ? 50 : 0)),
       happiness: Math.min(100, happiness + (food ? 15 : 35)),
     } }
+    if (['flan','cake','donut','ice','macaron','pancake','waffle','cookie'].includes(item)) {
+      const looks = room.life?.looks
+      next.life = { ...room.life, looks:{ ...looks, [move.target]:{ ...looks?.[move.target], dirty:true, clean:false } } }
+    }
     const received = room.gifts[move.target]?.count ?? 0
     next.bag = { ...room.bag, [item]: count - 1 }
     next.gifts = { ...room.gifts, [move.target]: { last: item, count: received + 1 } }
   } else {
-    next.furniture = { ...room.furniture }
-    for (const spot of places) {
-      if (room.furniture[spot] === item) delete next.furniture[spot]
-    }
-    if (move.target !== 'bag') next.furniture[move.target] = move.item
+    return arrange(next, move.item, move.target, move.area ?? 'living')
   }
   return next
 }

@@ -1,0 +1,42 @@
+:is(.room,.album-scene)[data-area=kitchen] { background-image:url('../art/meal/room.webp'); }
+:is(.room,.album-scene)[data-area=bath] { background-image:linear-gradient(#ffffff18,#ddfff69e),url('../art/bath/wall.webp'); }
+:is(.room,.album-scene)[data-area=bedroom] { background-image:url('../art/bedtime/room.webp'); }
+:is(.room,.album-scene)[data-area=garden] { background-image:url('../art/kindergarten/garden.webp'); }
+:is(.room,.album-scene)[data-area=entrance] { background-image:url('../art/hide/scene0.webp'); }
+:is(.room,.album-scene)[data-area=studio] { background-image:url('../art/kindergarten/room.webp'); }
+.room .house-open { right:calc(var(--right) + 2 * var(--round) + 24px); }
+.house-open svg { width:82%; vertical-align:middle; }
+.house-menu h2 { font-size:1.15em; text-align:center; }
+.house-areas { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:12px 0; }
+.house-areas button { flex-direction:column; }
+.house-areas .room-picture { height:clamp(46px,12vmin,110px); width:90%; }
+.house-menu a,.invitation {
+  min-height:56px; display:inline-flex; align-items:center; justify-content:center; color:var(--cocoa);
+  padding:6px 14px; border:var(--rim) solid; border-radius:var(--radius-control); background:#aff2d9;
+  text-decoration:none; box-shadow:0 3px #99602c;
+}
+@media(max-width:720px) {
+  .room .house-open { right:calc(var(--right) + 2 * var(--round) + 12px); }
+  .house-areas { grid-template-columns:repeat(3,1fr); gap:5px; }
+  .house-areas button { font-size:15px; padding:3px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .room-stage { animation:arrive .85s ease-out; }
+  @keyframes arrive { from { translate:-6% 0; opacity:.2; } }
+}
+.catch-ball { position:absolute; top:46%; left:34%; width:32%; height:5%; pointer-events:none; z-index:2; }
+.catch-ball[data-from=tomori] { left:54%; width:12%; }
+.catch-ball[data-to=tomori] { width:12%; }
+.catch-ball svg.room-prop { position:absolute; top:0; left:50%; width:4vmin; height:4vmin; }
+.room .invitation {
+  position:absolute; top:15%; left:50%; translate:-50%; background:var(--paper); z-index:4;
+  font-size:clamp(15px,2.5vmin,24px); white-space:nowrap; gap:8px;
+}
+.invitation > * { width:2.2em; height:2.2em; object-fit:contain; }
+@media(prefers-reduced-motion:no-preference) {
+  .catch-ball svg.room-prop { animation:toss 1.9s ease-in-out 4 alternate; }
+  @keyframes toss { 0% { left:100%; } 50% { top:-140%; } 100% { left:0; } }
+}
+@media(max-aspect-ratio:1/1) {
+  .room .invitation { top:18%; }
+}

@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
@@ -46,6 +47,7 @@ export function Dance() {
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
+  const spin = useRef(repeat('dance', 4))
   const pose = poses[index]
   const scale = 680 / (pose.width ?? 680)
 
@@ -75,12 +77,12 @@ export function Dance() {
       {pose.call}
     </h1>
     {failed ? <button className="retry" onClick={() => show(index)}>えを よみなおす</button> :
-      <div key={index} className={'dancers' + (loaded ? ' posed' : '')}>
+      <button key={index} onClick={spin.current} aria-label="ふたりに タッチ" className={'dancers' + (loaded ? ' posed' : '')}>
         <img src={pose.sheet} alt={'プリンと マフィンが ' + pose.call}
           style={{ width: 1536 * scale / 680 * 100 + '%',
             left: -pose.x * scale / 680 * 100 + '%', top: -pose.y * scale / 420 * 100 + '%' }}
           draggable={false} onLoad={() => setLoaded(true)} onError={() => setFailed(true)}/>
-      </div>}
+      </button>}
     <TapButton className="dance-done" aria-disabled={!ready} tabIndex={ready ? 0 : -1}
       onTap={() => {
         if (!ready || dialog.current?.open) return

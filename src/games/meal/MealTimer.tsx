@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
@@ -121,7 +122,9 @@ export function MealTimer() {
       play('press')
     }
   }
+  const surprise = useRef(repeat('meal', 4, 4000))
   function chat() {
+    surprise.current()
     if (done) say(message === 'proud' ? 'bravo' : 'proud')
     else {
       const line = randomLine(last.current)

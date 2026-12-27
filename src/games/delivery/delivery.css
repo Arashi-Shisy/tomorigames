@@ -225,3 +225,10 @@
   .delivery *, .delivery *::before, .delivery *::after { transition: none; animation: none; }
   .delivery .parcel-arrival { display: none; }
 }
+.ship-item, .ship-label {
+  background:var(--paper); border:3px solid var(--cocoa); border-radius:var(--radius-control);
+  display:flex; align-items:center; padding:6px; color:var(--cocoa); font-size:max(16px,2.6vmin);
+}
+.ship-item { flex-direction:column; min-width:18%; }
+.ship-item .room-picture, .ship-label .room-picture { width:8vmin; height:8vmin; }
+.ship-label { position:absolute; left:var(--edge); top:calc(var(--top) + var(--round) + 12px); pointer-events:none; }

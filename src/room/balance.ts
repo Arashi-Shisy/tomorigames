@@ -19,6 +19,14 @@ export const rewards = {
   restaurant:   { event: 'おにもつしわけ・5個のしわけ成功', coins: 4, item: 'cake' },
 } as const satisfies Record<string, { event: string, coins: number, item: keyof typeof gifts }>
 
+// 空腹の増減、幸せの増加。単独の世話や接客では遊んだ相手をゲーム側で指定。
+export const playCare = {
+  snow: [4, 4], snowBuild: [6, 8], pudding: [-8, 5], delivery: [5, 6],
+  dance: [8, 9], doctor: [0, 6], hide: [6, 7], bath: [1, 4], bedtime: [0, 7],
+  blocks: [2, 5], kindergarten: [3, 6], meal: [-30, 8], shoot: [3, 5],
+  study: [2, 7], factoryFree: [1, 4], factory: [2, 7], restaurant: [2, 7],
+} satisfies Record<keyof typeof rewards, [number, number]>
+
 const treats = {
   flan: { name: 'プリン', price: 10 },
   donut: { name: 'ドーナツ', price: 12 },

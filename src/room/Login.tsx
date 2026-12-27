@@ -39,6 +39,7 @@ export function Login() {
   }
 
   return <main className="cover welcome" tabIndex={-1}>
+    <a className="parent-link" href="#/parent">保護者の方へ</a>
     <h1><img src={logo} alt="ともりGames"/></h1>
     <div className="host dog" role="img" aria-label="てをふる プリン"/>
     <div className="host hamster" role="img" aria-label="つみきに のった マフィン"/>

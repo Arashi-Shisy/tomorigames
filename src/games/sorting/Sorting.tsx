@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -100,10 +101,12 @@ export function Sorting() {
     setScan(-1)
   }
 
+  const surprise = useRef(repeat('sort', 3, 20000))
   function place(card: Card, slot: Target) {
     if (locked || slot === undefined) return
     const source = program.indexOf(card)
     if (source === slot || (source < 0 && slot === 'tray')) return
+    if (source >= 0 && slot !== 'tray' && program[slot]) surprise.current()
     const next = program.slice()
     if (source >= 0) next[source] = slot === 'tray' ? null : program[slot]
     if (slot !== 'tray') next[slot] = card

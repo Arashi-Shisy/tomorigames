@@ -1,4 +1,6 @@
-import { reward } from '../../room/store'
+import { trick } from '../../tricks'
+import { takeProject } from '../../room/projects'
+import { remember, reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -26,10 +28,11 @@ function Conveyor() {
 }
 
 export function Factory() {
-  const [line, setLine] = useState(saved.line)
+  const [project] = useState(() => takeProject('sweet'))
+  const [line, setLine] = useState(project?.line ?? saved.line)
   const [deck, setDeck] = useState(saved.deck)
-  const [free, setFree] = useState(saved.free)
-  const [done, setDone] = useState(saved.done)
+  const [free, setFree] = useState(project ? true : saved.free)
+  const [done, setDone] = useState(project ? false : saved.done)
   const [selected, select] = useState<Source | null>(null)
   const [hint, setHint] = useState(false)
   const [step, setStep] = useState(-1)
@@ -58,7 +61,9 @@ export function Factory() {
       if (step + 1 === steps.length) {
         setStep(-1)
         setDone(true)
+        if (line.filter(part => part === 'cream').length >= 4) trick('tower')
         const success = free || matches(product(line), request.recipe)
+        if (success && product(line).length) void remember({ kind: 'sweet', line })
         if (success) reward(free ? 'factoryFree' : 'factory')
         play(success ? 'win' : 'bell')
       } else {

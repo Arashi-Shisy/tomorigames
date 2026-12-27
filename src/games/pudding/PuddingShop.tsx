@@ -1,11 +1,12 @@
-import { reward } from '../../room/store'
+import { takeProject } from '../../room/projects'
+import { remember, reward } from '../../room/store'
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
 import { Customer, Flan, Prop } from './Art'
 import { Kitchen, description, type Station } from './Kitchen'
-import { initial, prices, update, type Action } from './shop'
+import { mixingTurns, initial, prices, update, type Action } from './shop'
 import './shop.css'
 
 // Retain the game only while navigating within this tab.
@@ -56,7 +57,10 @@ function Counter({ shop, act }: Station) {
 }
 
 export function PuddingShop() {
-  const [shop, dispatch] = useReducer(update, current)
+  const [shop, dispatch] = useReducer(update, current, state => {
+    const work = takeProject('flan')
+    return work ? { ...state, recipe: work.dish, turns: mixingTurns, added: [0, 1, 2], viewing: null } : state
+  })
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { current = shop }, [shop])
   const step = shop.sale.step
@@ -64,7 +68,7 @@ export function PuddingShop() {
     if (step !== 'paying' && step !== 'eating') return
     const timer = window.setTimeout(() => {
       if (step === 'paying') {
-        reward('pudding')
+        reward('pudding', shop.customer ? 'muffin' : 'purin')
         play('coin')
         dispatch({ type: 'paid' })
       } else {
@@ -75,9 +79,10 @@ export function PuddingShop() {
   }, [step])
 
   const act = useCallback((action: Action) => {
+    if (action.type === 'finish' && shop.turns >= mixingTurns) void remember({ kind: 'flan', dish: shop.recipe })
     if (action.type !== 'stir') play(action.type === 'finish' || action.type === 'thank' ? 'win' : 'press')
     dispatch(action)
-  }, [])
+  }, [shop.turns, shop.recipe])
 
   return <main className="shop" tabIndex={-1}>
     <h1>プリンやさん<Flan dish={initial.recipe}/></h1>

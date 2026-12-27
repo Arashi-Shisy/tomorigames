@@ -85,3 +85,5 @@
   .player-button { top: calc(var(--top) + var(--round) + var(--space-3)); }
   .cover:not(.welcome) h1 { width: min(54vw, 85dvh); }
 }
+.parent-link { position:absolute; z-index:3; left:var(--edge); top:var(--top); color:var(--cocoa); background:var(--paper);
+  display:flex; align-items:center; min-height:56px; border:3px solid; padding:8px; border-radius:var(--radius-control); font-size:16px; }

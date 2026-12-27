@@ -1,4 +1,5 @@
-import { reward } from '../../room/store'
+import { trick } from '../../tricks'
+import { life, reward, useRoom } from '../../room/store'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -27,6 +28,8 @@ export function BathPlay() {
   const input = useRef<Input | null>(null)
   const [bath, setBath] = useState(saved)
   const [tool, setTool] = useState<Tool>()
+  const looks = useRoom().room.life?.looks
+  const washed = useRef(new Set<string>())
   const [selected, setSelected] = useState<Cup | null>(null)
   const [pour, setPour] = useState<Transfer>()
   const [drag, setDrag] = useState<Point>()
@@ -41,6 +44,8 @@ export function BathPlay() {
   const held = lifting !== undefined ? bath.toys[lifting]?.kind : action?.tool
   const status = effect?.message ?? hint
 
+  const overflowing = bath.foam.length >= 18
+  useEffect(() => { if (overflowing) trick('bubbles') }, [overflowing])
   useEffect(() => { saved = bath }, [bath])
   useEffect(() => {
     if (!effect) return
@@ -109,7 +114,7 @@ export function BathPlay() {
   function addToy(kind: 'boat' | 'duck', at?: Point, moving = -1) {
     const next = putToy(bath, kind, at, moving)
     const toy = next.toys[next.toys.length - 1]
-    if (toy.head !== undefined && bath.toys[moving]?.head !== toy.head) reward('bath')
+    if (toy.head !== undefined && bath.toys[moving]?.head !== toy.head) reward('bath', toy.head ? 'muffin' : 'purin')
     setBath(next)
     setEffect({ joy: toy.head, at: toyPoint(toy, bath.level), message: toy.head !== undefined ? 'のった！' : 'ぷかぷか〜' })
     play('splash')
@@ -144,6 +149,13 @@ export function BathPlay() {
       return next
     })
     const joy = at.x > 170 && at.x < 640 && at.y > 111 && at.y < 476 ? at.x < 436 ? 0 : 1 : undefined
+    if (joy !== undefined && (wet || id === 'towel')) {
+      const who = joy ? 'muffin' : 'purin'
+      if (!washed.current.has(who) || looks?.[who]?.dirty) {
+        washed.current.add(who)
+        void life({ op:'look', who, look:{ dirty:false, clean:true } })
+      }
+    }
     setEffect({ tool: id, at, joy, message: id === 'soap' ? 'あわ あわ！' :
       id === 'dryer' ? 'ふわふわ〜' : id === 'towel' ? 'ふき ふき！' : 'ぴゅーっ！' })
   }

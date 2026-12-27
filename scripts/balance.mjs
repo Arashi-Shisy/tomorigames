@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { food, gifts, furniture, clothes, items, rewards } from '../src/room/balance.ts'
+import { food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
 
 const groups = { プレゼント: gifts, 家具: furniture, 洋服: clothes }
 const entries = Object.entries(rewards)
@@ -14,7 +14,7 @@ if (entries.some(([, r]) => !Object.hasOwn(gifts, r.item))) throw Error('不明�
 if (Math.min(...Object.values(prices)) <= Math.max(...tiers)) throw Error('1回の報酬で購入できる商品があります')
 
 const balance = {
-  prices, payouts,
+  prices, payouts, playCare,
   food: Object.keys(food),
   furniture: Object.keys(furniture),
   clothes: Object.keys(clothes),
@@ -42,8 +42,8 @@ if (process.argv.includes('--migration')) {
 } else if (process.argv.includes('--check')) {
   if (!current) throw Error('npm run balance -- --migration で設定を同期してください')
 } else {
-  console.table(entries.map(([, r]) => ({
-    達成条件: r.event, コイン: r.coins, プレゼント: gifts[r.item].name,
+  console.table(entries.map(([id, r]) => ({
+    達成条件: r.event, 空腹: playCare[id][0], 幸せ: playCare[id][1], コイン: r.coins, プレゼント: gifts[r.item].name,
   })))
   console.log('残高ゼロから購入までに必要な達成回数')
   console.table(Object.entries(groups).flatMap(([group, catalog]) =>

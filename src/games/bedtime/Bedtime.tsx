@@ -1,4 +1,5 @@
-import { reward } from '../../room/store'
+import { trick } from '../../tricks'
+import { life, reward, useRoom } from '../../room/store'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -15,7 +16,15 @@ let saved = [fresh(), fresh()]
 let night = false
 
 export function Bedtime() {
-  const [children, setChildren] = useState(saved)
+  const looks = useRoom().room.life?.looks
+  const [children, setChildren] = useState(() => {
+    saved = saved.map((child,i) => {
+      const sleeping = looks?.[i ? 'muffin' : 'purin']?.sleeping
+      if (sleeping === undefined || sleeping === (stage(child) === 3)) return child
+      return { ...fresh(), rest:sleeping ? 9 : 0 }
+    })
+    return saved
+  })
   const [dark, setDark] = useState(night)
   const [music, setMusic] = useState(false)
   const [selected, select] = useState(-1)
@@ -27,7 +36,14 @@ export function Bedtime() {
   const drag = useRef<Drag | null>(null)
 
   function update(next: typeof saved) {
-    if (next.some((child, i) => stage(child) === 3 && stage(saved[i]) < 3)) reward('bedtime')
+    next.forEach((child, i) => {
+      const sleeping = stage(child) === 3
+      if (sleeping !== (stage(saved[i]) === 3)) {
+        const who = i ? 'muffin' : 'purin'
+        void life({ op: 'look', who, look: { sleeping } })
+        if (sleeping) reward('bedtime', who)
+      }
+    })
     saved = next
     setChildren(next)
   }
@@ -49,6 +65,7 @@ export function Bedtime() {
   }, [paused, music])
 
   function act(index: number, action: Action, item?: number) {
+    if (action === 'feet' && stage(saved[index]) === 3) trick('laugh')
     update(saved.map((c,i) => i === index ? care(c, action, item) : c))
     play(action === 'feet' ? 'giggle' : action === 'water' ? 'pour' :
       action === 'belly' || action === 'head' ? 'pat' : 'press')

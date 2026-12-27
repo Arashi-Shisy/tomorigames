@@ -1,3 +1,4 @@
+import { repeat } from '../../tricks'
 import { reward } from '../../room/store'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
@@ -73,9 +74,11 @@ export function Shoot() {
     refresh()
     play('press')
   }
+  const surprise = useRef(repeat('shoot', 4, 3500))
   function fire(index: number, id: number) {
     const points = hit(game, index, id, performance.now())
     if (!points) return
+    surprise.current()
     play(points === 30 ? 'coin' : 'pat')
     refresh()
   }

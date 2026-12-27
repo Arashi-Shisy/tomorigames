@@ -1,4 +1,4 @@
-import { friends, places, type Resident, type Room, type Slot, type Furniture } from './model.ts'
+import { residents, friends, places, type Resident, type Room, type Slot, type Furniture } from './model.ts'
 
 export type Visit = { slot: Slot, item: Furniture, phase: 'walk' | 'use' | 'return' }
 export type Visits = Partial<Record<Resident, Visit>>
@@ -13,12 +13,12 @@ export function startVisit(visits: Visits, who: Resident, slot: Slot, furniture:
   return { ...visits, [who]: { slot, item, phase: reduced ? 'use' : 'walk' } }
 }
 
-export function startIdleVisit(visits: Visits, furniture: Room['furniture']): Visits {
-  const idle = friends.filter(who => !visits[who])
+export function startIdleVisit(visits: Visits, furniture: Room['furniture'], looks?: NonNullable<Room['life']>['looks']): Visits {
+  const idle = friends.filter(who => !visits[who] && !looks?.[who]?.sleeping)
   const free = places.filter(slot => furniture[slot] && !occupied(visits, slot))
   if (!idle.length || !free.length) return visits
   const who = idle[Math.floor(Math.random() * idle.length)]
-  const slot = free[Math.floor(Math.random() * free.length)]
+  const slot = free.find(s => furniture[s] === residents[who].seat) ?? free[Math.floor(Math.random() * free.length)]
   return startVisit(visits, who, slot, furniture, false)
 }
 

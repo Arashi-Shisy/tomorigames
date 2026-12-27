@@ -1,4 +1,5 @@
-import { reward } from '../../room/store'
+import { trick } from '../../tricks'
+import { remember, reward } from '../../room/store'
 import { play } from '../../sound'
 import { Terrain } from './terrain'
 import { hillSize, structureShape } from './structures'
@@ -224,6 +225,7 @@ export class SnowWorld {
       if (s.moving) {
         s.moving.x = q.x
         s.moving.y = q.y
+        if (s.moving.size < 53 && s.moving.size + .16 >= 53) trick('snowball')
         s.moving.size = Math.min(53,s.moving.size+.16)
       }
     }
@@ -237,6 +239,7 @@ export class SnowWorld {
     bottom.y = limit(bottom.y-34,196,525)
     bottom.x = limit(bottom.x,80,920)
     this.burst(bottom,36,now)
+    void remember({ kind: 'snow', size: bottom.size })
     this.celebrate('ゆきだるま できた！',now,'snowBuild')
   }
 

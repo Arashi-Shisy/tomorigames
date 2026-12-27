@@ -1,3 +1,4 @@
+import { residents as personalities } from './model'
 import { Friend, picture } from '../games/hide/Art'
 import bear from '../art/kindergarten/bear.webp'
 import flan from '../art/kindergarten/pudding.webp'
@@ -133,17 +134,21 @@ export function Wallet() {
 export function RoomLink() {
   return <>
     <Wallet/>
-    <a className="room-action room-link" href="#/room" aria-label="おへや">
-      <Picture item="house"/>おへや
+    <a className="room-action room-link" href="#/room" aria-label="おうち">
+      <Picture item="house"/>おうち
+    </a>
+    <a className="room-action room-link town-link" href="#/town" aria-label="まち">
+      <Picture item="castle"/>まち
     </a>
   </>
 }
 
 export function RewardNotice({ playing }: { playing: boolean }) {
-  const { reward, status, room, conflict } = useRoom()
+  const { reward, status, room, conflict, issue } = useRoom()
+  const cheer = Object.values(personalities).find(person => person.game === reward)
   const prize = reward && rewards[reward]
   return <div className="room-notice" role="status">
-    {status === 'error' ? 'ほぞん できないよ' : conflict ? 'ほかの ききで つかったよ' : playing && prize &&
-      <span key={room.revision}><Coin/>+{prize.coins} <Picture item={prize.item}/>{items[prize.item].name}</span>}
+    {status === 'error' ? 'ほぞん できないよ' : conflict ? 'ほかの ききで つかったよ' : issue || playing && prize &&
+      <span key={room.revision}>{cheer && cheer.joy} <Coin/>+{prize.coins} <Picture item={prize.item}/>{items[prize.item].name}</span>}
   </div>
 }

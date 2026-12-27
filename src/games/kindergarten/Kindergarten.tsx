@@ -1,3 +1,4 @@
+import { takeProject } from '../../room/projects'
 import { reward } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
@@ -53,7 +54,11 @@ function Goodbye({ lesson, tomorrow }: { lesson: Lesson, tomorrow: () => void })
 let saved: Day | undefined
 
 export function Kindergarten() {
-  const [day, setDay] = useState(() => saved ?? newDay())
+  const [day, setDay] = useState<Day>(() => {
+    const work = takeProject('drawing')
+    const day = saved ?? newDay()
+    return work ? { ...day, scene: 'draw', art: work.strokes, counting: false } : day
+  })
   const [reply, respond] = useState<Lesson['reply']>()
   const [reset, setReset] = useState(false)
   const [session, setSession] = useState(0)
@@ -75,7 +80,7 @@ export function Kindergarten() {
     },
     change(patch, feedback) {
       const next = record(day, patch, feedback?.performed)
-      if (next.stickers.length > day.stickers.length) reward('kindergarten')
+      if (next.stickers.length > day.stickers.length) reward('kindergarten', feedback?.who ?? 'both')
       if (feedback?.sound) play(feedback.sound)
       else if (next.stickers.length > day.stickers.length) play('coin')
       respond(feedback)

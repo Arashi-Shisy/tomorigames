@@ -1,16 +1,19 @@
+import type { Change, Creation } from './life'
 import { createStore, get, keys, update } from 'idb-keyval'
 import { useSyncExternalStore } from 'react'
-import { apply, initial, rewards, type Reward, type Move } from './model'
+import { apply, initial, rewards, type Reward, type Partner, type Move } from './model'
 import { firstPlayer, projected, reconcile, type Reply, type Save } from './sync'
 
 type Status = 'loading' | 'local' | 'saved' | 'error'
-const db = createStore('tomori-games', 'rooms')
-const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tomori-room') : null
+const scope = import.meta.env.VITE_SUPABASE_URL ? ':' + import.meta.env.VITE_SUPABASE_URL : ''
+const db = createStore('tomori-games' + scope, 'rooms')
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('tomori-room' + scope) : null
 const listeners = new Set<() => void>()
-const sessionKey = 'tomori-games.player'
+const sessionKey = 'tomori-games.player' + scope
 const prefix = 'player:'
-let snapshot = { name: '', room: initial, status: 'loading' as Status, reward: null as Reward | null, conflict: false }
+let snapshot = { issue:'', name: '', room: initial, status: 'loading' as Status, reward: null as Reward | null, conflict: false }
 let hideReward = 0
+let hideIssue = 0
 const syncing = new Set<string>()
 
 function publish(change: Partial<typeof snapshot>) {
@@ -55,18 +58,43 @@ export async function move(command: Move) {
   }
 }
 
-export async function reward(game: Reward) {
+export function life(change: Change) {
+  return move({ action: 'life', item: change.op, change })
+}
+
+export async function remember(creation: Creation) {
+  const work = { ...creation, id:newKey(), at:Date.now() }
+  const ok = await life({ op:'save', work })
+  if (!ok && snapshot.status !== 'error') {
+    const issue = JSON.stringify(work).length > 48000 ? 'えが おおきすぎるよ' : 'おもいでが いっぱい！'
+    publish({ issue })
+    clearTimeout(hideIssue)
+    hideIssue = window.setTimeout(() => publish({ issue:'' }), 3500)
+  }
+  return ok
+}
+
+export async function reward(game: Reward, partner?: Partner) {
   const { item } = rewards[game]
   const name = snapshot.name
-  if (await move({ action: 'earn', item, target: game }) && snapshot.name === name) {
+  if (await move({ action: 'earn', item, target: game, partner }) && snapshot.name === name) {
     window.clearTimeout(hideReward)
     publish({ reward: game })
     hideReward = window.setTimeout(() => publish({ reward: null }), 1900)
   }
 }
 
-const endpoint = 'https://iiitsyipxyfqigegparo.supabase.co/rest/v1/rpc/tomori_sync'
-const publishableKey = 'sb_publishable_Tv8hv6s50h27rCpM1uuHYA_33T1Ih3W'
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://iiitsyipxyfqigegparo.supabase.co'
+const endpoint = supabaseUrl + '/rest/v1/rpc/tomori_sync'
+export const publishableKey = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_Tv8hv6s50h27rCpM1uuHYA_33T1Ih3W'
+
+export function encodeTarget(command?: Move) {
+  if (!command) return
+  if (command.action === 'life') return JSON.stringify(command.change)
+  if (command.action === 'place' && command.area) return command.area + ':' + command.target
+  if (command.action === 'earn' && command.partner) return command.target + ':' + command.partner
+  return command.target
+}
 
 async function send(name: string, save: Save, command?: Move): Promise<Reply> {
   const response = await fetch(endpoint, {
@@ -75,7 +103,7 @@ async function send(name: string, save: Save, command?: Move): Promise<Reply> {
       p_name: name, p_device: save.device,
       p_seq: command ? save.ack + 1 : 0,
       p_action: command?.action ?? 'read', p_item: command?.item,
-      p_target: command && 'target' in command ? command.target : undefined,
+      p_target: encodeTarget(command)
     }),
     signal: AbortSignal.timeout(10000),
   })
@@ -117,7 +145,7 @@ async function sync(name: string, pendingOnly = false) {
 }
 
 // Tablets opening Vite over the LAN may lack the secure-context randomUUID API.
-function newKey() {
+export function newKey() {
   if (crypto.randomUUID) return crypto.randomUUID()
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   bytes[6] = (bytes[6] & 15) | 64

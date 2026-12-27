@@ -1,4 +1,4 @@
-import { reward } from '../../room/store'
+import { life, reward } from '../../room/store'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from '../../Icon'
 import { TapButton } from '../../TapButton'
@@ -21,6 +21,7 @@ export function Doctor() {
   const [visit, setVisit] = useState(saved)
   const { index, tool, pattern, color, dressings, pulled, cared } = visit
   const patient = patients[index]
+  const partner = patient.name === 'プリン' ? 'purin' : patient.name === 'マフィン' ? 'muffin' : 'solo'
   const hasThorn = index === 4 && !pulled
   const [leaving, setLeaving] = useState(false)
   const [reaction, setReaction] = useState<Reaction>()
@@ -72,6 +73,9 @@ export function Doctor() {
     switch (tool) {
       case 'plaster':
       case 'wrap': {
+        if (tool === 'plaster' && partner !== 'solo') {
+          void life({ op:'look', who:partner, look:{ plaster:pattern } })
+        }
         const target = snap?.(at) ?? at
         setVisit(previous => {
           const additions = strips.length ? strips :
@@ -162,6 +166,7 @@ export function Doctor() {
   const [x, y] = happy ? patient.smile : patient.position
   const sprite = { '--patient': 'url(' + patient.sheet + ')', '--pose': x + '% ' + y + '%' } as CSSProperties
   const activeTool = tools.find(t => t.id === tool)!
+  const mummy = dressings.filter(strip => strip.pattern === undefined).length >= 8
   const full = dressings.length >= 5 && (!reaction || reaction.tool === 'wrap' || reaction.tool === 'plaster')
   return <main className="doctor" tabIndex={-1} aria-label="おいしゃさん" data-tray={!!choices.length}
     onPointerMove={move} onPointerUp={finish}
@@ -172,7 +177,7 @@ export function Doctor() {
         <svg viewBox="0 0 400 112" preserveAspectRatio="none" aria-hidden="true">
           <path d="M48 91C-6 97-9 27 45 24Q69-3 115 14Q156-5 199 10Q243-4 280 13Q332-4 355 24C410 27 411 98 350 91Q316 105 281 92Q254 103 211 95L193 109L193 96Q143 104 114 92Q76 104 48 91Z" fill="#fffefa" stroke="#793f25" strokeWidth="4"/>
         </svg>
-        {leaving ? 'ありがとう！' : full ? 'いっぱいだね！' : reaction?.text ?? patient.symptom}
+        {leaving ? 'ありがとう！' : mummy ? 'ミイラだぞ〜！' : full ? 'いっぱいだね！' : reaction?.text ?? patient.symptom}
       </h1>
       <div className="dr-seat"/>
       <button key={index} ref={board} className={'dr-patient' + (leaving ? ' dr-leaving' : '')}
@@ -193,7 +198,7 @@ export function Doctor() {
         }}/>
         <span className="dr-body">{!snap && patient.name}</span>
         {!happy && <Symptom index={index}/>}
-        <Layers items={dressings}/>
+        {mummy ? <Layers items={[4,11,18,25,32,60,67,74,81,88,95].map((y,i) => dress({ x:50, y },i))}/> : <Layers items={dressings}/>}
         <Layers items={wrapping}/>
         {hasThorn && <Thorn at={gesture.current?.pulling ? ghost : undefined}/>}
         {!ghost && reaction?.at && reaction.tool &&
@@ -220,7 +225,12 @@ export function Doctor() {
       {dressings.length > 0 && !leaving && <TapButton className="round dr-undo" aria-label="ひとつ もどす"
         onTap={() => {
           cancel()
-          setVisit({ ...visit, dressings: dressings.slice(0, -1) })
+          const left = dressings.slice(0, -1)
+          if (partner !== 'solo' && dressings.at(-1)?.pattern !== undefined) {
+            const plaster = [...left].reverse().find(item => item.pattern !== undefined)?.pattern ?? null
+            void life({ op:'look', who:partner, look:{plaster} })
+          }
+          setVisit({ ...visit, dressings:left })
           setReaction(undefined)
           play('press')
         }}><Icon name="undo"/></TapButton>}
@@ -228,7 +238,7 @@ export function Doctor() {
         cancel()
         setReaction(undefined)
         play('win')
-        if (cared || dressings.length) reward('doctor')
+        if (cared || dressings.length) reward('doctor', partner)
         setLeaving(true)
       }}>おだいじに</TapButton>
     </div>

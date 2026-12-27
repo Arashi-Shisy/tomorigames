@@ -1,3 +1,4 @@
+import { trick } from '../../tricks'
 import { useRef, useState, type PointerEvent } from 'react'
 import { TapButton } from '../../TapButton'
 import { Icon } from '../../Icon'
@@ -7,7 +8,7 @@ import { colors, ingredients, shapes, mixingTurns, type Shop, type Action, type 
 export type Station = { shop: Shop, act: (action: Action) => void }
 
 export function description(dish: Pudding) {
-  return colors[dish.color] + 'の ' + shapes[dish.shape] + 'プリン'
+  return (dish.extra === 4 ? 'おおきな ' : '') + colors[dish.color] + 'の ' + shapes[dish.shape] + 'プリン'
 }
 
 function Tray({ shop, act }: Station) {
@@ -94,9 +95,14 @@ function Recipe({ shop, act }: Station) {
           onTap={() => act({ type: 'shape', index: i })}><Flan dish={{...recipe, shape: i}} /></TapButton>)}
       </div>
     </div>
-    <div className="sample" role="img" aria-label={description(recipe)} key={description(recipe)}>
+    <TapButton className="sample" data-giant={recipe.extra === 4} aria-label="もっと まぜる"
+      onTap={() => {
+        if (recipe.extra === 3) trick('giant')
+        act({ type:'more' })
+      }}>
       <Flan dish={recipe}/>
-    </div>
+      <span>{recipe.extra === 4 ? 'どっかーん！' : 'もっと まぜる'}</span>
+    </TapButton>
     <div className="kitchen-action">
       <TapButton className="shop-button" onTap={() => act({ type: 'finish' })}>できあがり</TapButton>
     </div>
