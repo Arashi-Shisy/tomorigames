@@ -5,7 +5,7 @@
 }
 .welcome {
   color: var(--cocoa);
-  min-height: 400px;
+  --layout-height: 400px;
 }
 .welcome .dog { right: 70%; }
 .welcome .hamster { left: 70%; }

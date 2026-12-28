@@ -1,7 +1,7 @@
 .bedtime {
   display:grid;
   grid-template-rows: 1fr clamp(118px,20dvh,18vw);
-  min-height: 500px;
+  --layout-height: 500px;
   color:var(--cocoa);
   background:#aca7ef;
 }
@@ -101,7 +101,7 @@
   .bed-speech { bottom:73% }
 }
 @media (max-width:620px) {
-  .bedtime { min-height:660px; grid-template-rows:1fr 225px }
+  .bedtime { --layout-height:660px; grid-template-rows:1fr 225px }
   .bed-speech, .bed-side + .bed-side .bed-speech { bottom:64%; font-size:12px }
   .bed-speech span { padding:.25em .45em }
   .bed-friend, .bed-side + .bed-side .bed-friend { height:50% }

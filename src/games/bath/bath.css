@@ -3,7 +3,7 @@
   --side: max(var(--edge), env(safe-area-inset-left));
   color: var(--cocoa);
   background: #cdf1cf url('../../art/bath/wall.webp') center top / cover no-repeat;
-  min-height: 540px;
+  --layout-height: 540px;
   display: grid;
   grid-template-rows: 1fr var(--shelf);
 }
@@ -131,7 +131,7 @@
 @media (max-aspect-ratio: 6/5), (max-width: 759px) {
   .bath {
     --shelf: clamp(220px, 31dvh, 42vw);
-    min-height: calc(50vw + var(--shelf) + 140px);
+    --layout-height: calc(50vw + var(--shelf) + 140px);
   }
   .bath-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .bath-tools button { font-size: clamp(16px, 2.35vw, 26px); }
@@ -140,7 +140,7 @@
   .bath-board { width: 100%; }
 }
 @media (max-width: 600px) {
-  .bath { min-height: calc(64vw + var(--shelf) + 130px); background-size: auto 75%; }
+  .bath { --layout-height: calc(64vw + var(--shelf) + 130px); background-size: auto 75%; }
   .bath-call { font-size: 19px; }
   .bath-tools button:nth-child(5), .bath-tools button:nth-child(6) { letter-spacing: -.15em; }
   .bath-tools span { padding-inline: 3px; }

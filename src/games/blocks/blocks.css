@@ -407,7 +407,7 @@
 @media (orientation: landscape) and (max-height: 440px), (orientation: landscape) and (max-width: 480px) {
   .blocks {
     --side: min(var(--room) - 156px, max(184px, 100dvh - var(--head) - var(--bottom)));
-    min-height: 300px;
+    --layout-height: 300px;
   }
   .blocks h1 { display: none; }
   .block-play {

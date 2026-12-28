@@ -2,7 +2,7 @@
   --gold: #ffda44;
   --side: max(var(--edge), env(safe-area-inset-left));
   --low: max(var(--edge), env(safe-area-inset-bottom));
-  min-height: 550px;
+  --layout-height: 550px;
   /* Continue the last sliver of floor below the play area, behind the controls. */
   background: var(--color-bg) var(--scene) center bottom / 100% 300% no-repeat;
   color: var(--cocoa);
@@ -266,7 +266,7 @@
   .hs-controls button { height: 8vw; }
 }
 @media (max-width: 700px) {
-  .hide-game { min-height: 660px; }
+  .hide-game { --layout-height: 660px; }
   .hs-controls { font-size: clamp(16px, 3.7vw, 20px); flex-wrap: wrap; justify-content: center; }
   .hs-controls .hs-action { order: 1; }
   .hs-controls button { padding-inline: .42em; }

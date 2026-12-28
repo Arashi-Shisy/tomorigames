@@ -5,7 +5,7 @@
   color: var(--cocoa);
   display: grid;
   place-items: center;
-  min-height: min(75vw, 540px);
+  --layout-height: min(75vw, 540px);
   -webkit-touch-callout: none;
 }
 .sorting::before {
@@ -246,13 +246,13 @@
   .sort-pocket button { height: max(100%,var(--tap-min)); }
 }
 @media (min-width: 640px) and (max-width: 799px) and (max-height: 660px) {
-  .sorting { min-height: max(75vw, 612px); }
+  .sorting { --layout-height: max(75vw, 612px); }
   .sorting::before { top: calc(50% + 10.725vw); }
 }
 @media (max-width: 639px) {
   .sorting {
     --tray-h: 300px;
-    min-height: calc(75vw + 164px + var(--tray-h));
+    --layout-height: calc(75vw + 164px + var(--tray-h));
     padding: 132px 0 calc(var(--tray-h) + 32px);
   }
   .sorting::before { top: calc(50% + 10.725vw + 50px - var(--tray-h) / 2); }

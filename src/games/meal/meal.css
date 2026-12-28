@@ -7,7 +7,7 @@
   --table: 62%;
   --coat: 0 4px 0 #7c321833;
   background: #ffdf91 url('../../art/meal/room.webp') center / 100% 100% no-repeat;
-  min-height: 530px;
+  --layout-height: 530px;
   color: var(--cocoa);
   -webkit-touch-callout: none;
 }
@@ -280,10 +280,10 @@
 @media (max-width: 680px) {
   .meal {
     --dial: min(43vw, 158px);
-    min-height: 820px;
+    --layout-height: 820px;
     background-size: auto 100%;
   }
-  .meal[data-mode=setup] { min-height: 562px; }
+  .meal[data-mode=setup] { --layout-height: 562px; }
   .meal-setup { --dial: min(56vw, 42dvh); padding-top: calc(var(--top) + var(--round)); }
   .meal-setup h1 { font-size: min(8.5vw, 41px); }
   .meal-picker { gap: var(--space-3); }
@@ -315,7 +315,7 @@
   .meal-medal { --dial: min(46vw, 188px); margin: 6dvh auto 0; padding-top: calc(var(--dial) * .12); }
 }
 @media (max-width: 680px) and (max-height: 820px) {
-  .meal { min-height: 740px; --dial: 136px; }
+  .meal { --layout-height: 740px; --dial: 136px; }
   .meal-controls .meal-dial { top: 13%; }
   .meal-plate { width: min(84%, 300px); }
   .meal-bubble { bottom: 59.5%; font-size: 16px; }

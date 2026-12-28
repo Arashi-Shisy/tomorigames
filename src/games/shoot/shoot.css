@@ -3,7 +3,7 @@
   display: grid;
   grid-template-rows: var(--round) 12px minmax(0, 1fr) clamp(62px, 10vmin, 120px);
   gap: var(--gap);
-  min-height: 560px;
+  --layout-height: 560px;
   padding: var(--top) var(--right) max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
   background: #17326e url('../../art/blocks/cosmos.webp') center / cover;
   color: var(--paper);
@@ -111,7 +111,7 @@
   @keyframes shoot-score { to { transform: translateY(-32%); opacity: .45; } }
 }
 @media (max-width: 560px) {
-  .shoot { grid-template-rows: 56px 56px 10px minmax(0,1fr) 60px; min-height: 660px; }
+  .shoot { grid-template-rows: 56px 56px 10px minmax(0,1fr) 60px; --layout-height: 660px; }
   .shoot header { grid-row: 2; font-size: 16px; gap: 8px; }
   .shoot header > * { padding-inline: .4em; }
   .shoot .shoot-stop { padding: 0; }

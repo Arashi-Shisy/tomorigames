@@ -85,11 +85,19 @@ main {
   position: relative;
   height: 100vh;
   height: 100dvh;
-  min-height: 340px;
+  /* 各画面の最低高さを保ち、表示域を超えるときだけ全体を縮小する。
+     tan(atan2(a,b)) は長さ同士の割り算 a / b に相当する。 */
+  min-height: var(--layout-height, 0px);
+  --fit: min(1, tan(atan2(100dvh, var(--layout-height, 100dvh))));
+  zoom: var(--fit);
   overflow: hidden;
   outline: none;
   user-select: none;
   -webkit-user-select: none;
+}
+/* 共通ボタンは音ボタンと同じ寸法に保ち、ドラッグ中の絵は指の座標に合わせる。 */
+main :is(.home, .reset, .kg-ghost, .bed-ghost, .factory-ghost, .sort-drag, .block-ghost) {
+  zoom: calc(1 / var(--fit));
 }
 .cover {
   background: #ffefbd url('../art/meadow.webp') center / 100% 100% no-repeat;

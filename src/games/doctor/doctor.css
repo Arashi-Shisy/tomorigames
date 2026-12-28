@@ -4,7 +4,7 @@
   --size: min(44vw, 59dvh);
   --kit: url('../../art/doctorTools.webp');
   --wood: url('../../art/clinic.webp');
-  min-height: 570px;
+  --layout-height: 570px;
   display: grid;
   grid-template-rows: 1fr var(--desk);
   color: var(--cocoa);
@@ -225,7 +225,7 @@
     --desk: clamp(144px, 20dvh, 23vw);
     --tray: clamp(174px, 21vw, 220px);
     --size: min(68vw, max(300px, 100dvh - var(--desk) - var(--tray) - 140px));
-    min-height: calc(440px + var(--tray) + var(--desk));
+    --layout-height: calc(440px + var(--tray) + var(--desk));
   }
   .dr-bubble { height: min(14vw, 13dvh); top: 3%; }
   .dr-patient, .dr-drag-area { bottom: var(--tray); }
@@ -249,7 +249,7 @@
     --desk: 224px;
     --tray: 84px;
     --size: clamp(210px, 100dvh - var(--desk) - var(--tray) - 174px, 76vw);
-    min-height: calc(384px + var(--tray) + var(--desk));
+    --layout-height: calc(384px + var(--tray) + var(--desk));
   }
   .doctor[data-tray=true] { --tray: 306px; }
   .dr-bubble { top: calc(var(--top) + var(--round) + 6px); height: 74px; width: min(88vw,360px); font-size: min(6.2vw, 26px); }

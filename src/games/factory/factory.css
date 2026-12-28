@@ -7,7 +7,7 @@
   --brass: #994c16;
   display: grid;
   grid-template-rows: calc(var(--top) + var(--round)) 1fr 20% 11% 7% max(160px, 27%);
-  min-height: 568px;
+  --layout-height: 568px;
   background: var(--color-bg) url('../../art/factory/room.webp') center / 100% 100% no-repeat;
   color: var(--cocoa);
   -webkit-touch-callout: none;
@@ -356,6 +356,10 @@
 @keyframes factory-cheer { 50% { transform: translateY(-7%); } }
 @keyframes factory-sway { 25% { transform: rotate(6deg); } 75% { transform: rotate(-6deg); } }
 
+@media (min-width: 701px) and (max-height: 460px) {
+  /* 縮小しても右上のリセットと開始ボタンの間を空ける。 */
+  .factory-go { align-self: end; margin-bottom: var(--space-3); }
+}
 @media (max-aspect-ratio: 11/10) {
   .factory-counter { margin: 0 4%; grid-template-columns: 28% 43% 25%; }
   .factory-station { height: min(100%, 20vw); }
@@ -365,7 +369,7 @@
   .factory-friends { align-self: center; height: 21vw; }
 }
 @media (max-width: 700px) {
-  .factory { min-height: 940px; grid-template-rows: 160px 1fr 13% 10% 6% 308px; }
+  .factory { --layout-height: 940px; grid-template-rows: 160px 1fr 13% 10% 6% 308px; }
   .factory-modes { margin-bottom: 4px; }
   .factory-counter { grid-template-columns: 34% 64%; grid-template-rows: minmax(0, 1fr) 56px; gap: 12px 2%; padding: 12px 0; }
   .factory-bubble { height: 100%; max-height: 160px; }

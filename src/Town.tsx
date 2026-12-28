@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from './Icon'
 import { Avatar, GiftIcon, Picture, Wallet } from './room/Art'
 import { Meters } from './room/Stage'
@@ -50,7 +50,7 @@ export function Town({ house }: { house: Household }) {
       invite.current?.showModal()
     }
   }, [name])
-  const [scale, resize] = useState(1)
+  const [{scale, viewWidth}, resize] = useState({scale:1, viewWidth:0})
   const [tomori, move] = useState(position)
   const [dragging, drag] = useState(false)
   const [hint, showHint] = useState(false)
@@ -71,13 +71,12 @@ export function Town({ house }: { house: Household }) {
     const right = node.scrollWidth - node.clientWidth - node.scrollLeft < 2
     setEnds(old => old.left === left && old.right === right ? old : { left, right })
     const x = position.x * scale - node.scrollLeft
-    const y = position.y * scale - node.scrollTop
-    setAway(x < 32 || x > node.clientWidth - 32 || y < 32 || y > node.clientHeight + 32)
+    setAway(x < 32 || x > node.clientWidth - 32)
   }
   useLayoutEffect(() => {
     const node = viewport.current!
     const observer = new ResizeObserver(() => {
-      resize(Math.max(.74, node.clientHeight / height, node.clientWidth / width))
+      resize({scale:node.clientHeight / height, viewWidth:node.clientWidth})
     })
     const onMotion = () => reduce(motion.matches)
     observer.observe(node)
@@ -89,9 +88,9 @@ export function Town({ house }: { house: Household }) {
   }, [])
   useLayoutEffect(() => {
     const node = viewport.current!
-    node.scrollTo(position.x * scale - node.clientWidth / 2, position.y * scale - node.clientHeight / 2)
+    node.scrollTo(position.x * scale - node.clientWidth / 2, 0)
     limits()
-  }, [scale])
+  }, [scale, viewWidth])
 
   function pan(delta: number) {
     const node = viewport.current!
@@ -100,7 +99,7 @@ export function Town({ house }: { house: Household }) {
   function locate() {
     const node = viewport.current!
     node.scrollTo({ left:position.x*scale - node.clientWidth/2,
-      top:position.y*scale - node.clientHeight/2, behavior:reduced ? 'instant' : 'smooth' })
+      behavior:reduced ? 'instant' : 'smooth' })
   }
   function point(event: {clientX:number,clientY:number}) {
     const rect = map.current!.getBoundingClientRect()
@@ -205,8 +204,8 @@ export function Town({ house }: { house: Household }) {
   }
   return <main className="town" tabIndex={-1} aria-label="みんなの まち">
     <div ref={viewport} className="town-scroll" onScroll={limits}>
-      <div style={{width:width*scale,height:height*scale,overflow:'clip'}}>
-        <div ref={map} className="town-map" style={{width,height,transform:'scale('+scale+')'}}
+      <div style={{width:width*scale,height:'100%',marginInline:'auto',overflow:'clip'}}>
+        <div ref={map} className="town-map" style={{width,height,'--map-scale':scale} as CSSProperties}
           onClick={event => {
             if (event.target !== event.currentTarget) return
             const target = point(event)

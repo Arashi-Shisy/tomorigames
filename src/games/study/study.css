@@ -16,7 +16,7 @@
   grid-template-rows: var(--round) minmax(0,1fr) clamp(80px, 14vmin, 170px);
   gap: clamp(14px, 2.6vmin, 36px);
   padding: var(--top) var(--right) var(--bottom) var(--left);
-  min-height: 600px;
+  --layout-height: 600px;
   background-color: #a5e3d8;
   background-image: linear-gradient(to right, #ffffff40 50%, transparent 50%),
     linear-gradient(to bottom, #ffffff40 50%, transparent 50%);
@@ -373,7 +373,7 @@
 }
 .learn-maze button:focus-visible { outline-offset: -7px; }
 /* Reserve eleven full touch targets when the longer maze runs vertically. */
-.learn:has(.learn-maze.tall) { min-height: calc(688px + 40vmin); }
+.learn:has(.learn-maze.tall) { --layout-height: calc(688px + 40vmin); }
 .learn-maze.tall { width: min(100% - var(--wall), 72cqh); }
 .learn-maze img { height: 94%; width: 49%; position: absolute; }
 .learn-maze img:only-of-type { width: 94%; }
@@ -440,8 +440,8 @@
   .learn-menu-button { font-size: 18px; padding-inline: .65em; }
 }
 @media (max-width: 760px) {
-  .learn:has(.learn-maze) { min-height: 800px; }
-  .learn:has(.learn-maze.tall) { min-height: 1010px; }
+  .learn:has(.learn-maze) { --layout-height: 800px; }
+  .learn:has(.learn-maze.tall) { --layout-height: 1010px; }
   .learn-menu-button { font-size: 16px; padding-inline: .55em; }
   .learn h1 { font-size: 22px; }
   .learn-genres { grid-template-columns: repeat(2, 1fr); }
@@ -459,7 +459,7 @@
     --right: max(var(--edge), env(safe-area-inset-right));
   }
   .learn {
-    min-height: 800px;
+    --layout-height: 800px;
     grid-template-rows: 104px 1fr 136px;
     gap: 12px;
   }

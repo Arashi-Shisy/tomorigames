@@ -13,7 +13,7 @@
   grid-template-rows: var(--round) minmax(0, 1fr) var(--tools) var(--shelf);
   gap: var(--gap);
   padding: var(--top) var(--right) var(--bottom) var(--left);
-  min-height: 560px;
+  --layout-height: 560px;
   background: #ffdd9e;
   color: var(--cocoa);
   font-size: var(--label);
@@ -514,7 +514,7 @@
   .kg-pots span { padding-inline: .25em; }
 }
 @media (max-width: 760px) {
-  .kg { --shelf: 182px; min-height: 720px; }
+  .kg { --shelf: 182px; --layout-height: 720px; }
   .kg-hint { font-size: 18px; padding-inline: .6em; }
   .kg-shelf button { flex-direction: column; padding: 2px 0; }
   .kg-shelf img:first-child { height: 60%; width: 100%; }
@@ -530,7 +530,7 @@
 @media (max-width: 620px) {
   /* Stack the props above the pupils when zoom or a narrow phone leaves no side space. */
   .kg {
-    min-height: 842px;
+    --layout-height: 842px;
     --shelf: 206px;
     --tools: 112px;
     grid-template-rows: 118px minmax(0, 1fr) var(--tools) var(--shelf);
@@ -545,7 +545,7 @@
   .kg-action svg { width: 1em; }
   .kg[data-scene=music], .kg[data-scene=draw], .kg[data-scene=lunch], .kg[data-scene=hello] {
     --tools: 157px;
-    min-height: 910px;
+    --layout-height: 910px;
   }
   .kg:is([data-scene=music],[data-scene=draw],[data-scene=lunch],[data-scene=hello]) .kg-tools {
     grid-auto-flow: row;

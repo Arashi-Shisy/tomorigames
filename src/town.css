@@ -1,7 +1,7 @@
 .town { background:#c4ed8b; color:var(--cocoa); }
-.town-scroll { position:absolute; inset:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:none; }
+.town-scroll { position:absolute; inset:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior:contain; scrollbar-width:none; }
 .town-scroll::-webkit-scrollbar { display:none; }
-.town-map { position:relative; transform-origin:0 0; }
+.town-map { position:relative; transform-origin:0 0; transform:scale(var(--map-scale)); }
 .streets,.streets > svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .hills { position:absolute; top:0; bottom:0; width:50%; left:25%; background:url('./art/town/meadow.webp') center/100% 100%; }
 .hills:nth-child(2) { left:-25%; transform:scaleX(-1); }
@@ -48,6 +48,11 @@
 .facility[data-arriving=true] img { filter:drop-shadow(0 0 6px white); }
 .facility:active img { translate:0 4px; }
 .traveler,.neighbor { position:absolute; width:100px; height:100px; border-radius:48%; }
+/* 地図を縮小しても住人とともりを指で選べるようにする。 */
+.traveler::after,.neighbor::after {
+  content:''; position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:calc(var(--tap-min) / var(--map-scale)); aspect-ratio:1;
+}
 .neighbor {
   top:40px; left:0; offset-anchor:50% 100%; offset-rotate:0deg;
   animation:stroll linear infinite alternate;
