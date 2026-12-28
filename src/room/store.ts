@@ -1,3 +1,5 @@
+import { picnicTable, type Plates } from './picnic'
+import type { Resident } from './model'
 import { bakedItem, type Batch } from './market'
 import { items } from './balance'
 import type { Change, Creation } from './life'
@@ -40,6 +42,11 @@ async function refresh(name: string) {
 
 export function move(command: Move) {
   return enqueue([command])
+}
+
+export function picnic(guests: Resident[], plates: Plates) {
+  const { meals } = picnicTable(snapshot.room.bag,guests,plates)
+  return meals.length ? enqueue(meals) : Promise.resolve(false)
 }
 
 export function buyMany(command: Extract<Move,{action:'buy'}>, count: number) {

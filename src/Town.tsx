@@ -154,10 +154,7 @@ export function Town({ house }: { house: Household }) {
   function enter(id: string) {
     if (id === 'hide') house.call(guest,'living')
     const place = places.find(p => p.id === (id === 'hide' ? 'room' : id))!
-    if (id === 'ride') {
-      go({x:place.x,y:street(place.x,place.row)+44})
-      return ride(true)
-    }
+
     position = { x:place.x, y:street(place.x,place.row)+44 }
     play('press')
     location.hash = id === 'hide' ? '#/hide/' + guest : '#/' + id
@@ -260,12 +257,7 @@ export function Town({ house }: { house: Household }) {
             const resident = neighbors.find(who => id === 'visit/' + who)
             return <button key={id} className="facility" style={{left:x,top:y}} data-place={id} data-arriving={id === arrival}
               onClick={() => enter(id)}>
-              {id === 'ride' ? <svg viewBox="0 0 200 170" aria-hidden="true" stroke="#713821" strokeWidth="5">
-                <rect x="26" y="13" width="12" height="139" rx="6" fill="#fff5cf"/>
-                <rect x="4" y="6" width="58" height="60" rx="12" fill="#59c4e4"/>
-                <path d="M25 51V20h10a10 10 0 0 1 0 20H25" fill="none" stroke="white" strokeWidth="8" strokeLinecap="round"/>
-                <g transform="translate(44 52) scale(.76)"><Car/></g>
-              </svg> : <img src={drawing(resident ? 'room' : id === 'market' ? 'shop' : id)} alt="" draggable={false}/>}
+              <img src={drawing(resident ? 'room' : id === 'market' ? 'shop' : id === 'park' ? 'hide' : id)} alt="" draggable={false}/>
               {resident && <i className="town-portrait"><Avatar who={resident}/></i>}
               {id === 'market' && <i className="town-portrait"><Picture item="flan"/></i>}
               <span>{title}</span>

@@ -1,0 +1,76 @@
+.park {
+  color:var(--cocoa); background:#c3ee83 url('../art/hide/scene1.webp') center/100% 100%;
+  font-size:clamp(16px,2.7vmin,30px);
+}
+.park h1,.park > p {
+  position:absolute; margin:0; left:50%; translate:-50%; white-space:nowrap;
+  padding:.3em 1em; background:#fff6dc; border:var(--rim) solid; border-radius:2em;
+  z-index:1; pointer-events:none;
+}
+.park h1 { top:var(--top); font-size:1.24em; background:#ffdf68; box-shadow:0 4px #a86728; }
+.park > p { bottom:15%; font-size:.96em; }
+.park .home { z-index:2; }
+.park-field { position:absolute; inset:0; }
+.park-seat { position:absolute; translate:-50% -100%; width:min(18vw,23dvh); height:23%; transition:left .48s, top .48s; }
+.park-friend { container-type:size; align-items:flex-end; width:100%; height:100%; position:relative; display:flex; justify-content:center; }
+.park-friend::before { content:''; position:absolute; bottom:-4%; width:78%; height:14%; border-radius:50%; background:#55732e55; }
+.park-friend[aria-pressed=true]::before { background:#ffec6e; outline:4px solid white; }
+.park-friend > :is(.hs-friend,.room-picture) { position:relative; width:100%; height:100%; object-position:center bottom; }
+.park-friend > .hs-friend { width:min(100cqh,100cqw); height:min(100cqh,100cqw); }
+.park-friend .care-signs { position:absolute; top:0; left:70%; font-size:clamp(12px,1.8vmin,22px); }
+.park-seat:nth-child(3n) .care-signs { left:auto; right:70%; }
+.park-ball {
+  position:absolute; translate:-50% -50%; width:max(56px,10vmin); aspect-ratio:1;
+  border-radius:50%; border:var(--rim) solid; transition:left .55s,top .55s,rotate .55s;
+  background:radial-gradient(circle at 35% 20%,white 0 6%,transparent 10%),radial-gradient(circle,#fff6ce 0 17%,transparent 19%),conic-gradient(#ff776d 60deg,#ffe07a 60deg 120deg,#75ccf2 120deg 180deg,#ff776d 180deg 240deg,#ffe07a 240deg 300deg,#75ccf2 300deg);
+  box-shadow:inset -5px -7px #92400826, 0 7px #5673304d;
+}
+.park nav { position:absolute; bottom:var(--edge); width:100%; display:flex; align-items:center; justify-content:center; gap:1.5vw; }
+.park nav .room-action { height:10dvh; min-height:56px; font-size:clamp(15px,2.6vmin,28px); max-width:30%; flex:0 1 auto; padding:0 1em; }
+.park nav .pink { max-width:54%; }
+.park nav .room-action:disabled { opacity:.58; }
+.park nav i,.picnic {
+  background-color:#fff8df;
+  background-image:linear-gradient(90deg,#ff5b6366 50%,transparent 50%),linear-gradient(#ff5b6366 50%,transparent 50%);
+  background-size:7vmin 7vmin; border:var(--rim) solid #9e462c;
+}
+.park nav i { width:2em; height:1.55em; border-radius:.35em; background-size:.7em .7em; }
+.picnic {
+  position:absolute; top:35%; left:50%; translate:-50%; width:min(85vw,110dvh); height:40%;
+  border-radius:5vmin; box-shadow:inset 0 0 0 6px #fff9e9,0 8px #9e462c88;
+  display:flex; flex-wrap:wrap; justify-content:space-evenly; align-content:center;
+}
+.picnic .park-seat {
+  position:relative; translate:0 -13%; width:32%; height:110%;
+  display:flex; flex-direction:column; align-items:center;
+}
+.picnic .park-friend { height:57%; width:78%; }
+.picnic-plate {
+  display:grid; place-items:center; width:min(17dvh,19vw); height:40%; background:#fffdf2;
+  border:var(--rim) solid; border-radius:50%; font-size:2em; color:var(--cocoa);
+  box-shadow:inset 0 0 0 6px #b2e1ec,0 5px #a9503377; position:relative;
+}
+.picnic-plate > .room-picture { position:absolute; width:78%; height:83%; top:6%; left:11%; }
+.picnic[data-large=true] { top:19%; height:57%; }
+.picnic[data-large=true] .park-seat { height:49%; translate:0 -3%; }
+.picnic[data-large=true] .picnic-plate { width:min(14dvh,17vw); font-size:1.25em; }
+.park-menu h2::before { display:none; }
+.park-menu h2 { padding:.24em 1.3em; }
+.park-menu a { display:inline-block; padding:1em; background:#ffdf68; border-radius:2em; }
+@media(max-aspect-ratio:1/1) {
+  .park { background-size:auto 100%; }
+  .park-seat { height:17%; width:21vw; }
+  .picnic { width:94vw; }
+  .picnic .park-friend { width:90%; }
+  .picnic-plate { height:min(19vw,40%); }
+  .park-friend .care-signs { left:50%; top:-6%; translate:-50%; }
+  .park-seat:nth-child(3n) .care-signs { right:auto; left:50%; }
+  .park nav .room-action { padding:0 .5em; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .picnic-plate[data-eating=true] > * { animation:park-bite 1.35s ease-in forwards; }
+  @keyframes park-bite { 45% { translate:0 -85%; scale:.8; } 100% { translate:0 -95%; scale:0; } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .park-seat,.park-ball { transition:none; }
+}

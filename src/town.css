@@ -25,7 +25,6 @@
 .town-ride svg { width:2.7em; }
 .town-ride[aria-pressed=true] { background:#ffdf58; }
 .town-ride:disabled { visibility:hidden; }
-.facility[data-place=ride] svg { width:88%; margin-bottom:18px; }
 .traveler[data-driving=true] { width:160px; height:124px; }
 .traveler[data-driving=true][data-walking=true] { transition-duration:.2s; }
 .traveler[data-driving=true] > img { position:absolute; left:18%; bottom:22%; width:52%; height:78%; animation:none; }

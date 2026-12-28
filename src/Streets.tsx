@@ -14,7 +14,7 @@ const upper = [
   ['shoot','うちゅうセンター'], ['snow','ゆきやま'], ['kindergarten','ようちえん'],
   ['visit/purin','プリンの いえ'], ['pudding','プリンこうじょう'], ['room','おうち'],
   ['factory','おかしこうじょう'], ['visit/muffin','マフィンの いえ'],
-  ['ride','くるまのりば'], ['sorting','しわけセンター'], ['visit/zebra','シマウマの いえ'],
+  ['park','こうえん'], ['sorting','しわけセンター'], ['visit/zebra','シマウマの いえ'],
 ]
 const lower = [
   ['bedtime','おひるねのもり'], ['blocks','つみきひろば'], ['visit/elephant','ゾウの いえ'],

@@ -1,4 +1,5 @@
 import { useGuests } from './room/useGuests'
+import { Park } from './room/Park'
 import { Town } from './Town'
 import { TrickShow } from './TrickShow'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -79,12 +80,12 @@ function App() {
   const recipient = neighbors.find(who => route === '#/visit/' + who)
   const market = route === '#/market' || !!recipient
   const study = route === '#/study'
-  const town = !market && !study && !game && !['#/parent', '#/room', '#/shop', '#/games'].includes(route) && (route !== '#/login' || !!player)
+  const town = !market && !study && !game && !['#/park', '#/parent', '#/room', '#/shop', '#/games'].includes(route) && (route !== '#/login' || !!player)
   useEffect(() => {
     const onRoute = () => {
       const next = currentRoute()
       setRoute(next)
-      if (['', '#/', '#/room', '#/shop', '#/town', '#/market', '#/pudding'].includes(next) || next.startsWith('#/visit/')) void syncRoom()
+      if (['', '#/', '#/room', '#/shop', '#/town', '#/market', '#/park', '#/pudding'].includes(next) || next.startsWith('#/visit/')) void syncRoom()
       const index = games.findIndex(item => next === '#/' + item.id)
       if (index >= 0) setPage(index)
     }
@@ -93,7 +94,7 @@ function App() {
   }, [])
   useEffect(() => {
     const titles: Record<string,string> = {
-      '#/room':'おへや', '#/shop':'おみせ', '#/study':'おべんきょう', '#/market':'じぶんの おみせ',
+      '#/park':'こうえん', '#/room':'おへや', '#/shop':'おみせ', '#/study':'おべんきょう', '#/market':'じぶんの おみせ',
     }
     const title = town ? 'みんなの まち'
       : route === '#/parent' ? '保護者の方へ'
@@ -107,7 +108,7 @@ function App() {
   return <>
     {!player && route !== '#/parent' && <Login town={town}/>}
     {town ? <Town house={house}/> : route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> :
-      !player ? null : market ? <Market key={recipient ?? 'market'} recipient={recipient}/> : study ? <Study/> : game ? <game.Screen /> :
+      !player ? null : route === '#/park' ? <Park key={player}/> : market ? <Market key={recipient ?? 'market'} recipient={recipient}/> : study ? <Study/> : game ? <game.Screen /> :
       route === '#/room' || route === '#/shop' ? <Room house={house} shop={route === '#/shop'}/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>
