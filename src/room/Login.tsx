@@ -6,7 +6,7 @@ import { firstPlayer, playerName } from './sync'
 import { login, rememberedPlayer, switchPlayer, useRoom } from './store'
 import './login.css'
 
-export function Login() {
+export function Login({ town }: { town: boolean }) {
   const [remembered] = useState(rememberedPlayer)
   const [value, setValue] = useState(remembered || firstPlayer)
   const [busy, setBusy] = useState(!!remembered)
@@ -16,6 +16,7 @@ export function Login() {
     setBusy(true)
     try {
       await login(name)
+      if (location.hash === '#/login') location.replace('#/')
     } catch {
       setError('もういちど おしてね')
       setBusy(false)
@@ -38,8 +39,10 @@ export function Login() {
     void enter(name)
   }
 
+  if (town) return null
   return <main className="cover welcome" tabIndex={-1}>
     <a className="parent-link" href="#/parent">保護者の方へ</a>
+    <a className="login-town" href="#/">まちへ もどる</a>
     <h1><img src={logo} alt="ともりGames"/></h1>
     <div className="host dog" role="img" aria-label="てをふる プリン"/>
     <div className="host hamster" role="img" aria-label="つみきに のった マフィン"/>
@@ -58,6 +61,7 @@ export function Login() {
 
 export function PlayerButton() {
   const { name } = useRoom()
+  if (!name) return <a className="player-button" href="#/login">おなまえ</a>
   return <button className="player-button" onClick={switchPlayer}
     aria-label={name + ' おなまえを かえる'}>
     <svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" strokeWidth="3" fill="#ffde63">

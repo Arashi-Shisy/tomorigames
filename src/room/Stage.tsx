@@ -52,7 +52,7 @@ export function displayName(who: Resident, player: string) {
   return who === 'tomori' ? player : residents[who].name
 }
 
-function Meters({ room, who }: { room: Room, who: Resident }) {
+export function Meters({ room, who }: { room: Room, who: Resident }) {
   const { hunger, happiness } = condition(room, who)
   return <span className="room-meters">
     <label>おなか<progress max="100" value={100 - hunger} aria-label="おなかの いっぱいぐあい"/></label>
@@ -116,12 +116,23 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
   const here = { ...groups, [area]: [...groups[area], 'tomori' as const] }
   const [allVisits, setVisits] = useState<Visits>(() => settle({}, home, here, true, true))
   const [previousArea, setPreviousArea] = useState(area)
-  if (previousArea !== area) {
-    setPreviousArea(area)
-    setVisits(settle({ ...allVisits, tomori: undefined }, home, here, true, true))
+  // A guest changing rooms also releases the furniture in their old room.
+  const [previousGroups, setPreviousGroups] = useState(groups)
+  if (previousGroups !== groups) setPreviousGroups(groups)
+  const departed = household.filter(who => allVisits[who] && who !== 'tomori' &&
+    (Object.keys(previousGroups) as Area[]).some(key => previousGroups[key].includes(who) && !groups[key].includes(who)))
+  if (departed.length || previousArea !== area) {
+    const remaining = { ...allVisits }
+    for (const who of departed) delete remaining[who]
+    if (previousArea !== area) {
+      setPreviousArea(area)
+      delete remaining.tomori
+      setVisits(settle(remaining, home, here, true, true))
+    } else setVisits(remaining)
   }
   const [left, right] = groups[area]
-  const friends: Resident[] = right ? [left, 'tomori', right] : [left, 'tomori']
+  const friends: Resident[] = [...groups[area]]
+  friends.splice(1, 0, 'tomori')
   const visits: Visits = {}
   for (const who of friends) if (allVisits[who]) visits[who] = allVisits[who]
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -175,7 +186,8 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
     {household.map(who => {
       const trip = allVisits[who]
       if (!trip) return null
-      const location = who === 'tomori' ? area : (Object.keys(groups) as Area[]).find(key => groups[key].includes(who))!
+      const location = who === 'tomori' ? area : (Object.keys(groups) as Area[]).find(key => groups[key].includes(who))
+      if (!location) return null
       return <VisitTimer key={who} audible={location === area} who={who} visit={trip} reduced={reduced} setVisits={setVisits}
         removed={layout(home, location)[trip.slot] !== trip.piece}/>
     })}

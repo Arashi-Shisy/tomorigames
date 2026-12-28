@@ -1,3 +1,4 @@
+import { useGuests } from './room/useGuests'
 import { Town } from './Town'
 import { TrickShow } from './TrickShow'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -71,11 +72,13 @@ function currentRoute() {
 
 function App() {
   const player = usePlayer()
+  const house = useGuests()
   const [route, setRoute] = useState(currentRoute)
   const [sound, changeSound] = useState(true)
   const [page, setPage] = useState(() => Math.max(0, games.findIndex(item => route === '#/' + item.id)))
   const game = games.find(item => route === '#/' + item.id)
   const entry = games[page]
+  const town = !game && !['#/parent', '#/room', '#/shop', '#/games'].includes(route) && (route !== '#/login' || !!player)
   useEffect(() => {
     const onRoute = () => {
       const next = currentRoute()
@@ -88,14 +91,16 @@ function App() {
     return () => window.removeEventListener('hashchange', onRoute)
   }, [])
   useEffect(() => {
-    const title = route === '#/parent' ? '保護者の方へ' : !player ? 'おなまえをおしえてね' : route === '#/town' ? 'みんなの まち' : route === '#/room' ? 'おへや' : route === '#/shop' ? 'おみせ' : game?.title
+    const title = town ? 'みんなの まち' : route === '#/parent' ? '保護者の方へ' : !player ? 'おなまえをおしえてね' : route === '#/room' ? 'おへや' : route === '#/shop' ? 'おみせ' : game?.title
     document.title = title ? title + ' ｜ ともりGames' : 'ともりGames'
     document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
-  }, [game, route, player])
+  }, [game, route, player, town])
 
   return <>
-    {route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> : !player ? <Login/> : game ? <game.Screen /> :
-      route === '#/town' ? <Town/> : route === '#/room' || route === '#/shop' ? <Room shop={route === '#/shop'}/> :
+    {!player && route !== '#/parent' && <Login town={town}/>}
+    {town ? <Town house={house}/> : route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> :
+      !player ? null : game ? <game.Screen /> :
+      route === '#/room' || route === '#/shop' ? <Room house={house} shop={route === '#/shop'}/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>
         <RoomLink/>

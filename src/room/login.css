@@ -1,3 +1,8 @@
+.login-town {
+  position:absolute; left:var(--edge); bottom:var(--edge); z-index:3;
+  display:flex; align-items:center; padding:var(--space-2); background:var(--paper);
+  border:3px solid; border-radius:var(--radius-control);
+}
 .welcome {
   color: var(--cocoa);
   min-height: 400px;

@@ -1,4 +1,6 @@
-import { distribute } from './visits'
+import { guestRoom, neighbors } from './guests'
+import type { Household } from './useGuests'
+import { GuestButton } from './GuestButton'
 import { inventory, kind, nextPiece, type Owned, type Piece } from './copies'
 import { trick } from '../tricks'
 import { Album, snapshot } from './Album'
@@ -22,25 +24,21 @@ const isGift = (item: Owned): item is Gift => item in gifts
 type Category = keyof typeof shelves
 const categories = Object.keys(shelves) as Category[]
 
-const lastArea = new Map<string, Area>()
-
-export function Room({ shop = false }: { shop?: boolean }) {
+export function Room({ house, shop = false }: { house: Household, shop?: boolean }) {
   const { room: home, status, name: player } = useRoom()
-  const [area, setArea] = useState<Area>(() => lastArea.get(player) ?? 'living')
-  const [locations, setLocations] = useState(distribute)
+  const { area, groups: locations } = house
   function travel(next: Area) {
     setSelected('tomori')
     setMessage('')
     setHappy(undefined)
-    lastArea.set(player, next)
-    setArea(next)
+    house.travel(next)
   }
   const room = { ...home, furniture: layout(home, area) }
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<Panel>('shop')
   const [category, setCategory] = useState<Category>('presents')
   const [shelf, setShelf] = useState('')
-  const [selected, setSelected] = useState<Resident>('tomori')
+  const [chosen, setSelected] = useState<Resident>('tomori')
   const [paused, setPaused] = useState(false)
   const [cooking, setCooking] = useState(false)
   const [pot, setPot] = useState<Pot>()
@@ -70,7 +68,17 @@ export function Room({ shop = false }: { shop?: boolean }) {
     return other ? areas[other] + ' から' : 'おく'
   }
   const editing = !!(present || placing)
-  const active = locations[area].includes(selected) ? selected : 'tomori'
+  const selected = locations[area].includes(chosen) ? chosen : 'tomori'
+
+  const previous = useRef(locations)
+  useEffect(() => {
+    const gone = neighbors.find(who => previous.current[area].includes(who) && !guestRoom(locations, who))
+    previous.current = locations
+    if (gone) {
+      setHappy(undefined)
+      setMessage(residents[gone].name + 'は まちへ いったよ')
+    }
+  }, [locations, area])
 
   useEffect(() => {
     if (!message) return
@@ -186,7 +194,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
     <a className="round home" href="#/" aria-label="ホーム"><Icon name="home"/></a>
     <Wallet/>
     {!editing && <House area={area} travel={travel} wash={() => {
-      void life({ op:'look', who:active, look:{ clean:true, dirty:false, plaster:null } })
+      void life({ op:'look', who:selected, look:{ clean:true, dirty:false, plaster:null } })
       play('pour')
       setMessage('ぴかぴか！')
     }}/>}
@@ -198,14 +206,14 @@ export function Room({ shop = false }: { shop?: boolean }) {
       close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
       feedback={(text, item) => {
         setMessage(text)
-        setHappy(item ? active : undefined)
+        setHappy(item ? selected : undefined)
         setReceived(item)
       }}/>}
-    <Stage home={home} area={area} groups={locations} onMove={next => { setLocations(next); if (!next[area].includes(selected)) setSelected('tomori') }}
-      onCook={cook} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={active} busy={busy} paused={paused || !!pot || cooking}
+    <Stage home={home} area={area} groups={locations} onMove={house.move}
+      onCook={cook} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={selected} busy={busy} paused={paused || !!pot || cooking}
       present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
       onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
-    <Album area={area} onArea={travel} editing={editing}/>
+    <Album guests={locations[area]} area={area} onArea={travel} editing={editing}/>
     <nav className="room-actions" aria-label="おへやで あそぶ">
       {editing ? <>
         <button className="room-action" onClick={clear} disabled={busy}><Icon name="undo"/>やめる</button>
@@ -213,6 +221,11 @@ export function Room({ shop = false }: { shop?: boolean }) {
           <button className="room-action mint" disabled={busy}
             onClick={() => commit({ action: 'place', area, item: placing, target: 'bag' })}>しまう</button>}
       </> : <>
+        <GuestButton house={house} onInvite={who => {
+          clear()
+          house.call(who)
+          setSelected(who)
+        }}/>
         <button className="room-action pink" onClick={() => open('shop', area === 'garden' ? 'decorate' : 'presents')}><StoreIcon/>おみせ</button>
         <button className="room-action" onClick={() => open('presents')}><GiftIcon/>プレゼント</button>
         <button className="room-action sky" onClick={() => open('dress')}><ShirtIcon/>きせかえ</button>
@@ -249,7 +262,7 @@ export function Room({ shop = false }: { shop?: boolean }) {
             onClick={() => { setCategory(tab); setShelf('') }}>{tab === 'seeds' ? 'たね' : tab === 'decorate' ? 'かぐ' : tab === 'dress' ? 'おようふく' : panels[tab]}</button>)}
         </div>}
         {panel === 'dress' && <div className="room-tabs">
-          {friends.map(who => <button key={who} aria-pressed={selected === who} onClick={() => setSelected(who)}>
+          {friends.filter(who => who === 'tomori' || locations[area].includes(who)).map(who => <button key={who} aria-pressed={selected === who} onClick={() => setSelected(who)}>
             <Avatar who={who} outfit={room.outfits?.[who]}/><span>{displayName(who, player)}</span>
           </button>)}
         </div>}

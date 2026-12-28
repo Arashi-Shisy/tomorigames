@@ -6,7 +6,7 @@ import { product, names } from '../games/factory/line'
 import { Art } from '../games/kindergarten/Art'
 import objects from '../art/objects.webp'
 import { Avatar, Picture } from './Art'
-import { residents, friends, household, places, type Room, type Resident } from './model'
+import { residents, friends, places, type Room, type Resident } from './model'
 import { savedAreas, restoreArea, layout, type Area, type Work } from './life'
 import { life, remember, useRoom } from './store'
 import { reopen } from './projects'
@@ -42,7 +42,7 @@ export function snapshot(room: Room, area: Area) {
   return { area, outfits: room.outfits ?? {}, furniture: layout(room, area) }
 }
 
-export function Album({ area, onArea, editing }: { area: Area, onArea: (area: Area) => void, editing: boolean }) {
+export function Album({ area, guests, onArea, editing }: { area: Area, guests: Resident[], onArea: (area: Area) => void, editing: boolean }) {
   const { room, name, issue } = useRoom()
   const dialog = useRef<HTMLDialogElement>(null)
   const [id, select] = useState('')
@@ -112,7 +112,7 @@ export function Album({ area, onArea, editing }: { area: Area, onArea: (area: Ar
         </div>
         {(work.kind === 'sweet' || work.kind === 'flan') && (work.eaten ? <p>ごちそうさま！</p> : <>
           <p>だれに たべさせる？</p>
-          <div className="album-tools">{household.map(who => <button key={who} disabled={busy} onClick={() => feed(who)}>
+          <div className="album-tools">{(['tomori', ...guests] as Resident[]).map(who => <button key={who} disabled={busy} onClick={() => feed(who)}>
             <Avatar who={who}/>{displayName(who,name)}</button>)}</div>
         </>)}
       </> : <>

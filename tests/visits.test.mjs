@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial } from '../src/room/model.ts'
-import { distribute, relocate, settle, advanceVisit, startIdleVisit, startVisit } from '../src/room/visits.ts'
+import { emptyHouse, guestRoom, invite, leave, neighbors, stay } from '../src/room/guests.ts'
+import { relocate, settle, advanceVisit, startIdleVisit, startVisit } from '../src/room/visits.ts'
 
 const furniture = { left: 'sofa', right: 'plant', backB: 'bench', frontC: 'futon' }
 
@@ -43,8 +44,32 @@ test('自動移動では歩いている子の行き先も予約し、空きが�
   assert.equal(done.muffin, all.muffin)
 })
 
-test('家の5人は別々の部屋に分かれ、家具と昼寝の途中では移動しない', () => {
-  const groups = distribute()
+test('招いた子だけが家に入り、呼び直しても重複せず、別々の時刻に街へ戻る', () => {
+  assert.deepEqual(Object.values(emptyHouse.groups).flat(), [])
+  const first = invite(emptyHouse,'purin','kitchen',100)
+  const second = invite(first.guests,'muffin','kitchen',200)
+  const third = invite(second.guests,'koala','kitchen',200)
+  assert.deepEqual(third.guests.groups.kitchen,['purin','muffin'])
+  assert.equal(third.area,'living')
+  const again = invite(third.guests,'purin','living',300)
+  assert.equal(again.area,'living')
+  assert.deepEqual(again.guests.groups.living,['koala','purin'])
+  assert.deepEqual(again.guests.groups.kitchen,['muffin'])
+  const swapped = invite(again.guests,'muffin','living',400)
+  assert.equal(swapped.area,'living')
+  assert.deepEqual(swapped.guests.groups.living,['purin','muffin'])
+  assert.deepEqual(swapped.guests.groups.kitchen,['koala'])
+  assert.deepEqual(swapped.guests.until,third.guests.until)
+  assert.deepEqual(leave(again.guests,stay+99),again.guests)
+  const later = leave(again.guests,stay+100)
+  assert.equal(guestRoom(later.groups,'purin'),undefined)
+  assert.deepEqual(later.groups.kitchen,['muffin'])
+  assert.deepEqual(leave(later,stay+200),emptyHouse)
+  assert.deepEqual(invite(later,'purin','kitchen',stay+120).guests.groups.kitchen,['muffin','purin'])
+})
+
+test('招いた5人は部屋ごとに2人まで。家具と昼寝の途中では移動しない', () => {
+  const { groups } = neighbors.reduce((state,who) => invite(state,who,'living',0).guests, emptyHouse)
   assert.deepEqual(Object.values(groups).flat().sort(), ['elephant','koala','muffin','purin','zebra'])
   assert.deepEqual(Object.values(groups).map(g => g.length).sort(), [1,2,2])
   const [resting] = groups.living

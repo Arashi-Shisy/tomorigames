@@ -195,6 +195,7 @@ export async function login(name: string) {
 export function switchPlayer() {
   sessionStorage.removeItem(sessionKey)
   // The minigames retain in-progress rounds in module scope.
+  location.replace('#/login')
   location.reload()
 }
 

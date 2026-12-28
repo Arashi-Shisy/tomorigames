@@ -1,0 +1,18 @@
+.room > .room-actions:has(.guest-book) .room-action {
+  flex-direction:column;
+  font-size:clamp(16px,min(2.4vw,2.9dvh),30px);
+  gap:0;
+  padding:0 0 .3em;
+}
+.room > .room-actions:has(.guest-book) .room-action > :is(svg,img) {
+  width:2.5em;
+  height:56%;
+}
+.guest-list { display:flex; justify-content:center; flex-wrap:wrap; gap:var(--space-3); }
+.guest-list button { flex-direction:column; min-width:6em; }
+.guest-list :is(.room-picture,.hs-friend) { width:4.4em; height:4.4em; }
+.guest-list span { background:#ffe67c; padding:4px 8px; border-radius:var(--radius-control); }
+@media(max-width:540px) {
+  .room > .room-actions:has(.guest-book) .room-action { font-size:clamp(11px,3.3vw,16px); }
+  .guest-list button { padding:4px; }
+}

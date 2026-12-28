@@ -36,19 +36,6 @@ export function advanceVisit(visits: Visits, who: Resident, visit: Visit, reduce
 
 export type Locations = Record<Area, Resident[]>
 
-export function distribute(): Locations {
-  const guests = household.filter(who => who !== 'tomori')
-  const result: Locations = { living: [], kitchen: [], garden: [] }
-  const rooms = Object.keys(result) as Area[]
-  const offset = Math.floor(Math.random() * rooms.length)
-  let i = offset
-  while (guests.length) {
-    const [who] = guests.splice(Math.floor(Math.random() * guests.length), 1)
-    result[rooms[i++ % rooms.length]].push(who)
-  }
-  return result
-}
-
 // Only swap idle residents. Neither a three-minute visit nor a nap is interrupted.
 export function relocate(groups: Locations, visits: Visits, room: Room): Locations {
   const candidates = (Object.keys(groups) as Area[]).flatMap(area =>
