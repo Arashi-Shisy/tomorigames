@@ -16,9 +16,9 @@ const foods = Object.keys(food) as Snack[]
 type Point = { x:number, y:number }
 const starts: Point[] = [{x:50,y:56},{x:27,y:52},{x:73,y:52},{x:15,y:76},{x:50,y:79},{x:85,y:76}]
 
-export function Park() {
+export function Park({ visitors }: { visitors:Guest[] }) {
   const { room, name } = useRoom()
-  const [friends, invite] = useState<Guest[]>([])
+  const [friends, invite] = useState<Guest[]>(visitors)
   const group: Resident[] = ['tomori',...friends]
   const [spread, unfold] = useState(false)
   const [plates, serve] = useState<Plates>({})

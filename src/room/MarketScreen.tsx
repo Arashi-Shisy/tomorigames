@@ -7,22 +7,28 @@ import { kind, type Owned } from './copies'
 import { neighbors, type Guest } from './guests'
 import { shippingList, stockWork, type Shelf } from './market'
 import { furniture, items, residents } from './model'
+import { orderFor } from './townLife'
 import { life, move, useRoom } from './store'
 import './market.css'
 
 const shelves: Shelf[] = ['left','middle','right']
 const label = (item: Owned) => items[kind(item)]
 
-export function Market({ recipient }: { recipient?: Guest }) {
+export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Guest[] }) {
   const { room } = useRoom()
   const picker = useRef<HTMLDialogElement>(null)
-  const [slot, choose] = useState<Shelf>('left')
+  const [slot, choose] = useState<Shelf>(() => {
+    const order = visitors[0] && orderFor(room,visitors[0])
+    return (order && shelves.find(place => room.life?.stall?.[place] === order)) || 'left'
+  })
   const [parcel, pack] = useState<Owned>()
   const [customer, next] = useState(0)
   const [busy, lock] = useState(false)
   const [receipt, show] = useState('')
   const [error, warn] = useState('')
-  const guest = recipient ?? neighbors[(customer + neighbors.indexOf('purin')) % neighbors.length]
+  const first: Guest[] = visitors.length ? visitors : ['purin']
+  const line = [...first, ...neighbors.filter(who => !first.includes(who))]
+  const guest = recipient ?? line[customer % line.length]
   const name = residents[guest].name
   const stall = room.life?.stall ?? {}
   const available = shippingList(room)

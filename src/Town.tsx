@@ -11,7 +11,9 @@ import { guestRoom, neighbors, type Guest } from './room/guests'
 import type { Household } from './room/useGuests'
 import { play } from './sound'
 import logo from './art/logo.webp'
-import { drawing, height, places, route, street, Streets, width } from './Streets'
+import { activity, advanceDay, type Routine } from './room/townLife'
+import { doorstep } from './streetsMap'
+import { drawing, height, places, street, Streets, width } from './Streets'
 import './town.css'
 
 type Point = { x: number, y: number }
@@ -31,27 +33,37 @@ function Car() {
 }
 
 let position = { x: width / 2, y: street(width / 2,0) + 44 }
-const walks: [Guest,number,number,number,number,number][] = [
-  // Neighbor, street, endpoints, seconds per crossing, initial progress.
-  ['purin',0,1210,1860,32,.74], ['muffin',0,2110,2760,23,.18],
-  ['elephant',1,150,1140,52,.59], ['koala',1,1600,2370,34,.28], ['zebra',1,2480,3810,41,.6],
-]
-const paths = walks.map(([who,row,from,to,seconds,progress]) => ({
-  who, style: {
-    offsetPath:'path("'+route(row,from,to)+'")', offsetDistance:progress*100+'%',
-    animationDuration:seconds+'s', animationDelay:-progress*seconds+'s',
-  },
-}))
+function travelStyle(person:Routine, reduced:boolean, mounted:number):CSSProperties {
+  const {walk,stop,until} = person
+  if (walk && !reduced) return {
+    offsetPath:'path("'+walk.path+'")',
+    animationDuration:walk.duration+'ms',
+    animationDelay:Math.min(0,until-walk.duration-mounted)+'ms',
+  }
+  const {x,row} = doorstep(stop)
+  return { left:x,top:street(x,row)+40,translate:'-50% -100%' }
+}
 
 const clamp = (value: number, low: number, high: number) => Math.max(low,Math.min(high,value))
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
-export function Town({ house }: { house: Household }) {
+export function Town({ house, day, updateDay }: {
+  house: Household, day:Routine[], updateDay:(day:Routine[]) => void
+}) {
   const { room, name } = useRoom()
   const viewport = useRef<HTMLDivElement>(null)
   const map = useRef<HTMLDivElement>(null)
   const invite = useRef<HTMLDialogElement>(null)
   const [reduced, reduce] = useState(motion.matches)
+  const [chatOpen, chat] = useState(false)
+  const [mounted] = useState(Date.now)
+  const visible = day.filter(person => !guestRoom(house.groups,person.who))
+  useEffect(() => {
+    if (chatOpen) return
+    const due = Math.min(...day.map(person => person.until))
+    const timer = window.setTimeout(() => updateDay(advanceDay(day,room,Math.max(due,Date.now()))),Math.max(0,due-Date.now()))
+    return () => clearTimeout(timer)
+  }, [day,room,updateDay,chatOpen])
   const [guest, select] = useState<Guest>(pendingVisit?.who ?? 'purin')
   const [giving, give] = useState(false)
   const [busy, lock] = useState(false)
@@ -61,6 +73,7 @@ export function Town({ house }: { house: Household }) {
     const { gift } = pendingVisit
     pendingVisit = undefined
     if (name) {
+      chat(true)
       give(gift)
       invite.current?.showModal()
     }
@@ -230,6 +243,8 @@ export function Town({ house }: { house: Household }) {
   }
 
   const friend = residents[guest]
+  const visiting = day.find(person => person.who === guest)!
+  const current = activity(visiting,visible,room)
   const bag = (Object.keys(gifts) as Gift[]).filter(item => room.bag[item])
   async function present(item: Gift) {
     if (busy) return
@@ -263,13 +278,25 @@ export function Town({ house }: { house: Household }) {
               <span>{title}</span>
             </button>
           })}
-          {paths.map(({who,style}) => !guestRoom(house.groups,who) &&
-            <button key={who} data-who={who} className="neighbor" aria-label={residents[who].name + 'を よぶ' + careLabel(room,who)}
-              style={style}
-              onClick={() => { play('giggle'); select(who); invite.current?.showModal() }}>
+          {visible.map(person => {
+            const {who,stop,walk} = person
+            const {text,item,talking} = activity(person,visible,room)
+            const rest = stop.id.startsWith('visit/') || stop.id === 'bedtime'
+            return <button key={who} data-who={who} className="neighbor" data-place-kind={stop.id}
+              data-walking={!!walk && !reduced} data-side={stop.side}
+              aria-label={residents[who].name + 'を よぶ' + careLabel(room,who) + '、' + text}
+              style={travelStyle(person,reduced,mounted)}
+              onClick={() => { play('giggle'); select(who); chat(true); invite.current?.showModal() }}>
               <CareSigns room={room} who={who}/>
-              <Avatar who={who} pose={reduced ? 'wait' : 'walk'} outfit={room.outfits?.[who]}/>
-            </button>)}
+              <Avatar who={who} pose={walk ? reduced ? 'wait' : 'walk' : rest ? 'sit' : 'smile'} outfit={room.outfits?.[who]}/>
+              {!walk && <span className="town-activity" aria-hidden="true">
+                {rest ? 'Zzz' : <StockPicture item={item}/>}
+              </span>}
+              {talking && <span className="town-chat" aria-hidden="true">
+                <i/><i/><i/>
+              </span>}
+            </button>
+          })}
           <button className="traveler" data-driving={driving} data-left={leftward} data-dragging={dragging} data-walking={walking}
             style={{left:tomori.x,top:tomori.y}} aria-label={(driving ? 'くるまを うごかす' : 'ともりを うごかす') + careLabel(room,'tomori')}
             onClick={event => { if (event.detail === 0) showHint(true) }}
@@ -307,7 +334,7 @@ export function Town({ house }: { house: Household }) {
       <button key={delta} className={'round town-pan ' + (delta < 0 ? 'prev' : 'next')}
         disabled={driving ? (delta < 0 ? tomori.x <= 84 : tomori.x >= width-84) : (delta < 0 ? ends.left : ends.right)} onClick={() => pan(delta)}
         aria-label={delta < 0 ? 'ひだりへ' : 'みぎへ'}><Icon name="next"/></button>)}
-    <dialog ref={invite} onClose={() => { give(false); say('') }}
+    <dialog ref={invite} onClose={() => { chat(false); give(false); say('') }}
       onCancel={event => { if (busy) event.preventDefault() }} className="room-panel album town-invite" aria-label={friend.name + 'と あそぶ'}>
       <header><h2>{friend.name}</h2><button disabled={busy} onClick={() => invite.current?.close()}>とじる</button></header>
       {name ? <Meters room={room} who={guest}/> : <a className="meter-login" href="#/login"
@@ -325,7 +352,7 @@ export function Town({ house }: { house: Household }) {
         </div>
       </> : <>
       <Avatar who={guest} pose="smile" outfit={room.outfits?.[guest]}/>
-      <p role="status">{reply}</p>
+      <p role="status">{reply || current.text}</p>
       <div className="album-tools">
         <button onClick={() => {
           play('press')
@@ -339,6 +366,8 @@ export function Town({ house }: { house: Household }) {
           <Icon name="home"/>おうちに よぶ
         </button>
         <button onClick={() => enter('visit/' + guest)}>おとどけ</button>
+        {!visiting.walk && !visiting.stop.id.startsWith('visit/') && visiting.stop.id !== friend.game &&
+          <button onClick={() => enter(visiting.stop.id)}>{current.title}へ</button>}
         <button onClick={() => enter(friend.game)}><Icon name="play"/>{friend.ask}</button>
       </div>
       </>}

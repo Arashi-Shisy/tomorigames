@@ -65,7 +65,25 @@
 }
 .neighbor {
   top:40px; left:0; offset-anchor:50% 100%; offset-rotate:0deg;
-  animation:stroll linear infinite alternate;
+}
+.neighbor[data-walking=true] { animation:stroll linear forwards; }
+.town-activity {
+  position:absolute; bottom:0; left:-10%; display:grid; place-items:center;
+  width:53px; height:53px; font-size:20px; color:var(--cocoa);
+  background:#fff9e6; border:3px solid; border-radius:50%; padding:4px;
+  box-shadow:0 3px #91502855; pointer-events:none;
+}
+.neighbor[data-side="-1"] .town-activity { left:auto; right:-10%; }
+.town-activity .room-picture { width:100%; height:100%; }
+.neighbor .care-signs { top:-20%; }
+.neighbor:has(.care-signs) .town-activity { display:none; }
+.neighbor[data-place-kind^="visit/"] .town-activity,.neighbor[data-place-kind=bedtime] .town-activity {
+  background:#cfe8ff; top:0;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .town-activity { animation:town-item 2.4s ease-in-out infinite alternate; }
+  .neighbor[data-place-kind=park] .town-activity { animation-duration:.7s; }
+  @keyframes town-item { to { translate:0 -12px; rotate:9deg; } }
 }
 .neighbor[data-who=muffin] { width:82px; height:82px; }
 .neighbor[data-who=purin] { width:110px; height:102px; }
@@ -75,7 +93,7 @@
 .traveler[data-dragging=true] { cursor:grabbing; }
 .traveler[data-walking=true] { transition:left .42s ease-out,top .42s ease-out; }
 .neighbor::before,.traveler::before { inset:auto 16% -3%; height:13%; background:#92552d4a; }
-.neighbor > :not(.care-signs), .traveler > img { position:relative; height:100%; width:100%; object-position:bottom; transform-origin:bottom; }
+.neighbor > :is(.room-picture,.hs-friend), .traveler > img { position:relative; height:100%; width:100%; object-position:bottom; transform-origin:bottom; }
 .drag-hint {
   position:absolute; left:50%; bottom:100%; translate:-50%; white-space:nowrap; pointer-events:none;
   background:var(--paper); padding:6px 12px; border:3px solid; border-radius:var(--radius-control); font-size:21px;
@@ -85,7 +103,7 @@
 @keyframes stroll { from { offset-distance:0%; } to { offset-distance:100%; } }
 @keyframes village-step { from { rotate:-3deg; } 50% { translate:0 -5%; } to { rotate:3deg; } }
 @media(prefers-reduced-motion:no-preference) {
-  .neighbor > :not(.care-signs), .traveler:is([data-dragging=true],[data-walking=true]) > img {
+  .neighbor[data-walking=true] > :is(.room-picture,.hs-friend), .traveler:is([data-dragging=true],[data-walking=true]) > img {
     animation:village-step .44s ease-in-out alternate infinite;
   }
   .neighbor[data-who=muffin] > * { animation-duration:.32s; }
@@ -120,3 +138,23 @@
 }
 .drag-hint .room-meters { font-size:18px; margin-bottom:4px; }
 .meter-login { display:flex; align-items:center; justify-content:center; text-decoration:underline; }
+
+.neighbor .town-chat {
+  position:absolute; top:8%; left:104%; display:flex; gap:6px; align-items:center; justify-content:center;
+  border:3px solid var(--cocoa); background:var(--paper); border-radius:24px; width:64px; height:40px;
+  pointer-events:none;
+}
+.town-chat i { width:8px; height:8px; border-radius:50%; background:var(--cocoa); }
+.neighbor:has(.care-signs) .town-chat { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .town-chat i { animation:chat-dot .9s ease-in-out infinite; }
+  .town-chat i:nth-child(2) { animation-delay:.14s; }
+  .town-chat i:nth-child(3) { animation-delay:.28s; }
+  @keyframes chat-dot { 35% { translate:0 -6px; } 70% { translate:0; } }
+  .neighbor[data-place-kind=dance][data-walking=false] > .room-picture,
+  .neighbor[data-place-kind=park][data-walking=false] > :is(.room-picture,.hs-friend) {
+    animation:village-step .5s ease-in-out infinite alternate;
+  }
+  .neighbor[data-place-kind=meal] .town-activity { animation:town-bite 3s ease-in-out infinite; }
+  @keyframes town-bite { 45%,60% { translate:22px -25px; scale:.8; } }
+}

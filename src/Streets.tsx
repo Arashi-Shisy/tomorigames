@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { height, places, route, street, turns, width } from './streetsMap'
+export { height, places, street, width } from './streetsMap'
 import apple from './art/hide/6.webp'
 import bench from './art/hide/7.webp'
 import bush from './art/hide/8.webp'
@@ -8,36 +10,6 @@ export function drawing(id: string) {
   return art['./art/town/' + id + '.webp']
 }
 
-export const width = 3960
-export const height = 820
-const upper = [
-  ['shoot','うちゅうセンター'], ['snow','ゆきやま'], ['kindergarten','ようちえん'],
-  ['visit/purin','プリンの いえ'], ['pudding','プリンこうじょう'], ['room','おうち'],
-  ['factory','おかしこうじょう'], ['visit/muffin','マフィンの いえ'],
-  ['park','こうえん'], ['sorting','しわけセンター'], ['visit/zebra','シマウマの いえ'],
-]
-const lower = [
-  ['bedtime','おひるねのもり'], ['blocks','つみきひろば'], ['visit/elephant','ゾウの いえ'],
-  ['bath','おふろやさん'], ['market','じぶんの おみせ'], ['shop','おみせ'],
-  ['visit/koala','コアラの いえ'], ['doctor','びょういん'],
-  ['dance','ダンスホール'], ['meal','しょくどう'], ['workshop','かぐこうじょう'],
-]
-
-// Share the gentle bends between the ground, the doorways and the walking paths.
-export function street(x: number, row: number) {
-  return 394 + 330 * row + 17 * Math.cos(x * Math.PI / 540 + row * Math.PI)
-}
-export const places = [upper,lower].flatMap((line,row) => line.map(([id,title],i) => {
-  const x = 180 + i * 360 + (row ? (i % 2 ? -26 : 24) : 0)
-  return { id, title, x, y: street(x,row) - 92, row }
-}))
-
-export function route(row: number, from: number, to: number) {
-  const line = []
-  for (let x = from; x < to; x += 30) line.push(x + ' ' + street(x,row).toFixed(1))
-  return 'M' + line.join('L') + 'L' + to + ' ' + street(to,row).toFixed(1)
-}
-const turns = [52, 720, 1440, 2160, 2880, 3600, width - 52]
 const lanes = turns.map(x => 'M' + x + ' ' + street(x,0) + 'c-55 128 65 202 0 ' + (street(x,1)-street(x,0))).join('')
 const roads = [route(0,-90,width+90), route(1,-90,width+90)].join('')
 const doors = places.map(({x,y}) => 'M' + x + ' ' + y + 'v100').join('')

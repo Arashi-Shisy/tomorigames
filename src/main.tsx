@@ -11,7 +11,8 @@ import { PuddingFactory } from './games/pudding/PuddingShop'
 import { Dance } from './games/dance/Dance'
 import { Doctor } from './games/doctor/Doctor'
 import { Market } from './room/MarketScreen'
-import { neighbors } from './room/guests'
+import { startDay } from './room/townLife'
+import { guestRoom, neighbors } from './room/guests'
 import { residents } from './room/model'
 import './games/hide/hide.css'
 import { BathPlay } from './games/bath/BathPlay'
@@ -72,6 +73,10 @@ function currentRoute() {
 function App() {
   const player = usePlayer()
   const house = useGuests()
+  const [day, updateDay] = useState(() => startDay(Date.now()))
+  useEffect(() => { updateDay(startDay(Date.now())) }, [player])
+  const visitors = (id:string) => day.filter(person => person.stop.id === id && !person.walk &&
+    !guestRoom(house.groups,person.who)).map(person => person.who)
   const [route, setRoute] = useState(currentRoute)
   const [sound, changeSound] = useState(true)
   const [page, setPage] = useState(() => Math.max(0, games.findIndex(item => route === '#/' + item.id)))
@@ -107,8 +112,8 @@ function App() {
 
   return <>
     {!player && route !== '#/parent' && <Login town={town}/>}
-    {town ? <Town house={house}/> : route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> :
-      !player ? null : route === '#/park' ? <Park key={player}/> : market ? <Market key={recipient ?? 'market'} recipient={recipient}/> : study ? <Study/> : game ? <game.Screen /> :
+    {town ? <Town house={house} day={day} updateDay={updateDay}/> : route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> :
+      !player ? null : route === '#/park' ? <Park key={player} visitors={visitors('park')}/> : market ? <Market key={recipient ?? 'market'} recipient={recipient} visitors={visitors('market')}/> : study ? <Study/> : game ? <game.Screen /> :
       route === '#/room' || route === '#/shop' ? <Room house={house} shop={route === '#/shop'}/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>
