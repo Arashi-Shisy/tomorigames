@@ -24,7 +24,7 @@
   .hidden-gift { animation:glimmer 2.4s ease-in-out infinite alternate; }
   @keyframes glimmer { from { opacity:.4; } to { rotate:24deg; } }
 }
-body:has(.post-call,.hidden-gift) :is(.today-call:not(.post-call),.invitation) { display:none; }
+body:has(.post-call,.hidden-gift) .today-call:not(.post-call) { display:none; }
 .post-call { max-width:68%; background:var(--paper); }
 .post-call > span:last-child { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .post-call > :first-child { width:2em; height:2em; object-fit:contain; flex:none; }

@@ -450,14 +450,12 @@
 .room .room-hint:not(:empty) { left:49%; max-width:41%; }
 @media (max-aspect-ratio: 1/1) {
   .room .room-hint:not(:empty) { left:50%; max-width:96%; top:calc(var(--top) + var(--round) + 6px); }
-  .room .invitation { top:20%; }
   .room .room-stage :is([data-at^=back],[data-at=left],[data-at=right]) { top:38%; }
 }
 @media (max-height:570px) and (orientation:landscape) {
   .room .room-hint:not(:empty) { left:47%; font-size:14px; max-width:38%; padding-inline:4px; }
   .room .house-open,.room .album-open { top:2%; }
-  .room .invitation,.today-call { top:31%; }
-  .room .invitation { translate:-50% -50%; }
+  .today-call { top:31%; }
 }
 @media (max-width:430px) and (orientation:portrait) {
   .room > .room-wallet { left:calc(var(--edge) + var(--round) + 4px); font-size:16px; padding-inline:4px; }
@@ -468,14 +466,13 @@
   .room .room-hint .room-name { display:none; }
 }
 @media (max-height:570px) and (orientation:landscape) {
-  body:has(.today-call,.invitation) .room .room-hint:not(:empty) { visibility:hidden; }
-  body .room .invitation,body .today-call { top:calc(2% + var(--round) / 2); left:47%; font-size:14px; max-width:38%; padding:3px 5px; }
+  body:has(.today-call) .room .room-hint:not(:empty) { visibility:hidden; }
+  body .today-call { top:calc(2% + var(--round) / 2); left:47%; font-size:14px; max-width:38%; padding:3px 5px; }
   body .today-call { white-space:normal; }
 }
 
 /* 奥の鉢に重なる案内は家のメニューからも開ける。 */
 body:has(.garden-spot[data-at=backB]) .today-call,
-.room:has(.garden-spot[data-at=backB]) .invitation { display: none; }
 .garden-plant {
   display: block;
   position: relative;
