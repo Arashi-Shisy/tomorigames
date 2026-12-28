@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Icon } from './Icon'
 import { Avatar, GiftIcon, Picture, Wallet } from './room/Art'
 import { StockPicture } from './room/Album'
+import { CareSigns, careLabel } from './room/CareSigns'
 import { Meters } from './room/Stage'
 import { PlayerButton } from './room/Login'
 import { move as saveMove, useRoom } from './room/store'
@@ -271,13 +272,14 @@ export function Town({ house }: { house: Household }) {
             </button>
           })}
           {paths.map(({who,style}) => !guestRoom(house.groups,who) &&
-            <button key={who} data-who={who} className="neighbor" aria-label={residents[who].name + 'を よぶ'}
+            <button key={who} data-who={who} className="neighbor" aria-label={residents[who].name + 'を よぶ' + careLabel(room,who)}
               style={style}
               onClick={() => { play('giggle'); select(who); invite.current?.showModal() }}>
+              <CareSigns room={room} who={who}/>
               <Avatar who={who} pose={reduced ? 'wait' : 'walk'} outfit={room.outfits?.[who]}/>
             </button>)}
           <button className="traveler" data-driving={driving} data-left={leftward} data-dragging={dragging} data-walking={walking}
-            style={{left:tomori.x,top:tomori.y}} aria-label={driving ? 'くるまを うごかす' : 'ともりを うごかす'}
+            style={{left:tomori.x,top:tomori.y}} aria-label={(driving ? 'くるまを うごかす' : 'ともりを うごかす') + careLabel(room,'tomori')}
             onClick={event => { if (event.detail === 0) showHint(true) }}
             onTransitionEnd={() => walk(false)}
             onPointerDown={begin} onPointerMove={follow} onPointerUp={finish} onPointerCancel={finish}
@@ -294,6 +296,7 @@ export function Town({ house }: { house: Household }) {
             {hint && <span className="drag-hint">{name && <Meters room={room} who="tomori"/>}ひっぱってね！</span>}
             <Avatar who="tomori" pose={driving ? 'smile' : dragging || walking ? 'walk' : 'wait'} outfit={room.outfits?.tomori}/>
             {driving && <Car/>}
+            <CareSigns room={room} who="tomori"/>
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { CareSigns } from './CareSigns'
 import { Avatar } from './Art'
 import { residents } from './model'
 import { useRoom } from './store'
@@ -26,6 +27,7 @@ export function GuestButton({ house, onInvite }: { house: Household, onInvite: (
           }}>
             <Avatar who={who} pose={area ? 'smile' : 'wait'} outfit={room.outfits?.[who]}/>
             {residents[who].name}
+            <CareSigns room={room} who={who}/>
             <span>{area === house.area ? 'ここに いるよ' : area ? 'ここに よぶ' : 'よぶ'}</span>
           </button>
         })}

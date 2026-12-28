@@ -2,6 +2,11 @@
   background: #ffe7bd url('../art/room/floor.webp') center / 100% 100% no-repeat;
   color: var(--cocoa);
 }
+.town-shop {
+  background: #ffe7bd url('../art/restaurant/room.webp') center / cover no-repeat;
+  color: var(--cocoa);
+}
+.town-shop > .room-panel::backdrop { background: transparent; }
 .room .home { z-index: 2; }
 .room-wallet, .room-notice span, .room-hint:not(:empty), .room-action, .room-tag, .room-speech {
   display: inline-flex;
@@ -105,17 +110,23 @@
   transform-origin: center bottom;
 }
 .room-body .hs-friend { width: auto; max-width: 100%; margin: auto; }
-.room-wish {
-  position: absolute;
-  top: -16%;
-  right: -4%;
-  width: 36%;
-  aspect-ratio: 1;
-  padding: var(--space-1);
-  background: var(--paper);
-  border-radius: 50% 50% 50% 15%;
-  border: 2px solid;
+.care-signs, .guest-list .care-signs {
+  display:grid; gap:3px; pointer-events:none; font-size:clamp(14px,1.9vmin,20px);
+  padding:0; background:none; color:var(--cocoa); line-height:1.15;
 }
+.room-actor .care-signs,.town .care-signs {
+  position:absolute; z-index:2; top:-8%; left:73%;
+}
+.town .care-signs { font-size:clamp(16px,calc(15px / var(--map-scale)),22px); }
+.town .traveler[data-driving=true] .care-signs { left:69%; }
+.room-actor[data-at=rightGuest] .care-signs,.room-actor[data-at=right] .care-signs { left:auto; right:73%; }
+.care-signs > span,.guest-list .care-signs > span {
+  display:flex; align-items:center; white-space:nowrap; background:#ffdf83;
+  border:2px solid; border-radius:2em; gap:.2em; padding:.16em .45em .16em .22em;
+  box-shadow:0 2px 0 #7c461e44;
+}
+.care-signs > span.lonely { background:#c3e7ff; }
+.care-signs > span > :is(svg,.room-picture) { width:1.55em; height:1.55em; flex:none; }
 .room-actor > .room-picture {
   position: absolute;
   width: 51%;

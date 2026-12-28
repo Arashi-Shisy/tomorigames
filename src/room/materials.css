@@ -27,3 +27,10 @@ dialog.materials-panel {
 .material-tabs button[aria-pressed=true] { background:var(--color-primary); }
 .materials-panel header p { font-size:1em; }
 .materials-panel button { min-height:56px; }
+
+.shop-quantity,.material-amount { display:flex; align-items:center; justify-content:center; gap:12px; }
+.shop-quantity { margin:8px 0; }
+.shop-quantity output { min-width:3em; }
+.shop-quantity button,.materials-panel .shop-quantity button { width:56px; height:56px; margin:0; padding:0; border:3px solid; border-radius:50%; background:#ffdf58; font-size:24px; }
+.shop-quantity button:disabled { opacity:.45; }
+.room-confirm:has(.shop-quantity) .room-picture { height:20dvh; }

@@ -17,7 +17,8 @@ import { GardenDialog } from './Garden'
 import { dishes, seeds, shelves } from './balance'
 import { slots, type Slot, clothes, friends, gifts, isFood, items, residents, type Gift,
   type Item, type Move, type Resident, type Clothing } from './model'
-import { life, remember, move, useRoom } from './store'
+import { Quantity } from './Quantity'
+import { buyMany, life, remember, move, useRoom } from './store'
 
 const panels = { shop: 'おみせ', presents: 'プレゼント', decorate: 'もようがえ', dress: 'きせかえ' }
 type Panel = keyof typeof panels
@@ -46,6 +47,7 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
   const [supplies, showSupplies] = useState(false)
   const [cooking, setCooking] = useState(false)
   const [pot, setPot] = useState<Pot>()
+  const [quantity, setQuantity] = useState(1)
   const [purchase, setPurchase] = useState<Item>()
   const [present, setPresent] = useState<Gift>()
   const [placing, setPlacing] = useState<Piece>()
@@ -138,6 +140,7 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
     play('press')
     if (shopping || !room.bag[kind(item)]) {
       dialog.current?.scrollTo(0, 0)
+      setQuantity(1)
       setPurchase(kind(item))
       return
     }
@@ -150,8 +153,14 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
   async function commit(command: Exclude<Move, { action: 'earn' | 'life' | 'ship' }>) {
     if (busy) return
     setBusy(true)
-    const ok = await move(command)
+    const ok = command.action === 'buy' ? await buyMany(command,quantity) : await move(command)
     setBusy(false)
+    if (shop && command.action === 'buy') {
+      setPurchase(undefined)
+      setMessage(ok ? items[command.item].name + 'を ' + quantity + 'こ かったよ！' : 'もういちど えらんでね')
+      if (ok) play('coin')
+      return
+    }
     const boughtClothes = ok && command.action === 'buy' && command.item in clothes
     if (!boughtClothes) dialog.current?.close()
     clear()
@@ -195,52 +204,54 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
     setMessage('')
   }
 
-  return <main className="room" data-area={area} tabIndex={-1} aria-label="おへや">
-    <a className="round home" href="#/" aria-label="ホーム"><Icon name="home"/></a>
-    <Wallet/>
-    {!editing && <House area={area} travel={travel} wash={() => {
-      void life({ op:'look', who:selected, look:{ clean:true, dirty:false, plaster:null } })
-      play('pour')
-      setMessage('ぴかぴか！')
-    }}/>}
-    {cooking && <Cooking room={room} close={() => setCooking(false)} give={dish => {
-      setCooking(false)
-      setPresent(dish)
-    }}/>}
-    {pot && area === 'garden' && placed.includes(pot) && <GardenDialog room={room} pot={pot}
-      close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
-      feedback={(text, item) => {
-        setMessage(text)
-        setHappy(item ? selected : undefined)
-        setReceived(item)
+  return <main className={shop ? 'town-shop' : 'room'} data-area={shop ? undefined : area} tabIndex={-1} aria-label={shop ? 'おみせ' : 'おへや'}>
+    {!shop && <>
+      <a className="round home" href="#/" aria-label="ホーム"><Icon name="home"/></a>
+      <Wallet/>
+      {!editing && <House area={area} travel={travel} wash={() => {
+        void life({ op:'look', who:selected, look:{ clean:true, dirty:false, plaster:null } })
+        play('pour')
+        setMessage('ぴかぴか！')
       }}/>}
-    <Stage invite={house.call} home={home} area={area} groups={locations} onMove={house.move}
-      onCook={cook} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={selected} busy={busy} paused={paused || !!pot || cooking}
-      present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
-      onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
-    <Album guests={locations[area]} area={area} onArea={travel} editing={editing}/>
-    <nav className="room-actions" aria-label="おへやで あそぶ">
-      {editing ? <>
-        <button className="room-action" onClick={clear} disabled={busy}><Icon name="undo"/>やめる</button>
-        {placing && placed.includes(placing) &&
-          <button className="room-action mint" disabled={busy}
-            onClick={() => commit({ action: 'place', area, item: placing, target: 'bag' })}>しまう</button>}
-      </> : <>
-        <GuestButton house={house} onInvite={who => {
-          clear()
-          house.call(who)
-          setSelected(who)
-        }}/>
-        <button className="room-action pink" onClick={() => open('shop', area === 'garden' ? 'decorate' : 'presents')}><StoreIcon/>おみせ</button>
-        <button className="room-action" onClick={() => open('presents')}><GiftIcon/>プレゼント</button>
-        <button className="room-action sky" onClick={() => open('dress')}><ShirtIcon/>きせかえ</button>
-        <button className="room-action mint" aria-label="もようがえ" onClick={() => open('decorate')}><Picture item="sofa"/>もようがえ</button>
-      </>}
-    </nav>
+      {cooking && <Cooking room={room} close={() => setCooking(false)} give={dish => {
+        setCooking(false)
+        setPresent(dish)
+      }}/>}
+      {pot && area === 'garden' && placed.includes(pot) && <GardenDialog room={room} pot={pot}
+        close={() => setPot(undefined)} shop={() => open('shop', 'seeds')}
+        feedback={(text, item) => {
+          setMessage(text)
+          setHappy(item ? selected : undefined)
+          setReceived(item)
+        }}/>}
+      <Stage invite={house.call} home={home} area={area} groups={locations} onMove={house.move}
+        onCook={cook} onGarden={area === 'garden' ? setPot : undefined} room={room} player={player} selected={selected} busy={busy} paused={paused || !!pot || cooking}
+        present={present} placing={placing} cheering={happy} received={received} message={message} onChoose={greet}
+        onPlace={slot => placing && commit({ action: 'place', area, item: placing, target: slot })}/>
+      <Album guests={locations[area]} area={area} onArea={travel} editing={editing}/>
+      <nav className="room-actions" aria-label="おへやで あそぶ">
+        {editing ? <>
+          <button className="room-action" onClick={clear} disabled={busy}><Icon name="undo"/>やめる</button>
+          {placing && placed.includes(placing) &&
+            <button className="room-action mint" disabled={busy}
+              onClick={() => commit({ action: 'place', area, item: placing, target: 'bag' })}>しまう</button>}
+        </> : <>
+          <GuestButton house={house} onInvite={who => {
+            clear()
+            house.call(who)
+            setSelected(who)
+          }}/>
+          <button className="room-action pink" onClick={() => open('shop', area === 'garden' ? 'decorate' : 'presents')}><StoreIcon/>おみせ</button>
+          <button className="room-action" onClick={() => open('presents')}><GiftIcon/>プレゼント</button>
+          <button className="room-action sky" onClick={() => open('dress')}><ShirtIcon/>きせかえ</button>
+          <button className="room-action mint" aria-label="もようがえ" onClick={() => open('decorate')}><Picture item="sofa"/>もようがえ</button>
+        </>}
+      </nav>
+    </>}
     <dialog className="room-panel" ref={dialog} aria-labelledby="room-title"
       onClose={() => {
         setPaused(false)
-        if (shop) location.replace('#/room')
+        if (shop) location.replace('#/town')
       }}
       onCancel={event => { if (busy) event.preventDefault() }}>
       <header>
@@ -252,14 +263,17 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
           </svg>
         </button>
       </header>
+      {shop && message && !purchase && <p role="status">{message}</p>}
       {purchase ? <div className="room-confirm">
         <Picture item={purchase} who={selected} paint='plain'/>
         <div>{items[purchase].name}</div>
-        {Object.hasOwn(seeds,purchase) && <p>{seeds[purchase as keyof typeof seeds].yield}こ とれるよ！</p>}
-        <div><Coin/>{items[purchase].price} で かう？</div>
+        {Object.hasOwn(seeds,purchase) && <p>1つぶで {seeds[purchase as keyof typeof seeds].yield}こ とれるよ！</p>}
+        {!(purchase in clothes) && <Quantity value={quantity} busy={busy} change={setQuantity}
+          max={Math.min(99, Math.floor(room.coins / items[purchase].price))}/>}
+        <div><Coin/>{items[purchase].price * quantity} で かう？</div>
         <div className="room-actions">
           <button className="room-action mint" disabled={busy} onClick={() => setPurchase(undefined)}>やめる</button>
-          <button className="room-action" disabled={busy || room.coins < items[purchase].price}
+          <button className="room-action" disabled={busy || room.coins < items[purchase].price * quantity}
             onClick={() => commit({ action: 'buy', item: purchase, target: String(items[purchase].price) })}>かう</button>
         </div>
       </div> : <>
@@ -295,7 +309,7 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
               disabled={busy || (shopping && owned) || (priced && price > room.coins)} onClick={() => choose(item)}>
               {panel === 'presents' ? <StockPicture item={item}/> :
                 <Picture item={item} who={selected} paint={shopping ? 'plain' : undefined}/>}
-              <span>{name}{shopping && !!count && (item in seeds || category === 'decorate' || current?.name === 'ざいりょう') && ' × ' + count}
+              <span>{name}{shopping && !!count && !owned && ' × ' + count}
                 {!shopping && category === 'decorate' && count > 1 && ' ' + (item.split('#')[1] ?? '1')}</span>
               <span>{shopping && owned ? 'もってる' : priced ? <><Coin/>{price}</>
                 : isGift(item) ? (isFood(item) ? 'おなか' : 'しあわせ') + ' × ' + room.bag[item]

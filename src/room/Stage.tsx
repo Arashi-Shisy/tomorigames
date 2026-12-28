@@ -11,6 +11,7 @@ import wateringCan from '../art/kindergarten/can.webp'
 import { play } from '../sound'
 import { advanceVisit, occupied, relocate, settle, startVisit, type Locations, type Visit, type Visits } from './visits'
 import { Avatar, Picture } from './Art'
+import { CareSigns, careLabel } from './CareSigns'
 import { condition, household, items, places, residents, slots, type Furniture, type Gift,
   type Resident, type Room, type Slot } from './model'
 
@@ -261,13 +262,11 @@ export function Stage({ invite, home, area, groups, onMove, room, player, select
         const happy = cheering === who || (found && !!participating)
         const pose = walking ? 'walk' : pair.includes(who) || happy || action === 'play' ? 'smile'
           : action === 'sit' || action === 'sleep' ? 'sit' : 'wait'
-        const { hunger, happiness } = condition(room, who)
-        const wish = hunger >= 70 ? residents[who].food : happiness <= 35 ? 'bear' : undefined
         return <button key={who} className="room-actor" data-who={who} data-action={action} data-using={action && trip?.item}
           data-hiding={hiding} data-peek={peek} data-seeker={seeking}
           data-at={at ?? (trip && trip.phase !== 'return' ? trip.slot : who === left ? 'leftGuest' : who === right ? 'rightGuest' : 'tomori')} data-walking={!!walking}
           aria-pressed={selected === who} data-happy={happy}
-          aria-label={peek ? name + 'を みつけた' : name + (present ? 'に わたす' : wish ? '、' + items[wish].name + ' ほしいな' : '')} disabled={busy || !!placing || (hiding && !peek) || seeking}
+          aria-label={peek ? name + 'を みつけた' : name + (present ? 'に わたす' : careLabel(room,who))} disabled={busy || !!placing || (hiding && !peek) || seeking}
           onClick={() => {
             if (peek) return hide.check(round.spot)
             hide.cancel()
@@ -278,7 +277,7 @@ export function Stage({ invite, home, area, groups, onMove, room, player, select
             {(who === 'tomori' || room.outfits?.[who]) && <Marks who={who}/>}
           </span>
           {cheering === who && received && <Picture item={received}/>}
-          {!participating && !sleeping && !trip && !editing && !happy && wish && <span className="room-wish"><Picture item={wish}/></span>}
+          {!participating && !editing && !happy && <CareSigns room={room} who={who}/>}
           {!sleeping && action && trip && <Activity item={trip.item}/>}
           {words && !editing && <span className="room-speech">{words}</span>}
           {!hiding && !seeking && (!trip || present) && !placing && <span className="room-tag">

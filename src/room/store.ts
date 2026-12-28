@@ -38,17 +38,31 @@ async function refresh(name: string) {
   return save
 }
 
-export async function move(command: Move) {
+export function move(command: Move) {
+  return enqueue([command])
+}
+
+export function buyMany(command: Extract<Move,{action:'buy'}>, count: number) {
+  if (!Number.isSafeInteger(count) || count < 1 || count > 99) return Promise.resolve(false)
+  return enqueue(Array.from({length:count}, () => command))
+}
+
+// Validate the whole basket before queuing the existing per-item sync operations.
+async function enqueue(commands: Move[]) {
   const name = snapshot.name
   if (!name) return false
   let accepted = false
   try {
     await update<Save>(prefix + name, save => {
       if (!save) throw new Error('Missing room')
-      const room = projected(save)
-      if (apply(room, command) === room) return save
+      let room = projected(save)
+      for (const command of commands) {
+        const next = apply(room,command)
+        if (next === room) return save
+        room = next
+      }
       accepted = true
-      return { ...save, pending: [...save.pending, command] }
+      return { ...save, pending: [...save.pending, ...commands] }
     }, db)
     await refresh(name)
     channel?.postMessage(name)

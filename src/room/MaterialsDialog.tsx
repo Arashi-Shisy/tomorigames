@@ -4,6 +4,7 @@ import { SymbolPicture } from '../games/factory/Dessert'
 import { Prop } from '../games/pudding/Art'
 import { Part } from '../games/workshop/Art'
 import { materials, type Material } from '../games/workshop/recipes'
+import { Quantity } from './Quantity'
 import { bakedItem } from './market'
 import { items } from './balance'
 import { Coin, GiftIcon, Wallet } from './Art'
@@ -28,6 +29,7 @@ export function MaterialsDialog({ plan, close, start }: {
   const { room } = useRoom()
   const [busy, lock] = useState(false)
   const [error, warn] = useState(false)
+  const [quantity, count] = useState(1)
   const [category, select] = useState<Catalog>('プリン')
   const needs = plan ? requirements(plan) : {}
   const product = plan?.kind === 'furniture' ? plan.product : plan && bakedItem(plan)
@@ -58,15 +60,15 @@ export function MaterialsDialog({ plan, close, start }: {
     <div className="material-lines" key={category}>
       {(Object.keys(plan ? needs : catalogs[category]) as Resource[]).map(id => {
         const whole = divisible.find(key => key === id && room.bag[key])
-        const unit = unitPrice(id)
+        const unit = unitPrice(id) * quantity
         return <div key={id}>
           <Art id={id}/>
           <span>{labels[id]}{plan && ' × ' + needs[id]}<small>もちもの {stock?.[id] ?? 0}</small></span>
           {whole && <button disabled={busy} onClick={() => commit(() => life({op:'divide',item:whole}))}>
             1こを {portions(whole)}かいぶんに わける</button>}
-          <button disabled={busy || room.coins < unit} aria-label={labels[id] + 'を 1こ かう'}
-            onClick={() => commit(() => life({op:'stock',order:{[id]:1},price:unit}))}>
-            ＋1 <Coin/>{unit}</button>
+          <button disabled={busy || room.coins < unit} aria-label={labels[id] + 'を ' + quantity + 'こ かう'}
+            onClick={() => commit(() => life({op:'stock',order:{[id]:quantity},price:unit}))}>
+            ＋{quantity} <Coin/>{unit}</button>
         </div>
       })}
     </div>
@@ -79,10 +81,11 @@ export function MaterialsDialog({ plan, close, start }: {
           !price || life({op:'stock', order, price}), true)}>
           {price ? <><Coin/>{price} で かって </> : null}つくる
         </button>
-      </> : <>
+      </> : <div className="material-amount">
+        <Quantity value={quantity} change={count} max={16} busy={busy}/>
         {error && <p role="status">もちものを たしかめてね</p>}
         <button disabled={busy} onClick={close}>とじる</button>
-      </>}
+      </div>}
     </footer>
   </dialog>
 }

@@ -76,7 +76,7 @@
 .traveler[data-dragging=true] { cursor:grabbing; }
 .traveler[data-walking=true] { transition:left .42s ease-out,top .42s ease-out; }
 .neighbor::before,.traveler::before { inset:auto 16% -3%; height:13%; background:#92552d4a; }
-.neighbor > *, .traveler > img { position:relative; height:100%; width:100%; object-position:bottom; transform-origin:bottom; }
+.neighbor > :not(.care-signs), .traveler > img { position:relative; height:100%; width:100%; object-position:bottom; transform-origin:bottom; }
 .drag-hint {
   position:absolute; left:50%; bottom:100%; translate:-50%; white-space:nowrap; pointer-events:none;
   background:var(--paper); padding:6px 12px; border:3px solid; border-radius:var(--radius-control); font-size:21px;
@@ -86,7 +86,7 @@
 @keyframes stroll { from { offset-distance:0%; } to { offset-distance:100%; } }
 @keyframes village-step { from { rotate:-3deg; } 50% { translate:0 -5%; } to { rotate:3deg; } }
 @media(prefers-reduced-motion:no-preference) {
-  .neighbor > *, .traveler:is([data-dragging=true],[data-walking=true]) > img {
+  .neighbor > :not(.care-signs), .traveler:is([data-dragging=true],[data-walking=true]) > img {
     animation:village-step .44s ease-in-out alternate infinite;
   }
   .neighbor[data-who=muffin] > * { animation-duration:.32s; }
