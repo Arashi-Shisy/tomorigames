@@ -8,16 +8,18 @@ export function drawing(id: string) {
   return art['./art/town/' + id + '.webp']
 }
 
-export const width = 3240
+export const width = 3960
 export const height = 820
 const upper = [
-  ['shoot','うちゅうセンター'], ['study','がっこう'], ['kindergarten','ようちえん'],
-  ['snow','ゆきやま'], ['room','おうち'], ['pudding','プリンやさん'],
-  ['factory','おかしこうじょう'], ['delivery','ゆうびんきょく'], ['sorting','しわけセンター'],
+  ['shoot','うちゅうセンター'], ['snow','ゆきやま'], ['kindergarten','ようちえん'],
+  ['visit/purin','プリンの いえ'], ['pudding','プリンこうじょう'], ['room','おうち'],
+  ['factory','おかしこうじょう'], ['visit/muffin','マフィンの いえ'],
+  ['ride','くるまのりば'], ['sorting','しわけセンター'], ['visit/zebra','シマウマの いえ'],
 ]
 const lower = [
-  ['bedtime','おひるねのもり'], ['blocks','つみきひろば'], ['bath','おふろやさん'],
-  ['hide','こうえん'], ['shop','おみせ'], ['doctor','びょういん'],
+  ['bedtime','おひるねのもり'], ['blocks','つみきひろば'], ['visit/elephant','ゾウの いえ'],
+  ['bath','おふろやさん'], ['market','じぶんの おみせ'], ['shop','おみせ'],
+  ['visit/koala','コアラの いえ'], ['doctor','びょういん'],
   ['dance','ダンスホール'], ['meal','しょくどう'], ['workshop','かぐこうじょう'],
 ]
 
@@ -35,7 +37,7 @@ export function route(row: number, from: number, to: number) {
   for (let x = from; x < to; x += 30) line.push(x + ' ' + street(x,row).toFixed(1))
   return 'M' + line.join('L') + 'L' + to + ' ' + street(to,row).toFixed(1)
 }
-const turns = [52, 720, 1440, 2160, 2880, 3188]
+const turns = [52, 720, 1440, 2160, 2880, 3600, width - 52]
 const lanes = turns.map(x => 'M' + x + ' ' + street(x,0) + 'c-55 128 65 202 0 ' + (street(x,1)-street(x,0))).join('')
 const roads = [route(0,-90,width+90), route(1,-90,width+90)].join('')
 const doors = places.map(({x,y}) => 'M' + x + ' ' + y + 'v100').join('')
@@ -63,16 +65,16 @@ export const Streets = memo(function Streets() {
           <path d={roads} strokeWidth={112 + extra}/>
         </g>)}
     </svg>
-    {[0,1,2,3,4,5,6,7,8,9].map(i => {
+    {[0,1,2,3,4,5,6,7,8,9,10,11].map(i => {
       const x = i * 360
       const y = street(x,0) - 105
       const corner = turns.includes(x)
-      const tree = ['tree','cherry','apple','firs','cherry','tree','apple','cherry','tree','firs'][i]
+      const tree = ['tree','cherry','apple','firs','cherry','tree','apple','cherry','tree','firs','apple','tree'][i]
       return <div key={x}>
         <Prop name={tree} x={x-32} y={y-30} size={157}/>
         <Prop name={i % 2 ? 'bush' : 'fence'} x={x-24} y={y+20} size={112}/>
         <Prop name="lamp" x={x+60} y={y+42} size={73}/>
-        {!corner && i !== 0 && i !== 9 && <>
+        {!corner && i !== 0 && i !== 11 && <>
           <Prop name={i % 3 ? 'tree' : 'apple'} x={x-20} y={y+291} size={109}/>
           <Prop name={i === 5 ? 'fountain' : i === 1 || i === 7 ? 'pond' : 'bench'} x={x-4} y={y+355} size={148}/>
         </>}

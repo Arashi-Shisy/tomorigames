@@ -1,0 +1,29 @@
+dialog.materials-panel {
+  width:min(92vw,760px); max-height:91dvh; padding:var(--space-4); background:var(--color-bg);
+  color:var(--cocoa); border:var(--rim) solid; border-radius:var(--radius-panel);
+  font-size:clamp(16px,2.4vmin,22px); white-space:normal; text-align:center;
+}
+.materials-panel[open] { display:flex; flex-direction:column; }
+.materials-panel::backdrop { background:#60311566; }
+.materials-panel > header,.materials-panel > footer {
+  position:relative; inset:auto; display:block; background:var(--color-bg); width:100%; height:auto;
+  margin:0; padding:8px 0; z-index:2;
+}
+.materials-panel h2,.materials-panel p { margin:0 0 8px; font-size:1.1em; }
+.materials-panel .room-wallet { left:0; top:0; height:2em; font-size:1em; }
+.material-lines { overflow-y:auto; overscroll-behavior:contain; }
+.material-lines > div { display:flex; align-items:center; gap:12px; border-top:2px dashed var(--color-border); padding:8px 0; }
+.material-lines > div > :first-child { width:3em; height:3em; flex:none; object-fit:contain; }
+.material-lines span { text-align:left; margin-right:auto; }
+.material-lines small { display:block; font-size:16px; color:var(--color-ink-muted); }
+.materials-panel button { border:3px solid; border-radius:var(--radius-control); background:var(--paper); padding:0 .7em; font-size:1em; }
+.materials-panel button:disabled { opacity:.55; }
+.materials-panel footer button:last-child { margin-left:12px; background:var(--color-primary); }
+.materials-panel button .room-coin { display:inline-block; width:1.3em; height:1.3em; }
+@media(max-width:600px) { .material-lines > div { flex-wrap:wrap; } .materials-panel header { text-align:right; } }
+
+.workshop dialog.materials-panel > header { display:block; text-align:center; top:auto; }
+.material-tabs { display:flex; gap:12px; justify-content:center; }
+.material-tabs button[aria-pressed=true] { background:var(--color-primary); }
+.materials-panel header p { font-size:1em; }
+.materials-panel button { min-height:56px; }

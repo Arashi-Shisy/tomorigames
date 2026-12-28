@@ -1,3 +1,5 @@
+import type { Owned } from './copies'
+import { stockWork } from './market'
 import { useRef, useState } from 'react'
 import { Flan } from '../games/pudding/Art'
 import { colors, shapes } from '../games/pudding/shop'
@@ -16,6 +18,12 @@ import './album.css'
 
 const titles = { flan:'プリン', sweet:'おかし', drawing:'おえかき', snow:'ゆきだるま',
   outfit:'おようふく', layout:'もようがえ', photo:'きねんしゃしん' }
+
+export function StockPicture({ item }: { item: Owned }) {
+  const { room } = useRoom()
+  const work = stockWork(room,item)
+  return work ? <span className="room-picture handmade"><WorkArt work={work}/></span> : <Picture item={item}/>
+}
 
 export function WorkArt({ work }: { work: Work }) {
   switch (work.kind) {
@@ -110,8 +118,8 @@ export function Album({ area, guests, onArea, editing }: { area: Area, guests: R
           {'area' in work ? <button disabled={busy} onClick={() => run(restore, 'もどしたよ！')}>{work.kind !== 'outfit' && restoreArea(work.area) !== work.area ? 'リビングに もどす' : 'このときに もどす'}</button>
             : work.kind !== 'snow' && <button onClick={() => reopen(work)}>また つくる</button>}
         </div>
-        {(work.kind === 'sweet' || work.kind === 'flan') && (work.eaten ? <p>ごちそうさま！</p> : <>
-          <p>だれに たべさせる？</p>
+        {(work.kind === 'sweet' || work.kind === 'flan') && (work.eaten ? <p>{work.stock ? 'もちものから つかったよ' : 'ごちそうさま！'}</p> : <>
+          <p>{work.servings && 'あと ' + work.servings + 'こ　'}だれに たべさせる？</p>
           <div className="album-tools">{(['tomori', ...guests] as Resident[]).map(who => <button key={who} disabled={busy} onClick={() => feed(who)}>
             <Avatar who={who}/>{displayName(who,name)}</button>)}</div>
         </>)}

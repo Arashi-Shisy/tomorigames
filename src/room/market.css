@@ -1,0 +1,72 @@
+.town .facility[data-place^="visit/"] > img { filter:hue-rotate(35deg); }
+.town .facility[data-place="visit/muffin"] > img { filter:hue-rotate(300deg); }
+.town .facility[data-place="visit/zebra"] > img { filter:hue-rotate(185deg); }
+.town .facility[data-place="visit/koala"] > img { filter:hue-rotate(105deg); }
+.town .facility[data-place="visit/elephant"] > img { filter:hue-rotate(215deg); }
+.town .facility[data-place=market] > img { filter:hue-rotate(205deg); }
+.town .facility[data-place=market] span { background:#ffe275; }
+.town-portrait { position:absolute; width:82px; height:82px; bottom:18px; left:7%; pointer-events:none; }
+.town .town-portrait > * { display:block; width:100%; height:100%; filter:drop-shadow(0 2px 1px #7e472f66); }
+.market {
+  color:var(--cocoa); background:var(--color-bg) url('../art/restaurant/room.webp') center/cover;
+  font-size:clamp(18px,3vmin,32px); --layout-height:520px;
+}
+.market[data-visit=true] { background-image:url('../art/doorstep.webp'); }
+.market[data-visit=true] .market-counter { width:min(64vw,56dvh); }
+.market[data-visit=true] .market-counter button { width:65%; }
+.market > .room-wallet { left:calc(var(--edge) + var(--round) + var(--space-3)); }
+.market h1, .market-guest div, .market-counter b, .market-actions > * {
+  background:var(--paper); border:var(--rim) solid; border-radius:var(--radius-panel);
+  padding:.3em .8em; text-align:center; line-height:1.5;
+}
+.market h1 { position:absolute; top:var(--top); left:50%; translate:-50%; font-size:1.22em; margin:0; background:#ffefad; }
+.market-guest {
+  position:absolute; bottom:45%; left:50%; height:36%; width:min(88vw,91dvh);
+  translate:-50%; display:flex; gap:var(--space-3); align-items:center; justify-content:center;
+}
+.market-guest > :is(.room-picture,.hs-friend) { height:100%; width:43%; object-position:center bottom; }
+.market-guest div { position:relative; overflow-wrap:anywhere; margin-bottom:7%; max-width:54%; }
+.market-guest div::before {
+  content:''; position:absolute; left:-.53em; top:52%; width:.85em; height:.85em;
+  background:var(--paper); border:solid; border-width:0 0 var(--rim) var(--rim); rotate:35deg;
+}
+.market-counter {
+  position:absolute; bottom:16%; height:31%; width:min(92vw,111dvh); left:50%; translate:-50%;
+  display:flex; align-items:center; justify-content:center; gap:4%;
+  background:#ffc67d; border:var(--rim) solid; border-radius:6vmin;
+  box-shadow:inset 0 .25em #ffedb1, inset 0 -.5em #d78844,0 .35em #9f5928;
+}
+.market-counter button {
+  position:relative; background:#fff3d5; height:76%; width:26%; border-radius:27%;
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  border:var(--rim) dashed #b97b47;
+}
+.market-counter strong { font-size:2em; line-height:1; }
+.market-counter button:has(b) { border-style:solid; background:var(--paper); }
+.market-counter button[aria-pressed=true] { background:#fff2a1; border-color:var(--cocoa); box-shadow:0 0 0 .25em #ffdc43; }
+.market-counter button > :first-child:not(strong) { margin-bottom:8%; width:90%; height:82%; }
+.market-counter b { position:absolute; bottom:-.65em; padding:0 .6em; border-width:3px; font-weight:400; }
+.market-actions {
+  display:flex; align-items:center; justify-content:center; gap:var(--space-3); margin-top:var(--space-4);
+}
+.market > .market-actions { position:absolute; bottom:var(--edge); width:100%; }
+.market-actions > * { display:inline-flex; gap:.25em; align-items:center; justify-content:center; box-shadow:inset 0 -.15em #d47c2940; }
+.market-actions > :last-child { background:#ffde4a; }
+.market-actions > :active { translate:0 3px; }
+.room-picture.handmade > :is(.shop-art,.factory-dessert) { display:block; width:100%; height:100%; }
+.room-panel .room-item .room-picture.handmade { display:block; border:none; background:none; padding:0; min-width:0; }
+.market-picker .round { font-size:32px; }
+@media(max-aspect-ratio:1/1) {
+  .market h1 { top:15%; white-space:nowrap; }
+  .market-guest { height:26%; }
+  .market-counter { height:23%; bottom:24%; width:96%; }
+  .market-counter button { width:28%; }
+  .market > .market-actions { bottom:10%; }
+  .market-picker .room-catalog { grid-template-columns:repeat(2,1fr); }
+}
+@media(max-width:700px) {
+  .market { font-size:16px; }
+  .market-counter { gap:2%; }
+  .market-guest { width:98%; }
+  .market-picker .market-actions { flex-wrap:wrap; }
+}

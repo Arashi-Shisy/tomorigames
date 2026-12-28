@@ -1,3 +1,5 @@
+import { reconcileStock, shippingList, stockWork } from './market.ts'
+export { shippingList }
 import { inventory, kind, changePieces, nextPiece, type Owned, type Piece } from './copies.ts'
 import { arrange, changeLife, type Life, type Area, type Change } from './life.ts'
 import { giftChance, playCare, clothes, food, furniture, gifts, items, rewards } from './balance.ts'
@@ -5,7 +7,7 @@ export { clothes, furniture, gifts, items, rewards }
 
 export const residents = {
   elephant: { name:'ゾウ', thanks:'うれしいぞう！', food:'banana', seat:'bench', game:'blocks', ask:'ぶろっくで あそぼ！', yum:'あまくて おいしい！', joy:'つみき だいすき！' },
-  zebra: { name:'シマウマ', thanks:'やったー！', food:'carrot', seat:'horse', game:'delivery', ask:'おにもつ はこぼう！', yum:'ぽりぽり おいしい！', joy:'とどいたね！' },
+  zebra: { name:'シマウマ', thanks:'やったー！', food:'carrot', seat:'horse', game:'ride', ask:'くるまに のろう！', yum:'ぽりぽり おいしい！', joy:'とどいたね！' },
   koala: { name:'コアラ', thanks:'ありがとう！', food:'apple', seat:'cushion', game:'hide', ask:'かくれんぼ しよう！', yum:'しゃきしゃき！', joy:'みつけたね！' },
   purin: { name: 'プリン', thanks: 'うれしいな〜', food:'flan', seat:'sofa', game:'dance', ask:'のんびり おどろう？', yum:'とろ〜り しあわせ！', joy:'ダンス だいすき〜' },
   tomori: { name: 'ともり', thanks: 'やったあ！', food:'berry', seat:'easel', game:'snow', ask:'ゆきで あそぼ！', yum:'あまくて だいすき！', joy:'ゆきって たのしい！' },
@@ -29,7 +31,7 @@ export type Reward = keyof typeof rewards
 export type Partner = 'purin' | 'muffin' | 'solo' | 'both'
 export type Move =
   | { action: 'earn', item: Gift, target?: Reward, partner?: Partner, bonus?: boolean }
-  | { action: 'ship', item: Owned, target: string }
+  | { action: 'ship', item: Owned, target: string, workId?: string }
   | { action: 'buy', item: Item, target?: string }
   | { action: 'give', item: Gift, target: Resident }
   | { action: 'dress', item: Outfit, target: Resident }
@@ -89,18 +91,15 @@ export function gameReward(game: Exclude<Reward, 'delivery'>, partner: Partner |
   return { action:'earn', item:rewards[game].item, target:game, partner, bonus:roll < giftChance } as const
 }
 
-export function shippingList(room: Room) {
-  const used = new Set<string>([
-    ...Object.keys(room.life?.crops ?? {}),
-    ...Object.values(room.outfits ?? {}),
-    ...Object.values(room.furniture),
-    ...Object.values(room.life?.rooms ?? {}).flatMap(layout => Object.values(layout)),
-  ])
-  return (Object.keys(items) as Item[]).flatMap(item => inventory(room,item)).filter(id => !used.has(id))
-}
-
 // Apply the same rules as tomori_play while the tablet is offline.
 export function apply(room: Room, move: Move): Room {
+  const next = applyMove(room,move)
+  if (move.action === 'ship') return reconcileStock(room,next,move.item,move.workId)
+  const eaten = move.action === 'life' && move.change.op === 'eat' ? move.change.id : undefined
+  return reconcileStock(room,next,undefined,eaten)
+}
+
+function applyMove(room: Room, move: Move): Room {
   if (move.action === 'life') return changeLife(room, move.change)
   const { item, action } = move
   const next = { ...room, revision: room.revision + 1 }
@@ -128,6 +127,7 @@ export function apply(room: Room, move: Move): Room {
     } else {
       if (action === 'ship') {
         if (!shippingList(room).includes(item) || move.target !== String(price)) return room
+        if (move.workId && !stockWork(room,item,move.workId)) return room
         next.coins += price
         if (room.life?.paints && base in furniture) {
           const paints = { ...room.life.paints }

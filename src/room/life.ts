@@ -1,3 +1,6 @@
+import { divisible, labels, portions, requirements, unitPrice, type Resource, type Stock, type Whole } from './materials.ts'
+import { bakedItem, shippingList, type Batch, type Shelf } from './market.ts'
+import type { Owned } from './copies.ts'
 import { changePieces, copies, kind, nextPiece, type Piece } from './copies.ts'
 import { assemble, cost, paints, type Paint, type Product } from '../games/workshop/recipes.ts'
 import { dishes, type Dish, type CookingStep, growthMs, pots, seeds } from './balance.ts'
@@ -22,13 +25,15 @@ export type Creation =
   | { kind: 'drawing', strokes: Stroke[] }
   | { kind: 'snow', size: number }
   | ({ kind: 'outfit' | 'layout' | 'photo' } & Snapshot)
-export type Work = Creation & { id: string, at: number, favorite?: boolean, eaten?: boolean }
+export type Work = Creation & { id: string, at: number, favorite?: boolean, eaten?: boolean, stock?: Gift, servings?: number }
 export type Look = { dirty?: boolean, clean?: boolean, plaster?: number | null, sleeping?: boolean }
 export type Mail = {
   id: string, kind: 'letter' | 'gift' | 'speech' | 'treasure' | 'party' | 'birthday'
   who: 'purin' | 'muffin', text: string, item: Gift | null, opened?: boolean
 }
 export type Life = {
+  materials?: Stock
+  stall?: Partial<Record<Shelf, Owned>>
   copies?: Partial<Record<Furniture, Piece[]>>
   paints?: Partial<Record<Piece, Paint>>
   crops?: Partial<Record<Pot, Crop>>
@@ -60,6 +65,11 @@ export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' 
 }
 
 export type Change =
+  | { op:'stock', order:Stock, price:number }
+  | { op:'divide', item:Whole }
+  | { op:'produce', work: Batch & { id:string, at:number } }
+  | { op:'build', product:Product, board:string, paint:Paint }
+  | { op:'list', slot: Shelf, item: Owned, remove?: boolean }
   | { op: 'cook', dish: Dish, steps: CookingStep[] }
   | { op: 'craft', product: Product, board: string, paint: Paint, price: number }
   | Gardening
@@ -93,7 +103,39 @@ export function changeLife(room: Room, change: Change): Room {
   const life: Life = { ...room.life }
   const next = { ...room, life, revision: room.revision + 1 }
   const works = life.works ?? []
+  if (change.op === 'produce' || change.op === 'build') {
+    if (change.op === 'build' && (!change.product || assemble(change.board) !== change.product)) return room
+    const needs = requirements(change.op === 'produce' ? change.work : {kind:'furniture',product:change.product})
+    const stock = { ...life.materials }
+    for (const key of Object.keys(needs) as Resource[]) {
+      const count = (stock[key] ?? 0) - needs[key]!
+      if (count < 0) return room
+      stock[key] = count
+    }
+    life.materials = stock
+  }
   switch (change.op) {
+    case 'stock': {
+      const stock = { ...life.materials }
+      let price = 0
+      for (const key of Object.keys(change.order) as Resource[]) {
+        const count = change.order[key]!
+        if (!Object.hasOwn(labels,key) || !Number.isInteger(count) || count < 1 || count > 16) return room
+        price += count * unitPrice(key)
+        stock[key] = (stock[key] ?? 0) + count
+      }
+      if (!price || price !== change.price || room.coins < price) return room
+      next.coins -= price
+      life.materials = stock
+      break
+    }
+    case 'divide': {
+      const key = change.item
+      if (!divisible.includes(key) || !room.bag[key]) return room
+      next.bag = { ...room.bag, [key]:room.bag[key]! - 1 }
+      life.materials = { ...life.materials, [key]:(life.materials?.[key] ?? 0) + portions(key) }
+      break
+    }
     case 'cook': {
       const { dish, steps } = change
       if (!Object.hasOwn(dishes, dish)) return room
@@ -109,10 +151,12 @@ export function changeLife(room: Room, change: Change): Room {
       next.bag[dish] = (room.bag[dish] ?? 0) + 1
       break
     }
+    case 'build':
     case 'craft': {
-      const { product, board, paint, price } = change
+      const { product, board, paint } = change
+      const price = change.op === 'craft' ? change.price : 0
       if (!product || assemble(board) !== product || !Object.hasOwn(paints, paint) ||
-          price !== cost(product) || room.coins < price) return room
+          (change.op === 'craft' && price !== cost(product)) || room.coins < price) return room
       next.coins -= price
       const id = nextPiece(room,product)
       life.paints = { ...life.paints, [id]: paint }
@@ -139,22 +183,48 @@ export function changeLife(room: Room, change: Change): Room {
           life.crops[pot] = { seed, watered: crop.watered + 1, readyAt: change.at + growthMs }
         } else {
           const item = seeds[seed].crop
-          next.bag = { ...room.bag, [item]: (room.bag[item] ?? 0) + 1 }
+          next.bag = { ...room.bag, [item]: (room.bag[item] ?? 0) + seeds[seed].yield }
           delete life.crops[pot]
         }
       }
       break
     }
+    case 'list': {
+      const { slot, item, remove } = change
+      const stall = { ...life.stall }
+      if (!['left','middle','right'].includes(slot)) return room
+      if (remove) {
+        if (stall[slot] !== item) return room
+        delete stall[slot]
+      } else {
+        if (stall[slot] || Object.values(stall).includes(item) || !shippingList(room).includes(item)) return room
+        stall[slot] = item
+      }
+      life.stall = stall
+      break
+    }
+    case 'produce':
     case 'save': {
       if (works.some(w => w.id === change.work.id) || JSON.stringify(change.work).length > 48000) return room
+      const work: Work = { ...change.work }
+      delete work.stock
+      delete work.servings
+      delete work.eaten
+      delete work.favorite
+      if (change.op !== 'save') {
+        const stock = bakedItem(change.work)
+        if (!stock) return room
+        work.stock = stock
+        next.bag = { ...room.bag, [stock]:(room.bag[stock] ?? 0) + 1 }
+      }
       const keep = works.slice()
       if (keep.length >= 60) {
         let index = keep.length - 1
         while (index >= 0 && (keep[index].favorite || keep[index].id === life.display)) index--
-        if (index < 0) return room
+        if (index < 0) return change.op === 'save' ? room : next
         keep.splice(index, 1)
       }
-      life.works = [change.work, ...keep]
+      life.works = [work, ...keep]
       break
     }
     case 'restore': {
@@ -185,7 +255,11 @@ export function changeLife(room: Room, change: Change): Room {
         life.display = life.display === work.id ? '' : work.id
       } else if (change.op === 'eat') {
         if (work.eaten || (work.kind !== 'sweet' && work.kind !== 'flan')) return room
-        life.works = works.map(w => w === work ? { ...w, eaten: true } : w)
+        if (work.stock) {
+          const count = room.bag[work.stock] ?? 0
+          if (!count) return room
+          next.bag = { ...room.bag, [work.stock]:count - 1 }
+        } else life.works = works.map(w => w === work ? { ...w, eaten: true } : w)
         const who = change.who
         const care = room.care?.[who] ?? { hunger: 40, happiness: 60 }
         next.care = { ...room.care, [who]: {
@@ -225,6 +299,8 @@ export function changeLife(room: Room, change: Change): Room {
     case 'seen':
       if (life.seen?.includes(change.id)) return room
       life.seen = [change.id, ...life.seen ?? []].slice(0, 60)
+      break
+    default: return room
   }
   return next
 }

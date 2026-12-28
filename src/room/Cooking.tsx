@@ -107,7 +107,7 @@ function Recipe({ dish, room, busy, setBusy, back, give }: {
     <div className="room-actions">
       <button className="room-action mint" onClick={back}>レシピへ</button>
       <button className="room-action pink" onClick={give}><GiftIcon/>プレゼント</button>
-      <a className="room-action" href="#/delivery">はいたつ</a>
+      <a className="room-action" href="#/town">まちで はいたつ</a>
     </div>
   </div>
 

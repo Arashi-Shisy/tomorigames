@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { labels, unitPrice, divisible, portions } from '../src/room/materials.ts'
 import { cost, paints, pattern, products } from '../src/games/workshop/recipes.ts'
 import { dishes, seeds, pots, growthMs, food, gifts, furniture, clothes, items, rewards, playCare } from '../src/room/balance.ts'
 
@@ -16,6 +17,9 @@ if (Math.min(...Object.values(prices)) <= Math.max(...tiers)) throw Error('1回�
 
 const balance = {
   prices, payouts, playCare,
+  materialPrices: Object.fromEntries(Object.keys(labels).map(key => [key,unitPrice(key)])),
+  portions: Object.fromEntries(divisible.map(key => [key,portions(key)])),
+  harvest: Object.fromEntries(Object.entries(seeds).map(([id, seed]) => [id, seed.yield])),
   paints: Object.keys(paints),
   workshop: Object.fromEntries(products.map(id => [id, { board: pattern(id), price: cost(id) }])),
   pots: Object.keys(pots), growthMs,
@@ -48,10 +52,16 @@ if (process.argv.includes('--migration')) {
 } else if (process.argv.includes('--check')) {
   if (!current) throw Error('npm run balance -- --migration で設定を同期してください')
 } else {
-  console.table(entries.filter(([id]) => id !== 'delivery').map(([id, r]) => ({
+  console.table(entries.filter(([id]) => !['pudding','delivery','factoryFree','factory'].includes(id)).map(([id, r]) => ({
     達成条件: r.event, 空腹: playCare[id][0], 幸せ: playCare[id][1], コイン: r.coins, プレゼント: gifts[r.item].name,
   })))
-  console.log('配達は品物の定価を支払います。ほかのゲームのプレゼントは確率制です。')
+  console.log('販売と配達で受け取るのは品物の定価です。')
+  console.table(products.map(id => ({
+    家具:furniture[id].name, 素材費:cost(id), 定価:prices[id], 利益:prices[id] - cost(id),
+  })))
+  console.table(Object.values(seeds).map(({name,price,crop,yield:count}) => ({
+    種:name, 種の価格:price, 収穫数:count, 定価:prices[crop], 利益:prices[crop] * count - price,
+  })))
   console.log('残高ゼロから購入までに必要な達成回数')
   console.table(Object.entries(groups).flatMap(([group, catalog]) =>
     Object.values(catalog).sort((a, b) => a.price - b.price).map(({ name, price }) => ({

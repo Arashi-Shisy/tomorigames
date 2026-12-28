@@ -79,7 +79,7 @@ export function GardenDialog({ room, pot, close, shop, feedback }: {
     if (change.op === 'sow') return
     close()
     const item = seeds[change.seed].crop
-    if (change.op === 'harvest') feedback('とれたよ！', item)
+    if (change.op === 'harvest') feedback(seeds[change.seed].yield + 'こ とれたよ！', item)
     else feedback('おおきく なあれ！')
   }
 
@@ -94,14 +94,14 @@ export function GardenDialog({ room, pot, close, shop, feedback }: {
       <div className="room-catalog">
         {available.map(seed => <button className="room-item" key={seed} disabled={busy}
           onClick={() => tend({ op: 'sow', pot, seed })}>
-          <Picture item={seed}/><span>{seeds[seed].name} × {room.bag[seed]}</span><span>まく</span>
+          <Picture item={seed}/><span>{seeds[seed].name} × {room.bag[seed]}</span><span>まく（{seeds[seed].yield}こ とれるよ）</span>
         </button>)}
       </div>
       <button className="room-action pink" disabled={busy} onClick={() => { close(); shop() }}>
         <StoreIcon/>たねを かう</button>
     </> : step === 'wait' ? <p>あと {seconds >= 60 && Math.floor(seconds / 60) + '分'}{seconds % 60}びょうで {crop.watered === 1 ? 'みずやり' : 'しゅうかく'}</p>
       : (step === 'water' || step === 'harvest') && <>
-        <p>{step === 'harvest' ? 'プレゼントに はいるよ！' : crop.watered ? 'もういちど おみずを あげよう' : 'おみずを あげよう'}</p>
+        <p>{step === 'harvest' ? seeds[crop.seed].yield + 'こ プレゼントに はいるよ！' : crop.watered ? 'もういちど おみずを あげよう' : 'おみずを あげよう'}</p>
         <button className="room-action" disabled={busy}
           onClick={() => tend({ op: step, pot, seed: crop.seed, at: Date.now() })}>
           {step === 'water' ? <img src={can} alt=""/> : <Picture item={seeds[crop.seed].crop}/>}{labels[step]}

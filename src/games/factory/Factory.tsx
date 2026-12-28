@@ -1,6 +1,7 @@
 import { trick } from '../../tricks'
 import { takeProject } from '../../room/projects'
-import { remember, reward } from '../../room/store'
+import { MaterialsDialog } from '../../room/MaterialsDialog'
+import { bake } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -28,6 +29,7 @@ function Conveyor() {
 }
 
 export function Factory() {
+  const [check, setCheck] = useState(false)
   const [project] = useState(() => takeProject('sweet'))
   const [line, setLine] = useState(project?.line ?? saved.line)
   const [deck, setDeck] = useState(saved.deck)
@@ -63,8 +65,9 @@ export function Factory() {
         setDone(true)
         if (line.filter(part => part === 'cream').length >= 4) trick('tower')
         const success = free || matches(product(line), request.recipe)
-        if (success && product(line).length) void remember({ kind: 'sweet', line })
-        if (success) reward(free ? 'factoryFree' : 'factory')
+        if (success && product(line).length) void bake({ kind:'sweet', line }).then(ok => {
+          if (!ok) setDone(false)
+        })
         play(success ? 'win' : 'bell')
       } else {
         if (active.phase === 'dispense') play('music', 392 + active.slot * 66)
@@ -121,7 +124,7 @@ export function Factory() {
     select(null)
     setHint(false)
     setDone(false)
-    setStep(0)
+    setCheck(true)
   }
 
   function changeRequest(nextFree: boolean, nextDeck = deck) {
@@ -150,6 +153,7 @@ export function Factory() {
         onClick={() => { if (value !== free) changeRequest(value) }}>
         <ModeMark free={value}/>{value ? 'じゆう' : 'おねがい'}
       </button>)}
+
     </div>
 
     <section className="factory-counter" aria-label="おきゃくさん">
@@ -220,6 +224,7 @@ export function Factory() {
         ? (result && !free ? 'おねがいと おなじ！' : 'できたよ！') + dish.map(p => names[p]).join('、')
         : product(line).map(p => names[p]).join('、')}
     </div>
+    {check && <MaterialsDialog plan={{kind:'sweet',line}} close={() => setCheck(false)} start={() => setStep(0)}/>}
     <dialog ref={dialog} aria-labelledby="factory-reset" onClose={() => setResetOpen(false)}>
       <h2 id="factory-reset">きかいを ぜんぶ はずす？</h2>
       <form method="dialog">

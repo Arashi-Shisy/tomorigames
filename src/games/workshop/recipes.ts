@@ -1,4 +1,4 @@
-import { furniture } from '../../room/balance.ts'
+import { furniturePrices, type furniture } from '../../room/balance.ts'
 
 export const materials = { W:'き', F:'ぬの', C:'わた', M:'てつ', B:'みず', D:'つち' }
 export type Material = keyof typeof materials
@@ -32,7 +32,7 @@ export function assemble(board: string) {
   return products.find(item => pattern(item) === board)
 }
 export function cost(item: Product) {
-  return Math.round(furniture[item].price * .85)
+  return [...pattern(item)].reduce((sum,key) => sum + (key === '.' ? 0 : furniturePrices[key as Material]),0)
 }
 export function place(board: string, index: number, selected: Material | number | '.') {
   const cells = [...board]

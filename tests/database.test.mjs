@@ -1,3 +1,5 @@
+import { items, seeds } from '../src/room/balance.ts'
+import { requirements, restock } from '../src/room/materials.ts'
 import { today, tokyoDay, surprises, season } from '../src/room/calendar.ts'
 import test, { after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -219,8 +221,8 @@ test('にわで種を使い、2回の水やりと時間経過で収穫し、実�
   const at = Date.now() - 3 * wait
   for (const [seed,item,who] of [['berrySeed','berry','tomori'],['sunflowerSeed','sunflower','muffin']]) {
     const plant = {seed,pot:'pot'}
-    await check({action:'buy',item:seed,target:'10'})
-    await check({action:'buy',item:seed,target:'10'})
+    await check({action:'buy',item:seed,target:String(seeds[seed].price)})
+    await check({action:'buy',item:seed,target:String(seeds[seed].price)})
     await check({action:'give',item:seed,target:who},false)
     await check({action:'place',item:'pot',target:'bag',area:'garden'})
     await garden({...plant,op:'sow'},false)
@@ -238,9 +240,9 @@ test('にわで種を使い、2回の水やりと時間経過で収穫し、実�
     await garden(harvest)
     const duplicate = await sync(name,crypto.randomUUID(),1,'life','harvest',JSON.stringify(harvest))
     assert.equal(duplicate.accepted,false)
-    assert.equal(duplicate.room.bag[item],1)
+    assert.equal(duplicate.room.bag[item],seeds[seed].yield)
     await check({action:'give',item,target:who})
-    assert.equal(room.bag[item],0)
+    assert.equal(room.bag[item],seeds[seed].yield - 1)
     assert.deepEqual(condition(room,who),item === 'berry' ? {hunger:0,happiness:75} : {hunger:40,happiness:95})
   }
 })
@@ -299,7 +301,7 @@ test('かぐこうじょうは正しい配置・色・価格を確認して1回�
     assert.ok([...board].every(id => id === '.' || id in materials))
     assert.equal(assemble(board),product)
     const price = cost(product)
-    assert.ok(price < furniture[product].price && price >= furniture[product].price * .8)
+    assert.ok(price < furniture[product].price && furniture[product].price - price === 4)
     const change = {op:'craft',product,board,price,paint:'blue'}
     await craft({...change,price:1},false)
     await craft({...change,board:empty},false)
@@ -341,20 +343,20 @@ test('持ち物の配達で定価だけを受け取り、再送・二重売却�
   const ship = (item,price,ok) => check({action:'ship',item,target:String(price)},ok)
   const change = c => check({action:'life',item:c.op,change:c})
   await ship('berry',13,false)
-  await ship('berry',12)
+  await ship('berry',items.berry.price)
   assert.equal(room.bag.berry,1)
-  assert.equal(room.coins,112)
-  await ship('berry',12)
-  await ship('berry',12,false)
+  assert.equal(room.coins,100+items.berry.price)
+  await ship('berry',items.berry.price)
+  await ship('berry',items.berry.price,false)
   await ship('pilot',45,false)
-  await ship('sofa',42,false)
+  await ship('sofa',items.sofa.price,false)
   await check({action:'place',item:'pot',target:'bag',area:'garden'})
   await ship('pot',12,false)
   await change({op:'save',work:{kind:'photo',id:'before',at:1,area:'living',outfits:room.outfits,furniture:room.furniture}})
   await check({action:'dress',item:'usual',target:'purin'})
   await check({action:'place',item:'sofa',target:'bag',area:'living'})
   await ship('pilot',45)
-  await ship('sofa',42)
+  await ship('sofa',items.sofa.price)
   await change({op:'restore',id:'before'})
   assert.deepEqual(room.outfits,{})
   assert.deepEqual(room.furniture,{})
@@ -362,12 +364,12 @@ test('持ち物の配達で定価だけを受け取り、再送・二重売却�
   const craft = {op:'craft',product:'pool',board:pattern('pool'),paint:'pink',price:cost('pool')}
   const before = room.coins
   await change(craft)
-  await ship('pool',58)
-  assert.equal(room.coins,before+9)
+  await ship('pool',items.pool.price)
+  assert.equal(room.coins,before+4)
   assert.equal(room.life.paints.pool,undefined)
   await change(craft)
-  await ship('pool',58)
-  assert.equal(room.coins,before+18)
+  await ship('pool',items.pool.price)
+  assert.equal(room.coins,before+8)
 })
 
 test('コインだけの時も参加者のお世話を更新し、当たりの時だけアイテムを増やす', async () => {
@@ -413,20 +415,20 @@ test('同じ家具を複数購入し、配置、色、配送、鉢の中身を�
   await life({op:'save',work:{kind:'layout',id:'two',at:1,area:'living',furniture:room.furniture,outfits:{}}})
   await place('pool#2','left','garden')
   await place('pool','bag')
-  await check({action:'ship',item:'pool',target:'58'})
+  await check({action:'ship',item:'pool',target:String(items.pool.price)})
   assert.deepEqual(room.life.paints,{'pool#2':'pink'})
   await life({op:'restore',id:'two'})
   assert.deepEqual(room.furniture,{right:'pool#2'})
-  await check({action:'buy',item:'pool',target:'58'})
+  await check({action:'buy',item:'pool',target:String(items.pool.price)})
   await place('pool#2','bag')
-  await check({action:'ship',item:'pool#2',target:'58'})
+  await check({action:'ship',item:'pool#2',target:String(items.pool.price)})
   assert.equal(room.bag.pool,1)
   await check({action:'place',item:'pool#2',target:'right'},false)
   for (const item of ['pot','pot','pot']) await check({action:'buy',item,target:'12'})
   assert.equal(room.bag.pot,3)
   for (const [pot,slot,seed] of [['pot','left','berrySeed'],['pot#2','right','tulipSeed']]) {
     await place(pot,slot,'garden')
-    await check({action:'buy',item:seed,target:'10'})
+    await check({action:'buy',item:seed,target:String(seeds[seed].price)})
     await life({op:'sow',pot,seed})
   }
   await check({action:'ship',item:'pot#3',target:'12'})
@@ -482,4 +484,100 @@ test('料理は全工程と食材がそろった時だけ保存し、1個ずつ�
   await check({action:'give',item:'bakedApple',target:'koala'})
   assert.equal(room.bag.bakedApple,1)
   assert.deepEqual(condition(room,'koala'),{hunger:0,happiness:75})
+})
+
+test('手づくりのおやつ、棚と配達は同じ在庫を使う。再送・別端末・写真も照合する', async () => {
+  const name = 'いちば'
+  const device = crypto.randomUUID()
+  const other = crypto.randomUUID()
+  let seq = 0
+  let room = (await sync(name,device)).room
+  async function check(command, ok = true) {
+    const {action,item,change,workId,target} = command
+    const input = change ? JSON.stringify(change) : workId ? target + ':' + workId : target
+    const reply = await sync(name,device,++seq,action,item,input)
+    assert.equal(reply.accepted,ok,JSON.stringify(command))
+    const next = apply(room,command)
+    assert.equal(next !== room,ok)
+    assert.deepEqual(reply.room,next)
+    room = next
+    const retry = await sync(name,device,seq,action,item,input)
+    assert.deepEqual(retry.room,room)
+    assert.deepEqual((await sync(name,other)).room,room)
+  }
+  const act = (change,ok) => check({action:'life',item:change.op,change},ok)
+  const work = {kind:'flan',id:'pink',at:1,dish:{color:1,shape:1}}
+  await act({op:'bake',work,supply:'milk'},false)
+  await act({op:'produce',work},false)
+  const stock = plan => act({op:'stock',...restock(room.life?.materials,requirements(plan))})
+  await act({op:'stock',order:{W:8},price:32},false)
+  await act({op:'stock',order:{egg:1},price:1},false)
+  await act({op:'stock',order:{egg:-1},price:-2},false)
+  await act({op:'stock',order:{unknown:1},price:1},false)
+  await act({op:'stock',order:{egg:1},price:2})
+  await stock(work)
+  assert.equal(room.coins,4)
+  await act({op:'produce',work})
+  await act({op:'produce',work},false)
+  assert.equal(room.bag.flan,1)
+  assert.equal(room.life.materials.egg,0)
+  await act({op:'list',item:'flan',slot:'middle'})
+  await act({op:'list',item:'flan',slot:'left'},false)
+  await act({op:'list',item:'flan',slot:'middle',remove:true})
+  await act({op:'list',item:'flan',slot:'middle'})
+  await check({action:'ship',item:'flan',target:'10',workId:'wrong'},false)
+  await check({action:'ship',item:'flan',target:'10',workId:'pink'})
+  assert.equal(room.coins,14)
+  assert.deepEqual(room.life.stall,{})
+  assert.equal(room.life.works[0].eaten,true)
+  await act({op:'eat',id:'pink',who:'tomori'},false)
+  assert.equal((await sync(name,other,1,'ship','flan','10:pink')).accepted,false)
+  await check({action:'buy',item:'berry',target:String(items.berry.price)})
+  await act({op:'divide',item:'berry'})
+  await act({op:'divide',item:'berry'},false)
+  const sweet = {kind:'sweet',id:'red',line:[null,'donut','berry','berry'],at:2}
+  await stock(sweet)
+  await act({op:'produce',work:{...sweet,line:[null]}},false)
+  await act({op:'produce',work:{...sweet,line:['donut','donut']}},false)
+  await act({op:'produce',work:sweet})
+  assert.equal(room.bag.donut,1)
+  assert.equal(room.bag.berry,0)
+  assert.equal(room.life.materials.berry,4)
+  await check({action:'ship',item:'donut',target:'12'})
+  await stock(sweet)
+  await act({op:'produce',work:{...sweet,id:'blue'}})
+  await act({op:'eat',id:'blue',who:'muffin'})
+  assert.equal(room.bag.donut,0)
+  await act({op:'eat',id:'red',who:'muffin'},false)
+  for(let i=0;i<6;i++) await check({action:'earn',item:'star',target:'study'})
+  const plan = { kind:'furniture', product:'bench' }
+  const build = {op:'build',product:'bench',board:'....WWWWW..WW..W',paint:'pink'}
+  await act(build,false)
+  await stock(plan)
+  await act({...build,board:'.'.repeat(16)},false)
+  await act(build)
+  await act(build,false)
+  assert.equal(room.life.materials.W,0)
+  assert.equal(room.life.paints.bench,'pink')
+  await act({op:'list',item:'bench',slot:'left'})
+  await check({action:'place',item:'bench',target:'left'})
+  assert.deepEqual(room.life.stall,{})
+  await act({op:'list',item:'bench',slot:'left'},false)
+  await check({action:'ship',item:'bench',target:String(items.bench.price)},false)
+})
+
+test('お気に入りで満杯でも完成品は持ち物へ入る', async () => {
+  const name = 'いっぱい'
+  const device = crypto.randomUUID()
+  await sync(name,device)
+  const works = Array.from({length:60},(_,i) => ({id:String(i),at:i,kind:'snow',size:5,favorite:true}))
+  await db.query('update tomori.rooms set life=$1 where save_key=(select room_id from tomori.players where name=$2)',
+    [JSON.stringify({works,materials:{sponge:1,choco:1,box:1}}),name])
+  const before = (await sync(name,device)).room
+  const change = {op:'produce',work:{kind:'sweet',id:'new',line:['sponge','choco'],at:62}}
+  const reply = await sync(name,device,1,'life','produce',JSON.stringify(change))
+  assert.equal(reply.accepted,true)
+  assert.deepEqual(reply.room.life.works,works)
+  assert.equal(reply.room.bag.cake,1)
+  assert.deepEqual(reply.room,apply(before,{action:'life',item:'produce',change}))
 })

@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from './Icon'
 import { Avatar, GiftIcon, Picture, Wallet } from './room/Art'
+import { StockPicture } from './room/Album'
 import { Meters } from './room/Stage'
 import { PlayerButton } from './room/Login'
 import { move as saveMove, useRoom } from './room/store'
 import { gifts, isFood, residents, type Gift } from './room/model'
-import { guestRoom, type Guest } from './room/guests'
+import { guestRoom, neighbors, type Guest } from './room/guests'
 import type { Household } from './room/useGuests'
 import { play } from './sound'
 import logo from './art/logo.webp'
@@ -15,11 +16,24 @@ import './town.css'
 type Point = { x: number, y: number }
 // Re-enter the street outside the last destination, including after a mini-game.
 let pendingVisit: { who: Guest, gift: boolean } | undefined
+let riding = false
+
+function Car() {
+  return <svg viewBox="0 0 160 88" aria-hidden="true" stroke="#713821" strokeWidth="4.5" strokeLinejoin="round">
+    <path fill="#a0edff" d="M108 38 96 6q15 2 27 30Z"/>
+    <path fill="#ff7864" d="M7 56V35q0-13 13-13h12l12 11h77q29 0 31 21v6q0 8-12 8H19Q7 68 7 56Z"/>
+    <path stroke="#ffc6a5" fill="none" strokeLinecap="round" d="M21 42h102"/>
+    <rect x="4" y="55" width="152" height="12" rx="6" fill="#ffd766"/>
+    <ellipse cx="146" cy="47" rx="7" ry="9" fill="#ffface"/>
+    {[36,120].map(x => <g key={x}><circle cx={x} cy="65" r="19" fill="#624a52"/><circle cx={x} cy="65" r="9" fill="#fff7de"/></g>)}
+  </svg>
+}
+
 let position = { x: width / 2, y: street(width / 2,0) + 44 }
 const walks: [Guest,number,number,number,number,number][] = [
   // Neighbor, street, endpoints, seconds per crossing, initial progress.
-  ['purin',0,850,1500,32,.74], ['muffin',0,1750,2400,23,.18],
-  ['elephant',1,150,1140,52,.59], ['koala',1,1240,2010,34,.28], ['zebra',1,2120,3090,41,.6],
+  ['purin',0,1210,1860,32,.74], ['muffin',0,2110,2760,23,.18],
+  ['elephant',1,150,1140,52,.59], ['koala',1,1600,2370,34,.28], ['zebra',1,2480,3810,41,.6],
 ]
 const paths = walks.map(([who,row,from,to,seconds,progress]) => ({
   who, style: {
@@ -52,6 +66,8 @@ export function Town({ house }: { house: Household }) {
   }, [name])
   const [{scale, viewWidth}, resize] = useState({scale:1, viewWidth:0})
   const [tomori, move] = useState(position)
+  const [driving, drive] = useState(riding)
+  const [leftward, turn] = useState(false)
   const [dragging, drag] = useState(false)
   const [hint, showHint] = useState(false)
   useEffect(() => {
@@ -94,6 +110,14 @@ export function Town({ house }: { house: Household }) {
 
   function pan(delta: number) {
     const node = viewport.current!
+    if (driving) {
+      const x = clamp(position.x + delta * node.clientWidth * .78 / scale,84,width-84)
+      const row = position.y < (street(position.x,0) + street(position.x,1)) / 2 ? 0 : 1
+      walk(!reduced)
+      go({ x, y:street(x,row)+44 })
+      locate()
+      return
+    }
     node.scrollBy({ left: delta * node.clientWidth * .78, behavior: motion.matches ? 'instant' : 'smooth' })
   }
   function locate() {
@@ -111,15 +135,31 @@ export function Town({ house }: { house: Household }) {
     return target instanceof HTMLElement ? target.dataset.place : undefined
   }
   function go({ x,y }: Point) {
-    position = { x:clamp(x,65,width-65), y:clamp(y,174,height-22) }
+    const margin = driving ? 84 : 65
+    if (Math.abs(x - position.x) > 1) turn(x < position.x)
+    position = { x:clamp(x,margin,width-margin), y:clamp(y,174,height-22) }
     move(position)
     limits()
   }
+  function ride(on: boolean) {
+    invite.current?.close()
+    play('press')
+    riding = on
+    drive(on)
+    walk(false)
+    showHint(false)
+    locate()
+  }
   function enter(id: string) {
-    const place = places.find(p => p.id === id)!
+    if (id === 'hide') house.call(guest,'living')
+    const place = places.find(p => p.id === (id === 'hide' ? 'room' : id))!
+    if (id === 'ride') {
+      go({x:place.x,y:street(place.x,place.row)+44})
+      return ride(true)
+    }
     position = { x:place.x, y:street(place.x,place.row)+44 }
     play('press')
-    location.hash = '#/' + id
+    location.hash = id === 'hide' ? '#/hide/' + guest : '#/' + id
   }
   function begin(event: PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0 || pointer.current) return
@@ -157,7 +197,7 @@ export function Town({ house }: { house: Household }) {
       const edge = held.clientX < 42 ? -1 : held.clientX > node.clientWidth - 42 ? 1 : 0
       if (edge) {
         const before = node.scrollLeft
-        node.scrollLeft += edge * Math.min(32,now-last) * .45
+        node.scrollLeft += edge * Math.min(32,now-last) * (driving ? .95 : .45)
         if (node.scrollLeft !== before) placeHeld()
       }
       last = now
@@ -165,7 +205,7 @@ export function Town({ house }: { house: Household }) {
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [dragging, scale])
+  }, [dragging, scale, driving])
 
   function finish(event: PointerEvent<HTMLButtonElement>) {
     const held = pointer.current
@@ -215,20 +255,29 @@ export function Town({ house }: { house: Household }) {
             go(target)
           }}>
           <Streets/>
-          {places.map(({id,title,x,y}) =>
-            <button key={id} className="facility" style={{left:x,top:y}} data-place={id} data-arriving={id === arrival}
+          {places.map(({id,title,x,y}) => {
+            const resident = neighbors.find(who => id === 'visit/' + who)
+            return <button key={id} className="facility" style={{left:x,top:y}} data-place={id} data-arriving={id === arrival}
               onClick={() => enter(id)}>
-              <img src={drawing(id)} alt="" draggable={false}/>
+              {id === 'ride' ? <svg viewBox="0 0 200 170" aria-hidden="true" stroke="#713821" strokeWidth="5">
+                <rect x="26" y="13" width="12" height="139" rx="6" fill="#fff5cf"/>
+                <rect x="4" y="6" width="58" height="60" rx="12" fill="#59c4e4"/>
+                <path d="M25 51V20h10a10 10 0 0 1 0 20H25" fill="none" stroke="white" strokeWidth="8" strokeLinecap="round"/>
+                <g transform="translate(44 52) scale(.76)"><Car/></g>
+              </svg> : <img src={drawing(resident ? 'room' : id === 'market' ? 'shop' : id)} alt="" draggable={false}/>}
+              {resident && <i className="town-portrait"><Avatar who={resident}/></i>}
+              {id === 'market' && <i className="town-portrait"><Picture item="flan"/></i>}
               <span>{title}</span>
-            </button>)}
+            </button>
+          })}
           {paths.map(({who,style}) => !guestRoom(house.groups,who) &&
             <button key={who} data-who={who} className="neighbor" aria-label={residents[who].name + 'を よぶ'}
               style={style}
               onClick={() => { play('giggle'); select(who); invite.current?.showModal() }}>
               <Avatar who={who} pose={reduced ? 'wait' : 'walk'} outfit={room.outfits?.[who]}/>
             </button>)}
-          <button className="traveler" data-dragging={dragging} data-walking={walking}
-            style={{left:tomori.x,top:tomori.y}} aria-label="ともりを うごかす"
+          <button className="traveler" data-driving={driving} data-left={leftward} data-dragging={dragging} data-walking={walking}
+            style={{left:tomori.x,top:tomori.y}} aria-label={driving ? 'くるまを うごかす' : 'ともりを うごかす'}
             onClick={event => { if (event.detail === 0) showHint(true) }}
             onTransitionEnd={() => walk(false)}
             onPointerDown={begin} onPointerMove={follow} onPointerUp={finish} onPointerCancel={finish}
@@ -236,13 +285,15 @@ export function Town({ house }: { house: Household }) {
             onKeyDown={event => {
               if (!event.key.startsWith('Arrow')) return
               event.preventDefault()
-              go({ x:tomori.x + (event.key === 'ArrowRight' ? 50 : event.key === 'ArrowLeft' ? -50 : 0),
-                y:tomori.y + (event.key === 'ArrowDown' ? 50 : event.key === 'ArrowUp' ? -50 : 0) })
+              const step = driving ? 120 : 50
+              go({ x:tomori.x + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0),
+                y:tomori.y + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0) })
               const traveler = event.currentTarget
               requestAnimationFrame(() => traveler.scrollIntoView({block:'nearest',inline:'nearest'}))
             }}>
             {hint && <span className="drag-hint">{name && <Meters room={room} who="tomori"/>}ひっぱってね！</span>}
-            <Avatar who="tomori" pose={dragging || walking ? 'walk' : 'wait'} outfit={room.outfits?.tomori}/>
+            <Avatar who="tomori" pose={driving ? 'smile' : dragging || walking ? 'walk' : 'wait'} outfit={room.outfits?.tomori}/>
+            {driving && <Car/>}
           </button>
         </div>
       </div>
@@ -253,10 +304,13 @@ export function Town({ house }: { house: Household }) {
       onClick={locate}>
       <Avatar who="tomori" outfit={room.outfits?.tomori}/>
     </button>}
+    <button className="town-ride" aria-label={driving ? 'くるまから おりる' : 'くるまに のる'} aria-pressed={driving} disabled={dragging} onClick={() => ride(!driving)}>
+      <Car/>{driving ? 'おりる' : 'のる'}
+    </button>
     <a href="#/games" className="town-games"><Icon name="play"/>ゲーム</a>
     {[-1,1].map(delta =>
       <button key={delta} className={'round town-pan ' + (delta < 0 ? 'prev' : 'next')}
-        disabled={delta < 0 ? ends.left : ends.right} onClick={() => pan(delta)}
+        disabled={driving ? (delta < 0 ? tomori.x <= 84 : tomori.x >= width-84) : (delta < 0 ? ends.left : ends.right)} onClick={() => pan(delta)}
         aria-label={delta < 0 ? 'ひだりへ' : 'みぎへ'}><Icon name="next"/></button>)}
     <dialog ref={invite} onClose={() => { give(false); say('') }}
       onCancel={event => { if (busy) event.preventDefault() }} className="room-panel album town-invite" aria-label={friend.name + 'と あそぶ'}>
@@ -267,7 +321,7 @@ export function Town({ house }: { house: Household }) {
         <p>{bag.length ? friend.name + 'に なにを あげる？' : 'プレゼントが ないよ'}</p>
         <div className="street-gifts">
           {bag.map(item => <button key={item} disabled={busy} onClick={() => present(item)}>
-            <Picture item={item}/>{gifts[item].name} × {room.bag[item]}
+            <StockPicture item={item}/>{gifts[item].name} × {room.bag[item]}
           </button>)}
         </div>
         <div className="album-tools">
@@ -289,6 +343,7 @@ export function Town({ house }: { house: Household }) {
         <button onClick={() => { house.call(guest); enter('room') }}>
           <Icon name="home"/>おうちに よぶ
         </button>
+        <button onClick={() => enter('visit/' + guest)}>おとどけ</button>
         <button onClick={() => enter(friend.game)}><Icon name="play"/>{friend.ask}</button>
       </div>
       </>}

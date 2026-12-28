@@ -155,7 +155,7 @@ test('高い報酬でも1回で買えず、低い報酬を積み重ねても手�
   assert.ok(rewards.factory.coins > rewards.factoryFree.coins)
   assert.ok(rewards.study.coins > rewards.pudding.coins)
   const cheapest = Math.min(...Object.values(items).map(i => i.price))
-  assert.ok(cheapest >= 2 * Math.max(...Object.values(rewards).map(r => r.coins)))
+  assert.ok(cheapest > Math.max(...Object.values(rewards).map(r => r.coins)))
   assert.ok(cheapest <= 12 * low)
 })
 

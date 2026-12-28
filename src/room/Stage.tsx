@@ -1,3 +1,7 @@
+import { Desk, useHide, type HidingSpot } from './Hide'
+import type { Guest } from './guests'
+import curtain from '../art/hide/0.webp'
+import './hide.css'
 import { kind, type Piece } from './copies'
 import { GardenPot } from './Garden'
 import { isPot, layout, type Area, type Pot } from './life'
@@ -91,6 +95,7 @@ function VisitTimer({ who, visit, removed, reduced, setVisits, audible }: {
 }
 
 type Props = {
+  invite: (who: Guest) => void
   home: Room
   area: Area
   groups: Locations
@@ -111,7 +116,7 @@ type Props = {
   onPlace: (slot: Slot) => void
 }
 
-export function Stage({ home, area, groups, onMove, room, player, selected, busy, paused, present, placing, cheering, received,
+export function Stage({ invite, home, area, groups, onMove, room, player, selected, busy, paused, present, placing, cheering, received,
   message, onChoose, onPlace, onGarden, onCook }: Props) {
   const here = { ...groups, [area]: [...groups[area], 'tomori' as const] }
   const [allVisits, setVisits] = useState<Visits>(() => settle({}, home, here, true, true))
@@ -162,7 +167,12 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
   const [playing, setPlaying] = useState(false)
   const available = friends.filter(who => !room.life?.looks?.[who]?.sleeping)
   const idle = available.filter(who => !visits[who])
-  const pair = playing && idle.length >= 2 && !paused && !editing && !cheering ? [idle[0],idle.at(-1)!] : []
+  const hide = useHide(room, visits, groups[area], area === 'living', busy || paused || editing || !!cheering, invite)
+  const round = hide.active
+  const finding = round?.step === 'find'
+  const found = round?.step === 'found'
+  const spot = selected === 'tomori' ? visits.tomori?.slot : undefined
+  const pair = !round && playing && idle.length >= 2 && !paused && !editing && !cheering ? [idle[0],idle.at(-1)!] : []
   useEffect(() => {
     let timer: number
     function cycle() {
@@ -175,7 +185,7 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
     const repeat = window.setInterval(cycle, 90_000)
     return () => { clearTimeout(start); clearTimeout(timer); clearInterval(repeat) }
   }, [])
-  const canWander = !paused && !editing && !cheering
+  const canWander = !round && !paused && !editing && !cheering
   useEffect(() => {
     if (!canWander) return
     const timer = window.setInterval(wander, 7_000)
@@ -191,7 +201,20 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
       return <VisitTimer key={who} audible={location === area} who={who} visit={trip} reduced={reduced} setVisits={setVisits}
         removed={layout(home, location)[trip.slot] !== trip.piece}/>
     })}
-    <div key={area} className="room-stage">
+    <div key={area} className="room-stage" data-seeking={!!round}>
+      {area === 'living' && <>
+        <a className="room-spot fixed-furniture" href={editing ? undefined : '#/study'} data-at="desk"
+          aria-label="がくしゅうづくえで おべんきょう" onClick={() => play('press')}>
+          <Desk/><b>べんきょう</b>
+        </a>
+        <button className="room-spot fixed-furniture" data-at="curtain"
+          disabled={busy || editing || (!finding && (!!round || !hide.canHide))}
+          aria-label={finding ? 'カーテンを さがす' : 'カーテンに かくれる'}
+          onClick={() => finding ? hide.check('curtain') : hide.hide('curtain')}>
+          <img className="room-picture" src={curtain} alt=""/>
+          <b>{finding ? 'ここ？' : 'かくれる'}</b>
+        </button>
+      </>}
       {area === 'kitchen' && <button className="room-spot kitchen-stove" aria-label="キッチンで りょうり"
         disabled={busy || !!present || !!placing} onClick={onCook}>
         <Picture item="kitchen"/>
@@ -207,10 +230,13 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
         const taken = !placing && occupied(visits, slot)
         const using = taken && friends.some(who => visits[who]?.slot === slot && visits[who]?.phase === 'use')
         return <button key={slot} className="room-spot" data-at={slot} data-active={!!placing}
-          data-using={using && item ? kind(item) : undefined} disabled={busy || !!present || taken}
-          aria-label={slots[slot] + (placing ? 'に おく' : 'の ' + items[kind(item!)].name + 'を つかう')}
+          data-using={using && item ? kind(item) : undefined} disabled={busy || !!present || (taken && !finding)}
+          data-search={finding && hide.spots.includes(slot)}
+          aria-label={slots[slot] + (placing ? 'に おく' : 'の ' + items[kind(item!)].name + (finding && hide.spots.includes(slot) ? 'を さがす' : 'を つかう'))}
           onClick={() => {
             if (placing) return onPlace(slot)
+            if (finding && hide.spots.includes(slot)) return hide.check(slot)
+            hide.cancel()
             if (item && kind(item) === 'kitchen') return onCook()
             play('press')
             const next = startVisit(visits, selected, slot, room.furniture, reduced)
@@ -221,30 +247,41 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
         </button>
       })}
       {friends.map(who => {
-        const trip = visits[who]
+        const hiding = round?.hider === who && !found
+        const peek = hiding && finding
+        const seeking = round?.guest === who && round.hider === 'tomori' && !found
+        const participating = round && (round.guest === who || who === 'tomori')
+        const at: HidingSpot | undefined = hiding || (seeking && round.step === 'near') ? round.spot
+          : seeking ? (round.spot === 'curtain' ? 'sideB' : 'curtain') : undefined
+        const trip = participating ? undefined : visits[who]
         const sleeping = room.life?.looks?.[who]?.sleeping
         const [action, words] = sleeping ? ['sleep', 'すやすや…'] : trip?.phase === 'use' ? activities[trip.item] : []
-        const walking = trip && !action
+        const walking = seeking || (trip && !action)
         const name = displayName(who, player)
-        const happy = cheering === who
+        const happy = cheering === who || (found && !!participating)
         const pose = walking ? 'walk' : pair.includes(who) || happy || action === 'play' ? 'smile'
           : action === 'sit' || action === 'sleep' ? 'sit' : 'wait'
         const { hunger, happiness } = condition(room, who)
         const wish = hunger >= 70 ? residents[who].food : happiness <= 35 ? 'bear' : undefined
         return <button key={who} className="room-actor" data-who={who} data-action={action} data-using={action && trip?.item}
-          data-at={trip && trip.phase !== 'return' ? trip.slot : who === left ? 'leftGuest' : who === right ? 'rightGuest' : 'tomori'} data-walking={!!walking}
+          data-hiding={hiding} data-peek={peek} data-seeker={seeking}
+          data-at={at ?? (trip && trip.phase !== 'return' ? trip.slot : who === left ? 'leftGuest' : who === right ? 'rightGuest' : 'tomori')} data-walking={!!walking}
           aria-pressed={selected === who} data-happy={happy}
-          aria-label={name + (present ? 'に わたす' : wish ? '、' + items[wish].name + ' ほしいな' : '')} disabled={busy || !!placing}
-          onClick={() => onChoose(who)}>
+          aria-label={peek ? name + 'を みつけた' : name + (present ? 'に わたす' : wish ? '、' + items[wish].name + ' ほしいな' : '')} disabled={busy || !!placing || (hiding && !peek) || seeking}
+          onClick={() => {
+            if (peek) return hide.check(round.spot)
+            hide.cancel()
+            onChoose(who)
+          }}>
           <span className="room-body">
             <Avatar who={who} pose={pose} outfit={room.outfits?.[who]}/>
             {(who === 'tomori' || room.outfits?.[who]) && <Marks who={who}/>}
           </span>
-          {happy && received && <Picture item={received}/>}
-          {!sleeping && !trip && !editing && !happy && wish && <span className="room-wish"><Picture item={wish}/></span>}
+          {cheering === who && received && <Picture item={received}/>}
+          {!participating && !sleeping && !trip && !editing && !happy && wish && <span className="room-wish"><Picture item={wish}/></span>}
           {!sleeping && action && trip && <Activity item={trip.item}/>}
           {words && !editing && <span className="room-speech">{words}</span>}
-          {(!trip || present) && !placing && <span className="room-tag">
+          {!hiding && !seeking && (!trip || present) && !placing && <span className="room-tag">
             <span>{name}</span>
             {present && <Meters room={room} who={who}/>}
           </span>}
@@ -253,7 +290,10 @@ export function Stage({ home, area, groups, onMove, room, player, selected, busy
       {!!pair.length && <span className="catch-ball" data-from={pair[0]} data-to={pair[1]} aria-label="ふたりで キャッチボール"><Activity item="balls"/></span>}
     </div>
     <div className="room-hint" role="status">
-      {editing ? <><Picture item={present ?? placing!}/>{present ? 'だれに あげる？' : 'どこに おく？'}</>
+      {round ? <>{hide.text} <button className="hide-button" onClick={hide.cancel}>{found ? 'またね' : 'やめる'}</button></>
+        : editing ? <><Picture item={present ?? placing!}/>{present ? 'だれに あげる？' : 'どこに おく？'}</>
+        : hide.canHide && spot && hide.spots.includes(spot) && !cheering && !message
+          ? <button className="hide-button" onClick={() => hide.hide(spot)}>{items[kind(room.furniture[spot]!)].name}に かくれる</button>
         : (!cheering && message) || <><Avatar who={selected} outfit={room.outfits?.[selected]}/>
           <span className="room-name">{cheering ? message : displayName(selected, player)}</span>
           <Meters room={room} who={selected}/></>}

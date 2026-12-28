@@ -1,3 +1,5 @@
+import { bakedItem, type Batch } from './market'
+import { items } from './balance'
 import type { Change, Creation } from './life'
 import { createStore, get, keys, update } from 'idb-keyval'
 import { useSyncExternalStore } from 'react'
@@ -62,14 +64,30 @@ export function life(change: Change) {
   return move({ action: 'life', item: change.op, change })
 }
 
+export function notice(issue: string) {
+  publish({ issue })
+  clearTimeout(hideIssue)
+  hideIssue = window.setTimeout(() => publish({ issue:'' }), 2800)
+}
+
+export async function bake(batch: Batch) {
+  const id = newKey()
+  const item = bakedItem(batch)
+  if (!item || !await life({ op:'produce', work:{ ...batch, id, at:Date.now() } })) {
+    notice('もちものを たしかめてね')
+    return
+  }
+  const recorded = snapshot.room.life?.works?.some(work => work.id === id)
+  notice(items[item].name + ' を もちものへ！' + (recorded ? '' : ' おもいでは いっぱい'))
+  return true
+}
+
 export async function remember(creation: Creation) {
   const work = { ...creation, id:newKey(), at:Date.now() }
   const ok = await life({ op:'save', work })
   if (!ok && snapshot.status !== 'error') {
     const issue = JSON.stringify(work).length > 48000 ? 'えが おおきすぎるよ' : 'おもいでが いっぱい！'
-    publish({ issue })
-    clearTimeout(hideIssue)
-    hideIssue = window.setTimeout(() => publish({ issue:'' }), 3500)
+    notice(issue)
   }
   return ok
 }
@@ -91,6 +109,7 @@ export const publishableKey = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishab
 
 export function encodeTarget(command?: Move) {
   if (!command) return
+  if (command.action === 'ship' && command.workId) return command.target + ':' + command.workId
   if (command.action === 'life') return JSON.stringify(command.change)
   if (command.action === 'place' && command.area) return command.area + ':' + command.target
   if (command.action === 'earn' && command.bonus === false) return command.target + ':' + (command.partner ?? '') + ':coins'
@@ -227,5 +246,5 @@ window.setInterval(() => {
     void refresh(snapshot.name)
     return
   }
-  if (['', '#/', '#/room'].includes(location.hash) || snapshot.status === 'local') void syncRoom()
+  if (['', '#/', '#/town', '#/room', '#/market', '#/pudding'].includes(location.hash) || location.hash.startsWith('#/visit/') || snapshot.status === 'local') void syncRoom()
 }, 15000)

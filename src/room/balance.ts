@@ -1,9 +1,10 @@
 // 報酬・商品価格の編集はここだけ。npm run balance で一覧と必要回数を確認。
+export const furniturePrices = { W:4, F:3, C:2, M:6, B:5, D:4 }
 export const giftChance = .05
 export const rewards = {
   snow:         { event: '雪遊び・宝物、雪山、的当て', coins: 1, item: 'star' },
   snowBuild:    { event: '雪遊び・雪だるま、かまくら完成', coins: 2, item: 'star' },
-  pudding:      { event: 'プリンやさん・お会計', coins: 3, item: 'flan' },
+  pudding:      { event: '旧版のプリン接客', coins: 3, item: 'flan' },
   // 旧版の未送信報酬だけに使用。現在の配達は品物の定価で精算する。
   delivery:     { event: '旧版の配達', coins: 3, item: 'plane' },
   dance:        { event: 'ダンス・できたよ', coins: 1, item: 'donut' },
@@ -16,8 +17,8 @@ export const rewards = {
   meal:         { event: 'ごはんタイマー・ごちそうさま', coins: 1, item: 'flan' },
   shoot:        { event: 'うちゅうまとあて・得点して終了', coins: 4, item: 'rocket' },
   study:        { event: 'おべんきょう・1問達成', coins: 5, item: 'star' },
-  factoryFree:  { event: 'おかしこうじょう・自由制作', coins: 2, item: 'donut' },
-  factory:      { event: 'おかしこうじょう・注文達成', coins: 5, item: 'donut' },
+  factoryFree:  { event: '旧版のおかしこうじょう・自由制作', coins: 2, item: 'donut' },
+  factory:      { event: '旧版のおかしこうじょう・注文達成', coins: 5, item: 'donut' },
   restaurant:   { event: 'おにもつしわけ・5個のしわけ成功', coins: 4, item: 'cake' },
 } as const satisfies Record<string, { event: string, coins: number, item: keyof typeof gifts }>
 
@@ -32,22 +33,22 @@ export const playCare = {
 const treats = {
   flan: { name: 'プリン', price: 10 },
   donut: { name: 'ドーナツ', price: 12 },
-  cake: { name: 'ケーキ', price: 16 },
-  cookie: { name: 'クッキー', price: 11 },
-  waffle: { name: 'ワッフル', price: 14 },
-  macaron: { name: 'マカロン', price: 15 },
-  ice: { name: 'アイス', price: 13 },
-  pancake: { name: 'ホットケーキ', price: 18 },
+  cake: { name: 'ケーキ', price: 12 },
+  cookie: { name: 'クッキー', price: 12 },
+  waffle: { name: 'ワッフル', price: 12 },
+  macaron: { name: 'マカロン', price: 12 },
+  ice: { name: 'アイス', price: 12 },
+  pancake: { name: 'ホットケーキ', price: 12 },
 }
 const fruits = {
   apple: { name: 'りんご', price: 12 },
   melon: { name: 'すいか', price: 16 },
   banana: { name: 'バナナ', price: 11 },
-  berry: { name: 'いちご', price: 12 },
+  berry: { name: 'いちご', price: 6 },
   peach: { name: 'もも', price: 15 },
   pear: { name: 'なし', price: 12 },
   persimmon: { name: 'かき', price: 11 },
-  cherry: { name: 'さくらんぼ', price: 14 },
+  cherry: { name: 'さくらんぼ', price: 7 },
 }
 const meals = {
   rice: { name: 'おにぎり', price: 13 },
@@ -65,8 +66,8 @@ export const dishes = {
   omelet: { name: 'オムレツ', price: 27, ingredients: ['egg', 'tomato'], steps: ['mix', 'bake'] },
   friedRice: { name: 'チャーハン', price: 42, ingredients: ['carrot', 'rice', 'egg'], steps: ['cut', 'mix', 'fry'] },
   soup: { name: 'やさいスープ', price: 39, ingredients: ['tomato', 'carrot', 'milk'], steps: ['cut', 'simmer'] },
-  berryMilk: { name: 'いちごミルク', price: 28, ingredients: ['berry', 'milk'], steps: ['cut', 'mix'] },
-  parfait: { name: 'フルーツパフェ', price: 44, ingredients: ['banana', 'ice', 'cherry'], steps: ['cut', 'layer'] },
+  berryMilk: { name: 'いちごミルク', price: 22, ingredients: ['berry', 'milk'], steps: ['cut', 'mix'] },
+  parfait: { name: 'フルーツパフェ', price: 36, ingredients: ['banana', 'ice', 'cherry'], steps: ['cut', 'layer'] },
   bakedApple: { name: 'やきりんご', price: 15, ingredients: ['apple'], steps: ['cut', 'bake'] },
 } as const satisfies Record<string, { name: string, price: number, ingredients: readonly Ingredient[], steps: readonly CookingStep[] }>
 export type Dish = keyof typeof dishes
@@ -92,13 +93,13 @@ const animals = {
   bird: { name: 'ひよこ', price: 13 },
 }
 const rest = {
-  sofa: { name: 'ソファ', price: 42 },
-  bench: { name: 'ベンチ', price: 32 },
+  sofa: { name: 'ソファ', price: 36 },
+  bench: { name: 'ベンチ', price: 36 },
   futon: { name: 'おふとん', price: 40 },
-  cushion: { name: 'クッション', price: 20 },
+  cushion: { name: 'クッション', price: 26 },
   berryChair: { name: 'いちごイス', price: 48 },
   orangeSeat: { name: 'みかんイス', price: 38 },
-  bed: { name: 'ほしのベッド', price: 62 },
+  bed: { name: 'ほしのベッド', price: 31 },
   daisyMat: { name: 'おはなマット', price: 26 },
 }
 const daily = {
@@ -111,20 +112,20 @@ const daily = {
   tulips: { name: 'チューリップ', price: 25 },
 }
 const playroom = {
-  waterSlide: { name: 'ウォータースライダー', price: 84 },
-  pool: { name: 'プール', price: 58 },
-  hideout: { name: 'ひみつきち', price: 76 },
-  horse: { name: 'もくば', price: 40 },
-  slide: { name: 'すべりだい', price: 70 },
-  castle: { name: 'おしろ', price: 90 },
+  waterSlide: { name: 'ウォータースライダー', price: 61 },
+  pool: { name: 'プール', price: 38 },
+  hideout: { name: 'ひみつきち', price: 52 },
+  horse: { name: 'もくば', price: 39 },
+  slide: { name: 'すべりだい', price: 40 },
+  castle: { name: 'おしろ', price: 56 },
   blocks: { name: 'つみき', price: 28 },
   balls: { name: 'ボールかご', price: 38 },
   house: { name: 'おうち', price: 60 },
-  tent: { name: 'テント', price: 65 },
-  chest: { name: 'おもちゃばこ', price: 35 },
+  tent: { name: 'テント', price: 38 },
+  chest: { name: 'おもちゃばこ', price: 56 },
 }
 const hobbies = {
-  books: { name: 'ほんだな', price: 36 },
+  books: { name: 'ほんだな', price: 52 },
   piano: { name: 'ピアノ', price: 75 },
   radio: { name: 'ラジオ', price: 34 },
   tv: { name: 'テレビ', price: 58 },
@@ -165,10 +166,10 @@ const flowers = {
   tulip: { name: 'チューリップの はな', price: 14 },
 }
 export const seeds = {
-  berrySeed: { name: 'いちごの たね', price: 10, crop: 'berry' },
-  cherrySeed: { name: 'さくらんぼの たね', price: 10, crop: 'cherry' },
-  sunflowerSeed: { name: 'ひまわりの たね', price: 10, crop: 'sunflower' },
-  tulipSeed: { name: 'チューリップの たね', price: 10, crop: 'tulip' },
+  berrySeed: { name: 'いちごの たね', price: 8, crop: 'berry', yield: 2 },
+  cherrySeed: { name: 'さくらんぼの たね', price: 9, crop: 'cherry', yield: 2 },
+  sunflowerSeed: { name: 'ひまわりの たね', price: 10, crop: 'sunflower', yield: 1 },
+  tulipSeed: { name: 'チューリップの たね', price: 10, crop: 'tulip', yield: 1 },
 } as const
 export const growthMs = 7.5 * 60_000
 

@@ -147,7 +147,7 @@ export function Study() {
 
   return <main className="learn" aria-label="おべんきょう" tabIndex={-1}>
     <TapButton className="round home" aria-label="ホーム"
-      onTap={() => { play('press'); location.hash = '#/' }}><Icon name="home"/></TapButton>
+      onTap={() => { play('press'); location.hash = '#/room' }}><Icon name="home"/></TapButton>
     <header>
       <TapButton className="learn-menu-button" aria-label="もんだいを えらぶ" aria-haspopup="dialog"
         onTap={() => { stopVoice(); showMenu(true); menu.current?.showModal() }}>

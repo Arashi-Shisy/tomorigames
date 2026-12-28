@@ -1,0 +1,46 @@
+/* Two permanent fixtures share the back wall with five movable pieces. */
+[data-area=living] .room-stage > :is([data-at=left],[data-at^=back],[data-at=right],[data-at=curtain],[data-at=desk]) {
+  width:13%; left:var(--place); top:35%;
+}
+[data-area=living] [data-at=left] { --place:7%; }
+[data-area=living] [data-at=curtain] { --place:21%; }
+[data-area=living] [data-at=backA] { --place:35%; }
+[data-area=living] [data-at=backB] { --place:50%; }
+[data-area=living] [data-at=backC] { --place:65%; }
+[data-area=living] [data-at=desk] { --place:79%; }
+[data-area=living] [data-at=right] { --place:93%; }
+.room-stage .fixed-furniture { display:block; text-align:center; }
+.room-stage .fixed-furniture > .room-picture { object-position:center bottom; }
+.fixed-furniture b {
+  position:absolute; bottom:-.8em; left:50%; translate:-50%; white-space:nowrap;
+  background:#ffe677; font-weight:400; border:2px solid; border-radius:var(--radius-control);
+  padding:2px .45em; font-size:clamp(16px,2vmin,24px);
+}
+.fixed-furniture[data-at=curtain] b { background:var(--color-secondary); }
+.room-actor[data-hiding=true] { z-index:0; pointer-events:none; transform:translateX(43%) translateY(-12%) scale(.74); }
+.room-actor[data-hiding=true]:is([data-at=right],[data-at=sideB],[data-at=frontRight]) {
+  transform:translateX(-43%) translateY(-12%) scale(.74);
+}
+.room-actor[data-peek=true] { pointer-events:auto; }
+.room-stage[data-seeking=true] .room-spot { z-index:1; }
+.room-stage[data-seeking=true] .room-spot[data-search=true] { z-index:3; }
+.room-actor[data-seeker=true] { z-index:4; transform:translate(-20%,20%) scale(.85); }
+.room-stage[data-seeking=true] .room-actor[data-hiding=true] { transition:none; }
+.room-hint .hide-button {
+  background:var(--color-primary); border-radius:var(--radius-panel); padding:0 .6em; pointer-events:auto;
+  font-size:clamp(16px,2.3vmin,24px);
+}
+@media(max-aspect-ratio:1/1) {
+  .room[data-area=living] .room-stage > :is([data-at=curtain],[data-at=desk]) { top:38%; }
+}
+@media(max-width:600px) and (orientation:portrait) {
+  .room[data-area=living] .room-stage > :is([data-at=curtain],[data-at=desk]) { top:53%; width:20%; }
+  .room[data-area=living] .room-stage > [data-at=curtain] { left:23%; }
+  .room[data-area=living] .room-stage > [data-at=desk] { left:77%; }
+  .room[data-area=living] .room-stage > :is([data-at=left],[data-at^=back],[data-at=right]) { width:17%; left:var(--small); }
+  [data-area=living] [data-at=left] { --small:10%; }
+  [data-area=living] [data-at=backA] { --small:30%; }
+  [data-area=living] [data-at=backB] { --small:50%; }
+  [data-area=living] [data-at=backC] { --small:70%; }
+  [data-area=living] [data-at=right] { --small:90%; }
+}

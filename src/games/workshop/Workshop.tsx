@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
-import { Avatar, Coin, Picture, Wallet } from '../../room/Art'
+import { MaterialsDialog } from '../../room/MaterialsDialog'
+import { Avatar, Picture, Wallet } from '../../room/Art'
 import { furniture } from '../../room/model'
-import { life, useRoom } from '../../room/store'
+import { life } from '../../room/store'
 import { Part } from './Art'
-import { assemble, cost, empty, materials, paints, pattern, place, products,
+import { assemble, empty, materials, paints, pattern, place, products,
   type Material, type Paint, type Product } from './recipes'
 import './workshop.css'
 
@@ -17,7 +18,7 @@ function Diagram({ product, board }: { product: Product, board?: string }) {
 }
 
 export function Workshop() {
-  const { room } = useRoom()
+  const [checking, setChecking] = useState(false)
   const [recipe, setRecipe] = useState<Product>('bench')
   const [board, setBoard] = useState(empty)
   const [tool, select] = useState<Material | '.'>('W')
@@ -28,7 +29,6 @@ export function Workshop() {
   const [busy, lock] = useState(false)
   const [notice, tell] = useState('')
   const book = useRef<HTMLDialogElement>(null)
-  const confirm = useRef<HTMLDialogElement>(null)
   const goal = pattern(recipe)
   const [bought, setBought] = useState(false)
   const hint = notice || (result ? 'いろを えらぼう！' : held !== undefined ? 'どこに うごかす？'
@@ -66,9 +66,8 @@ export function Workshop() {
   async function buy() {
     if (!result || bought || busy) return
     lock(true)
-    const ok = await life({ op:'craft', board, product:result, paint, price:cost(result) })
+    const ok = await life({ op:'build', board, product:result, paint })
     lock(false)
-    confirm.current?.close()
     tell(ok ? 'もようがえで おけるよ！' : 'もういちど たしかめてね')
     if (ok) { setBought(true); play('coin') }
   }
@@ -108,7 +107,7 @@ export function Workshop() {
               style={{backgroundColor:paints[id][1]}} onClick={() => { tint(id); play('press') }}>
               {paint === id && '✓'}</button>)}</div>
           {bought ? <a className="ws-buy" href="#/room">おうちへ</a>
-            : <button className="ws-buy" onClick={() => confirm.current?.showModal()}>かう</button>}
+            : <button className="ws-buy" onClick={() => setChecking(true)}>しあげる</button>}
         </> : <>
           <h2>ざいりょう</h2>
           <div className="ws-parts">{(Object.keys(materials) as Material[]).map(id =>
@@ -138,16 +137,6 @@ export function Workshop() {
           <span>{furniture[item].name}</span>
         </button>)}</div>
     </dialog>
-    <dialog className="ws-confirm" ref={confirm} aria-label="かう？" onCancel={e => { if (busy) e.preventDefault() }}>
-      {result && <>
-        <h2>{furniture[result].name}</h2>
-        <Picture item={result} paint={paint}/>
-        <p>おみせは {furniture[result].price}まい ・ {furniture[result].price-cost(result)}まい おとく！</p>
-        <h2><Coin/>{cost(result)} で かう？</h2>
-        {room.coins < cost(result) && <p>あと {cost(result)-room.coins}まい ひつようだよ</p>}
-        <button disabled={busy} onClick={() => confirm.current?.close()}>やめる</button>
-        <button className="ws-buy" disabled={busy || bought || room.coins < cost(result)} onClick={buy}>かう</button>
-      </>}
-    </dialog>
+    {result && checking && <MaterialsDialog plan={{kind:'furniture',product:result}} close={() => setChecking(false)} start={buy}/>}
   </main>
 }

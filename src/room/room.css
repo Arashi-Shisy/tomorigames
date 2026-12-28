@@ -300,6 +300,7 @@
   padding-top: var(--space-2);
 }
 .room-shelves:has(> :nth-child(7)) button { flex-direction: column; gap: 0; }
+.room-shelves:has(> :nth-child(8)) button { flex-basis:auto; white-space:nowrap; }
 .room-tabs + .room-shelves { border-top: 3px solid; }
 .room-shelves button {
   flex: 1;

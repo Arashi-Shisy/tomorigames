@@ -26,8 +26,8 @@ export function useGuests() {
     }
   }, [next])
 
-  function call(who: Guest) {
-    const result = invite(guests, who, area, Date.now())
+  function call(who: Guest, destination = area) {
+    const result = invite(guests, who, destination, Date.now())
     setGuests(result.guests)
     travel(result.area)
   }

@@ -10,7 +10,7 @@
 .town h1 { position:absolute; margin:0; top:0; left:50%; translate:-50%; width:min(30vw,35dvh); pointer-events:none; }
 .town h1 img { width:100%; }
 .town-account { position:absolute; left:var(--edge); top:var(--top); display:flex; gap:var(--space-3); }
-.town .player-button,.town-games,.town .room-wallet {
+.town .player-button,.town-games,.town-ride,.town .room-wallet {
   position:absolute; top:var(--top); left:var(--edge); transform:none;
   display:flex; align-items:center; justify-content:center; gap:var(--space-1);
   color:var(--cocoa); background:var(--paper); border:3px solid; border-radius:2em;
@@ -21,6 +21,17 @@
 .town .player-button { max-width:16vw; }
 .town-games { right:calc(var(--right) + var(--round) + var(--space-3)); left:auto; background:#ffdf58; }
 .town-games svg { width:1.15em; }
+.town-ride { top:auto; left:auto; bottom:var(--edge); right:var(--right); }
+.town-ride svg { width:2.7em; }
+.town-ride[aria-pressed=true] { background:#ffdf58; }
+.town-ride:disabled { visibility:hidden; }
+.facility[data-place=ride] svg { width:88%; margin-bottom:18px; }
+.traveler[data-driving=true] { width:160px; height:124px; }
+.traveler[data-driving=true][data-walking=true] { transition-duration:.2s; }
+.traveler[data-driving=true] > img { position:absolute; left:18%; bottom:22%; width:52%; height:78%; animation:none; }
+.traveler[data-driving=true] > svg { position:absolute; inset:auto 0 0; width:100%; }
+.traveler[data-left=true] > svg { transform:scaleX(-1); }
+.traveler[data-driving=true][data-left=true] > img { left:30%; }
 
 .town .town-pan { top:51%; translate:0 -50%; background:#ffdf58; }
 .town-pan:disabled,.town:has(.traveler[data-dragging=true]) .town-pan { visibility:hidden; }

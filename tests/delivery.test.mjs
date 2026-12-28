@@ -1,25 +1,40 @@
 import { apply, initial, gameReward } from '../src/room/model.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addresses, start, route } from '../src/games/delivery/route.ts'
+import { items, seeds, dishes } from '../src/room/balance.ts'
+import { requirements, restock } from '../src/room/materials.ts'
+import { bakedItem } from '../src/room/market.ts'
+import { products } from '../src/games/workshop/recipes.ts'
+import { orders, parts } from '../src/games/factory/line.ts'
 
-test('6軒の配達先へ積む・寄り道・ベル・手渡し・再開の順に進む', () => {
-  assert.equal(addresses.length,6)
-  for (const cargo of addresses) {
-    const pack = route(start,{type:'pack',cargo,item:'pool',paint:'blue'})
-    assert.equal(route(pack,{type:'give'}),pack)
-    const drive = route(pack,{type:'load'})
-    const wrong = route(drive,{type:'visit',address:(cargo+1)%6})
-    assert.equal(wrong.hint,true)
-    assert.equal(route(wrong,{type:'ring'}),wrong)
-    const bell = route(wrong,{type:'visit',address:cargo})
-    assert.equal(bell.stop.stage,'bell')
-    const door = route(bell,{type:'ring'})
-    assert.equal(door.stop.stage,'door')
-    const thanks = route(door,{type:'give'})
-    assert.deepEqual(thanks.stop,{stage:'thanks',cargo,item:'pool',paint:'blue'})
-    assert.equal(route(thanks,{type:'give'}),thanks)
-    assert.equal(route(door,{type:'reset'}),start)
+test('全工場の品物は素材の合計より1〜6枚高く売れ、購入品の転売では増えない', () => {
+  const plans = [
+    { kind:'flan', dish:{color:0,shape:0} },
+    ...products.map(product => ({kind:'furniture',product})),
+    ...orders.map(order => ({kind:'sweet',line:order.recipe})),
+    ...parts.flatMap(part => [1,6].map(length => ({kind:'sweet',line:Array(length).fill(part)}))),
+  ]
+  for (const plan of plans) {
+    const item = plan.product ?? bakedItem(plan)
+    const price = items[item].price
+    const { price:cost } = restock({},requirements(plan))
+    const profit = price - cost
+    assert.ok(profit >= 1 && profit <= 6, JSON.stringify(plan))
+    const bought = apply({...initial,coins:price},{action:'buy',item,target:String(price)})
+    assert.equal(bought.coins,0)
+    assert.equal(apply(bought,{action:'ship',item,target:String(price)}).coins,price)
+  }
+})
+
+test('実は種1粒から2個収穫し、料理の売値は購入食材より3〜7枚高い', () => {
+  for (const seed of [seeds.berrySeed,seeds.cherrySeed]) {
+    assert.equal(seed.yield,2)
+    const profit = items[seed.crop].price * seed.yield - seed.price
+    assert.ok(profit >= 1 && profit <= 6)
+  }
+  for (const dish of Object.values(dishes)) {
+    const profit = dish.price - dish.ingredients.reduce((sum,key) => sum + items[key].price,0)
+    assert.ok(profit >= 3 && profit <= 7,dish.name)
   }
 })
 
