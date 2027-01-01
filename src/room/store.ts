@@ -264,9 +264,10 @@ document.addEventListener('visibilitychange', () => {
 })
 window.setInterval(() => {
   if (document.hidden || !snapshot.name) return
-  if (!navigator.onLine && ['#/room','#/economy','#/market'].includes(location.hash)) {
+  if (location.hash==='#/parent'||location.hash==='#/login')return
+  if (!navigator.onLine) {
     void refresh(snapshot.name)
     return
   }
-  if (['', '#/', '#/town', '#/room', '#/market', '#/pudding', '#/economy'].includes(location.hash) || location.hash.startsWith('#/visit/') || snapshot.status === 'local') void syncRoom()
+  void syncRoom()
 }, 15000)
