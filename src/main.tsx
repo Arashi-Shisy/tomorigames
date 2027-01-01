@@ -1,3 +1,4 @@
+import { InvestmentScreen } from './room/InvestmentScreen'
 import { CareAlerts } from './room/CareAlerts'
 import { EconomyBoard } from './room/EconomyBoard'
 import { BuiltPlace } from './room/BuiltPlace'
@@ -89,12 +90,13 @@ function App() {
   const market = route === '#/market' || !!recipient
   const study = route === '#/study'
   const built=route.startsWith('#/built/'), planning=route==='#/economy'||route.startsWith('#/economy/')
-  const town = !built && !planning && !market && !study && !game && !['#/park', '#/parent', '#/room', '#/shop', '#/games'].includes(route) && (route !== '#/login' || !!player)
+  const investing=route==='#/investments'
+  const town = !investing && !built && !planning && !market && !study && !game && !['#/park', '#/parent', '#/room', '#/shop', '#/games'].includes(route) && (route !== '#/login' || !!player)
   useEffect(() => {
     const onRoute = () => {
       const next = currentRoute()
       setRoute(next)
-      if (['', '#/', '#/room', '#/shop', '#/town', '#/market', '#/park', '#/pudding', '#/economy'].includes(next) || next.startsWith('#/visit/')) void syncRoom()
+      if (['', '#/', '#/room', '#/shop', '#/town', '#/market', '#/park', '#/pudding', '#/economy', '#/investments'].includes(next) || next.startsWith('#/visit/')) void syncRoom()
       const index = games.findIndex(item => next === '#/' + item.id)
       if (index >= 0) setPage(index)
     }
@@ -103,7 +105,7 @@ function App() {
   }, [])
   useEffect(() => {
     const titles: Record<string,string> = {
-      '#/economy':'まちの けいかく', '#/park':'こうえん', '#/room':'おへや', '#/shop':'おみせ', '#/study':'おべんきょう', '#/market':'じぶんの おみせ',
+      '#/investments':'コインと おたから', '#/economy':'まちの けいかく', '#/park':'こうえん', '#/room':'おへや', '#/shop':'おみせ', '#/study':'おべんきょう', '#/market':'じぶんの おみせ',
     }
     const title = town ? 'みんなの まち'
       : route === '#/parent' ? '保護者の方へ'
@@ -117,7 +119,7 @@ function App() {
   return <>
     {!player && route !== '#/parent' && <Login town={town}/>}
     {town ? <Town house={house} day={day} updateDay={updateDay}/> : route === '#/parent' ? <Suspense fallback={<main>読み込み中</main>}><Parent/></Suspense> :
-      !player ? null : planning ? <EconomyBoard key={'plan-'+route} initial={route.split('/')[2]}/> : built ? <BuiltPlace key={'built-'+route} id={route.slice(8)} visitors={visitors(route.slice(2))}/> : route === '#/park' ? <Park key={player} visitors={visitors('park')}/> : market ? <Market key={recipient ?? 'market'} recipient={recipient} visitors={visitors('market')}/> : study ? <Study/> : game ? <game.Screen /> :
+      !player ? null : investing ? <InvestmentScreen/> : planning ? <EconomyBoard key={'plan-'+route} initial={route.split('/')[2]}/> : built ? <BuiltPlace key={'built-'+route} id={route.slice(8)} visitors={visitors(route.slice(2))}/> : route === '#/park' ? <Park key={player} visitors={visitors('park')}/> : market ? <Market key={recipient ?? 'market'} recipient={recipient} visitors={visitors('market')}/> : study ? <Study/> : game ? <game.Screen /> :
       route === '#/room' || route === '#/shop' ? <Room house={house} shop={route === '#/shop'}/> :
       <main className="cover" tabIndex={-1}>
         <h1><img src={logo} alt="ともりGames"/></h1>

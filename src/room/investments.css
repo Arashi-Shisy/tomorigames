@@ -1,0 +1,47 @@
+.investment-board .investment-wallet{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-bottom:3px solid #d8bc93;padding:12px 0;margin:12px 0 18px;}
+.investment-wallet>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;background:#fff4d5;border-radius:12px;}
+.investment-wallet span{flex-basis:100%;}
+.investment-board strong{display:inline-flex;align-items:center;gap:6px;font-size:1.2em;}
+.investment-wallet small{font-size:.75em;line-height:1.4;}
+.investment-board nav button{flex:1;}
+.investment-status{min-height:1.5em;margin:12px 0;}
+.vending-stall{display:grid;grid-template-columns:minmax(135px,1fr) minmax(0,1.4fr);gap:24px;align-items:center;background:#fffdf7;border:3px solid #b8a58f;border-radius:20px;padding:16px;}
+.investment-art{width:100%;height:100%;max-height:230px;display:block;}
+.vending-details>p{margin:8px 0;line-height:1.45;}
+.vending-details>small{display:block;margin-top:8px;font-size:.75em;}
+.vending-progress{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;}
+.vending-progress progress{width:100%;height:24px;accent-color:#77a665;}
+.investment-board button.investment-primary{background:#ffdf58;}
+.treasure-stalls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.treasure-stall{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px;background:#fffdf7;border-bottom:4px solid #bb8a55;border-radius:12px;text-align:center;min-width:0;}
+.treasure-stall .investment-art{max-height:110px;}
+.treasure-stall small{font-size:.75em;}
+.treasure-stall button{margin-top:auto;width:100%;padding:8px;}
+.treasure-demand{display:flex;min-height:46px;align-items:center;justify-content:center;gap:1px;width:100%;}
+.treasure-demand>img,.treasure-demand>svg,.treasure-demand>.avatar{max-width:19%;width:40px;height:46px;object-fit:contain;}
+.treasure-demand span{font-size:.8em;}
+.price-up{color:#426b33;}.price-down{color:#934032;}
+.investment-board nav button:focus-visible,.investment-board button:focus-visible{outline:3px solid #24658b;outline-offset:3px;}
+.economy-board .investment-link{background:#fff4d5;border-color:#976d43;gap:8px;}
+@media(max-width:690px){.investment-wallet>div{padding:8px;}.vending-stall{grid-template-columns:1fr;gap:12px;}.vending-stall .investment-art{height:155px;}.treasure-stalls{grid-template-columns:1fr;}.treasure-stall{display:grid;grid-template-columns:100px 1fr;justify-items:center;}.treasure-stall .investment-art{grid-row:1/5;}.treasure-stall button{grid-column:1/-1;}}
+.investment-board header{justify-content:flex-start;gap:18px;}
+.investment-board:has(~ .care-alert-button) .investment-wallet{padding-right:112px!important;}
+.vending-progress progress{appearance:none;border:1px solid #a78b6b;background:#f0e2c7;border-radius:12px;height:18px;overflow:hidden;}
+.vending-progress progress::-webkit-progress-bar{background:#f0e2c7;}
+.vending-progress progress::-webkit-progress-value{background:#77a665;}
+.vending-progress progress::-moz-progress-bar{background:#77a665;}
+@media(max-height:700px) and (min-width:691px){
+  .investment-board .investment-wallet{margin:8px 0 10px;padding-block:4px 8px;}
+  .investment-wallet>div{padding:4px 10px;gap:4px 8px;}
+  .investment-status{margin:6px 0;}
+  .treasure-stall{padding:6px;gap:4px;}
+  .treasure-stall .investment-art{max-height:75px;}
+  .treasure-demand{min-height:36px;}
+  .treasure-demand>img,.treasure-demand>svg,.treasure-demand>.avatar{height:36px;}
+  .vending-stall{padding:12px;gap:12px;}
+  .vending-stall .investment-art{max-height:190px;}
+}
+@media(max-width:690px){
+  .investment-wallet{padding-right:0!important;}
+  .investment-board:has(~ .care-alert-button) .investment-wallet{padding-right:0!important;margin-top:60px;}
+}

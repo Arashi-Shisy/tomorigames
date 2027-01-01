@@ -1,3 +1,4 @@
+import { changeInvestment, type InvestmentChange, type Investments } from './investments.ts'
 import { changeEconomy, fancyFurniture, type Economy, type EconomyChange } from './economy.ts'
 import { divisible, labels, portions, requirements, unitPrice, type Resource, type Stock, type Whole } from './materials.ts'
 import { bakedItem, shippingList, type Batch, type Shelf } from './market.ts'
@@ -34,6 +35,7 @@ export type Mail = {
 }
 export type Life = {
   economy?:Economy
+  investments?:Investments
   materials?: Stock
   stall?: Partial<Record<Shelf, Owned>>
   copies?: Partial<Record<Furniture, Piece[]>>
@@ -68,6 +70,7 @@ export function gardenStep(crop: Crop | undefined, now: number): 'sow' | 'wait' 
 
 export type Change =
   | EconomyChange
+  | InvestmentChange
   | { op:'stock', order:Stock, price:number }
   | { op:'divide', item:Whole }
   | { op:'produce', work: Batch & { id:string, at:number } }
@@ -103,6 +106,7 @@ export function arrange(room: Room, item: Piece, slot: Slot | 'bag', area: Area)
 }
 
 export function changeLife(room: Room, change: Change): Room {
+  if (change.op === 'vendingInstall' || change.op === 'vendingCollect' || change.op === 'treasureBuy' || change.op === 'treasureSell') return changeInvestment(room,change)
   if (change.op === 'economyRefresh' || change.op === 'economyAccept' || change.op === 'economyBuy' || change.op === 'economyBuild' || change.op === 'economyGoal') return changeEconomy(room,change)
   const life: Life = { ...room.life }
   const next = { ...room, life, revision: room.revision + 1 }
