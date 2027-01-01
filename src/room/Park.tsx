@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import { play } from '../sound'
 import { StockPicture } from './Album'
-import { Avatar } from './Art'
+import { Avatar, Picture } from './Art'
 import { food } from './balance'
 import { CareSigns } from './CareSigns'
 import { neighbors, type Guest } from './guests'
@@ -16,7 +16,7 @@ const foods = Object.keys(food) as Snack[]
 type Point = { x:number, y:number }
 const starts: Point[] = [{x:50,y:56},{x:27,y:52},{x:73,y:52},{x:15,y:76},{x:50,y:79},{x:85,y:76}]
 
-export function Park({ visitors }: { visitors:Guest[] }) {
+export function Park({ visitors,built=false }: { visitors:Guest[],built?:boolean }) {
   const { room, name } = useRoom()
   const [friends, invite] = useState<Guest[]>(visitors)
   const group: Resident[] = ['tomori',...friends]
@@ -82,9 +82,10 @@ export function Park({ visitors }: { visitors:Guest[] }) {
     play('pat')
   }
   const waiting = busy || !!Object.keys(eating).length
-  return <main className="park" tabIndex={-1} aria-label="こうえん">
+  return <main className="park" tabIndex={-1} aria-label={built?'ピクニックひろば':'こうえん'}>
     <a href="#/town" className="round home" aria-label="まちへ もどる"><Icon name="home"/></a>
-    <h1>こうえん</h1>
+    <h1>{built?'ピクニックひろば':'こうえん'}</h1>
+    {built&&[9,77].map(left=><div key={left} style={{position:'absolute',left:left+'%',top:'41%',width:'14%',pointerEvents:'none'}}><Picture item="bench"/></div>)}
     <div className="park-field" onClick={event => {
       if (spread || event.target !== event.currentTarget) return
       const rect = event.currentTarget.getBoundingClientRect()

@@ -5,15 +5,16 @@ import type { Creation } from './life.ts'
 import type { Item, Room } from './model.ts'
 
 export type Batch = Extract<Creation, { kind: 'flan' | 'sweet' }>
-export type Shelf = 'left' | 'middle' | 'right'
+export type Shelf = 'left' | 'middle' | 'right' | 'extraLeft' | 'extraRight'
 
-export function bakedItem(batch: Batch) {
+export function bakedItem(batch: Batch, premium=false) {
   if (batch.kind === 'flan') {
     const { color, shape, extra = 0 } = batch.dish
     return [color, shape, extra].every((n,i) => Number.isInteger(n) && n >= 0 && n <= (i === 2 ? 4 : 3)) ? 'flan' : undefined
   }
   const dish = product(batch.line)
   if (!dish.length || batch.line.length > 6 || dish.some(part => !parts.includes(part))) return
+  if (premium && dish.join(',') === 'sponge,cream,sponge,cream,star') return 'partyCake'
   for (const part of dish) {
     switch (part) {
       case 'sponge': return 'cake'

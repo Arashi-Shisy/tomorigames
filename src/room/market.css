@@ -70,3 +70,7 @@
   .market-guest { width:98%; }
   .market-picker .market-actions { flex-wrap:wrap; }
 }
+.market-counter[data-large=true] {gap:1.5%;width:min(96vw,140dvh)}
+.market-counter[data-large=true] button {width:18%;min-width:56px}
+.market-actions {flex-wrap:wrap;gap:8px}
+.market-actions > * {min-height:56px;font-size:.85em}

@@ -11,7 +11,7 @@ export const divisible = ['egg','milk','banana','berry','cherry'] as const
 export type Whole = typeof divisible[number]
 export const unitPrice = (key: Resource) => key in materials ? furniturePrices[key as Material] : key === 'box' ? 5 : key in names ? 1 : 2
 export const portions = (key: Whole) => Math.ceil(items[key].price / unitPrice(key))
-export type Plan = Batch | { kind:'furniture', product: Product }
+export type Plan = Batch | { kind:'furniture', product: Product,quantity?:1|2 }
 
 export function requirements(plan: Plan) {
   const keys: Resource[] = plan.kind === 'flan' ? ['egg','milk','sugar']
@@ -19,6 +19,7 @@ export function requirements(plan: Plan) {
     : [...pattern(plan.product)].filter(key => key !== '.') as Material[]
   const counts: Stock = {}
   for (const key of keys) counts[key] = (counts[key] ?? 0) + 1
+  if(plan.kind==='furniture' && plan.quantity===2) for(const key of Object.keys(counts) as Resource[])counts[key]=counts[key]!*2
   return counts
 }
 

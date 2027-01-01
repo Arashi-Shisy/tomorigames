@@ -1,3 +1,4 @@
+import { type Building } from './room/economy'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from './Icon'
 import { Avatar, GiftIcon, Picture, Wallet } from './room/Art'
@@ -32,7 +33,7 @@ function Car() {
   </svg>
 }
 
-let position = { x: width / 2, y: street(width / 2,0) + 44 }
+let position = { x: 1980, y: street(1980,0) + 44 }
 function travelStyle(person:Routine, reduced:boolean, mounted:number):CSSProperties {
   const {walk,stop,until} = person
   if (walk && !reduced) return {
@@ -170,7 +171,8 @@ export function Town({ house, day, updateDay }: {
 
     position = { x:place.x, y:street(place.x,place.row)+44 }
     play('press')
-    location.hash = id === 'hide' ? '#/hide/' + guest : '#/' + id
+    const building=id.startsWith('built/')?id.slice(6) as Building:undefined
+    location.hash = building && !room.life?.economy?.buildings[building] ? '#/economy/'+building : id === 'hide' ? '#/hide/' + guest : '#/' + id
   }
   function begin(event: PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0 || pointer.current) return
@@ -269,13 +271,16 @@ export function Town({ house, day, updateDay }: {
           }}>
           <Streets/>
           {places.map(({id,title,x,y}) => {
+            const building=id.startsWith('built/')?id.slice(6) as Building:undefined
+            // A vacant lot is a planning sign until the player funds it.
+            const vacant=building && !room.life?.economy?.buildings[building]
             const resident = neighbors.find(who => id === 'visit/' + who)
-            return <button key={id} className="facility" style={{left:x,top:y}} data-place={id} data-arriving={id === arrival}
+            return <button key={id} className="facility" style={{left:x,top:y}} data-place={id} data-vacant={!!vacant} data-arriving={id === arrival}
               onClick={() => enter(id)}>
-              <img src={drawing(resident ? 'room' : id === 'market' ? 'shop' : id === 'park' ? 'hide' : id)} alt="" draggable={false}/>
+              {building?<Picture item={building==='picnic'?'bench':building==='splash'?'pool':'tank'}/>:<img src={drawing(resident ? 'room' : id === 'market' ? 'shop' : id === 'park' ? 'hide' : id)} alt="" draggable={false}/>}
               {resident && <i className="town-portrait"><Avatar who={resident}/></i>}
               {id === 'market' && <i className="town-portrait"><Picture item="flan"/></i>}
-              <span>{title}</span>
+              <span>{vacant?'つくる：':''}{title}</span>
             </button>
           })}
           {visible.map(person => {
@@ -329,6 +334,7 @@ export function Town({ house, day, updateDay }: {
     <button className="town-ride" aria-label={driving ? 'くるまから おりる' : 'くるまに のる'} aria-pressed={driving} disabled={dragging} onClick={() => ride(!driving)}>
       <Car/>{driving ? 'おりる' : 'のる'}
     </button>
+    {name && <a className="town-economy" href="#/economy">まちの けいかく</a>}
     <a href="#/games" className="town-games"><Icon name="play"/>ゲーム</a>
     {[-1,1].map(delta =>
       <button key={delta} className={'round town-pan ' + (delta < 0 ? 'prev' : 'next')}
