@@ -32,7 +32,7 @@ export function MaterialsDialog({ plan, close, start }: {
   const [quantity, count] = useState(1)
   const [category, select] = useState<Catalog>('プリン')
   const needs = plan ? requirements(plan) : {}
-  const product = plan?.kind === 'furniture' ? plan.product : plan && bakedItem(plan)
+  const product = plan?.kind === 'furniture' ? plan.product : plan && bakedItem(plan,!!room.life?.economy?.equipment.machine)
   const cost = restock({},needs).price
   const stock = room.life?.materials
   const { order, price } = restock(stock, needs)
@@ -53,7 +53,7 @@ export function MaterialsDialog({ plan, close, start }: {
   return <dialog className="materials-panel" aria-label="ざいりょう" ref={dialog}
     onCancel={e => { e.preventDefault(); if (!busy) close() }}>
     <header><Wallet/><h2>ざいりょう</h2>
-      {product && <p>ざいりょう {cost}まい　うると {items[product].price}まい</p>}
+      {product && <p>ざいりょう {cost}まい　うると {items[product].price*(plan?.kind==='furniture'?plan.quantity??1:1)}まい</p>}
       {!plan && <div className="material-tabs">{(Object.keys(catalogs) as Catalog[]).map(tab =>
         <button key={tab} aria-pressed={category === tab} onClick={() => select(tab)}>{tab}</button>)}</div>}
     </header>

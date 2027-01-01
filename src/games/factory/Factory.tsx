@@ -1,7 +1,7 @@
 import { trick } from '../../tricks'
 import { takeProject } from '../../room/projects'
 import { MaterialsDialog } from '../../room/MaterialsDialog'
-import { bake } from '../../room/store'
+import { bake, useRoom } from '../../room/store'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
@@ -29,6 +29,7 @@ function Conveyor() {
 }
 
 export function Factory() {
+  const {room}=useRoom()
   const [check, setCheck] = useState(false)
   const [project] = useState(() => takeProject('sweet'))
   const [line, setLine] = useState(project?.line ?? saved.line)
@@ -149,6 +150,7 @@ export function Factory() {
     }}><Icon name="reset"/></button>
 
     <div className="factory-modes">
+      {room.life?.economy?.equipment.machine && <button disabled={running} onClick={()=>{changeRequest(true);edit(['sponge','cream','sponge','cream','star',null])}}>ほしの ケーキ</button>}
       {[false, true].map(value => <button key={String(value)} disabled={running} aria-pressed={value === free}
         onClick={() => { if (value !== free) changeRequest(value) }}>
         <ModeMark free={value}/>{value ? 'じゆう' : 'おねがい'}

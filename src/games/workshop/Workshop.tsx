@@ -1,10 +1,11 @@
+import { fancyFurniture } from '../../room/economy'
 import { useRef, useState } from 'react'
 import { Icon } from '../../Icon'
 import { play } from '../../sound'
 import { MaterialsDialog } from '../../room/MaterialsDialog'
 import { Avatar, Picture, Wallet } from '../../room/Art'
 import { furniture } from '../../room/model'
-import { life } from '../../room/store'
+import { life, useRoom } from '../../room/store'
 import { Part } from './Art'
 import { assemble, empty, materials, paints, pattern, place, products,
   type Material, type Paint, type Product } from './recipes'
@@ -18,6 +19,9 @@ function Diagram({ product, board }: { product: Product, board?: string }) {
 }
 
 export function Workshop() {
+  const {room}=useRoom()
+  const [quantity,setQuantity]=useState<1|2>(1)
+  const available=products.filter(item=>!fancyFurniture.includes(item as typeof fancyFurniture[number])||room.life?.economy?.equipment.tools)
   const [checking, setChecking] = useState(false)
   const [recipe, setRecipe] = useState<Product>('bench')
   const [board, setBoard] = useState(empty)
@@ -56,7 +60,7 @@ export function Workshop() {
     const product = assemble(board)
     hold(undefined)
     mark(!product)
-    if (product) {
+    if (product && available.includes(product)) {
       finish(product)
       setRecipe(product)
       tint('plain')
@@ -66,7 +70,7 @@ export function Workshop() {
   async function buy() {
     if (!result || bought || busy) return
     lock(true)
-    const ok = await life({ op:'build', board, product:result, paint })
+    const ok = await life({ op:'build', board, product:result, paint,quantity })
     lock(false)
     tell(ok ? 'もようがえで おけるよ！' : 'もういちど たしかめてね')
     if (ok) { setBought(true); play('coin') }
@@ -106,6 +110,7 @@ export function Workshop() {
             <button key={id} aria-label={paints[id][0]} aria-pressed={paint === id}
               style={{backgroundColor:paints[id][1]}} onClick={() => { tint(id); play('press') }}>
               {paint === id && '✓'}</button>)}</div>
+          {room.life?.economy?.equipment.bench && !bought && <button onClick={()=>setQuantity(quantity===1?2:1)}>{quantity}こ つくる</button>}
           {bought ? <a className="ws-buy" href="#/room">おうちへ</a>
             : <button className="ws-buy" onClick={() => setChecking(true)}>しあげる</button>}
         </> : <>
@@ -126,7 +131,7 @@ export function Workshop() {
     </div>
     <dialog ref={book} aria-label="レシピちょう">
       <header><h2>レシピちょう</h2><button onClick={() => book.current?.close()}>とじる</button></header>
-      <div className="ws-list">{products.map(item =>
+      <div className="ws-list">{available.map(item =>
         <button key={item} aria-label={furniture[item].name} aria-pressed={recipe === item} onClick={() => {
           setRecipe(item)
           if (item !== recipe || result) update(empty)
@@ -137,6 +142,6 @@ export function Workshop() {
           <span>{furniture[item].name}</span>
         </button>)}</div>
     </dialog>
-    {result && checking && <MaterialsDialog plan={{kind:'furniture',product:result}} close={() => setChecking(false)} start={buy}/>}
+    {result && checking && <MaterialsDialog plan={{kind:'furniture',product:result,quantity}} close={() => setChecking(false)} start={buy}/>}
   </main>
 }

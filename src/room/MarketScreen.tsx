@@ -1,3 +1,5 @@
+import { useEconomyRefresh } from './EconomyBoard'
+import { saleAllowed } from './economy'
 import { useRef, useState } from 'react'
 import { Icon } from '../Icon'
 import { play } from '../sound'
@@ -11,11 +13,13 @@ import { orderFor } from './townLife'
 import { life, move, useRoom } from './store'
 import './market.css'
 
-const shelves: Shelf[] = ['left','middle','right']
+const baseShelves: Shelf[] = ['left','middle','right']
 const label = (item: Owned) => items[kind(item)]
 
 export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Guest[] }) {
   const { room } = useRoom()
+  useEconomyRefresh()
+  const shelves:Shelf[]=room.life?.economy?.equipment.store?[...baseShelves,'extraLeft','extraRight']:baseShelves
   const picker = useRef<HTMLDialogElement>(null)
   const [slot, choose] = useState<Shelf>(() => {
     const order = visitors[0] && orderFor(room,visitors[0])
@@ -34,6 +38,8 @@ export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Gu
   const available = shippingList(room)
   const choices = available.filter(item => recipient || !Object.values(stall).includes(item))
   const selected = recipient ? (parcel && available.includes(parcel) ? parcel : undefined) : stall[slot]
+  const order=room.life?.economy?.orders[guest]
+  const allowed=!!selected && saleAllowed(room,selected,guest,recipient?'order':'shop')
   const title = recipient ? name + 'の いえ' : 'じぶんの おみせ'
 
   function tap(place: Shelf) {
@@ -59,10 +65,10 @@ export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Gu
   }
 
   async function handOver(item: Owned) {
-    if (busy) return
+    if (busy || !saleAllowed(room,item,guest,recipient?'order':'shop')) return
     lock(true)
     const { price, name } = label(item)
-    const ok = await move({ action:'ship', item, target:String(price), workId:stockWork(room,item)?.id })
+    const ok = await move({ action:'ship', item, target:String(price), workId:stockWork(room,item)?.id,buyer:guest,mode:recipient?'order':'shop' })
     lock(false)
     if (!ok) return warn('もちものを たしかめてね')
     play('coin')
@@ -78,11 +84,11 @@ export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Gu
       <Avatar who={guest} pose={receipt ? 'smile' : 'wait'} outfit={room.outfits?.[guest]}/>
       <div role="status">
         {error || (receipt ? <>ありがとう！<br/>{receipt}</> : selected ? <>
-          {label(selected).name}<br/>{recipient ? 'とどけてくれたの？' : 'ください！'}
-        </> : recipient ? 'なにが とどくかな？' : Object.keys(stall).length ? 'どれに しよう？' : 'なにを ならべる？')}
+          {label(selected).name}<br/>{allowed?'ください！':'いまは いらないよ'}
+        </> : recipient ? order ? 'ほしいもの：'+items[order.item].name : 'いまは だいじょうぶ'  : Object.keys(stall).length ? 'どれに しよう？' : 'なにを ならべる？')}
       </div>
     </div>
-    <div className="market-counter">
+    <div className="market-counter" data-large={shelves.length>3}>
       {(recipient ? [slot] : shelves).map(place => {
         const item = recipient ? selected : stall[place]
         return <button key={place} disabled={busy} aria-pressed={!!item && place === slot && !receipt}
@@ -96,8 +102,11 @@ export function Market({ recipient, visitors }: { recipient?: Guest, visitors:Gu
       {receipt ? <button onClick={() => { show(''); next(customer+1) }}>{recipient ? 'もうひとつ' : 'つぎの おきゃくさん'}</button>
         : selected ? <>
           <button disabled={busy} onClick={() => recipient ? pack(undefined) : arrange(selected,true)}>{recipient ? 'やめる' : 'しまう'}</button>
-          <button disabled={busy} onClick={() => handOver(selected)}>{recipient ? 'とどける' : 'どうぞ'} <Coin/>＋{label(selected).price}</button>
+          {recipient && order && !order.accepted && <button disabled={busy} onClick={()=>void life({op:'economyAccept',who:guest,item:order.item})}>ひきうける</button>}
+          <button disabled={busy||!allowed} onClick={() => handOver(selected)}>{recipient ? 'とどける' : 'どうぞ'} <Coin/>＋{label(selected).price}</button>
         </> : <button onClick={() => tap(shelves.find(s => !stall[s]) ?? 'left')}>{recipient ? 'えらぶ' : 'もちものから ならべる'}</button>}
+      {!recipient&&!receipt&&<button disabled={busy} onClick={()=>next(customer+1)}>つぎの おきゃくさん</button>}
+      <a href="#/economy">おねがい</a>
     </div>
     <dialog className="room-panel market-picker" ref={picker} aria-label="もちもの">
       <header><h2>もちもの</h2>

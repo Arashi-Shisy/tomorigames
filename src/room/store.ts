@@ -93,7 +93,7 @@ export function notice(issue: string) {
 
 export async function bake(batch: Batch) {
   const id = newKey()
-  const item = bakedItem(batch)
+  const item = bakedItem(batch,!!snapshot.room.life?.economy?.equipment.machine)
   if (!item || !await life({ op:'produce', work:{ ...batch, id, at:Date.now() } })) {
     notice('もちものを たしかめてね')
     return
@@ -130,6 +130,7 @@ export const publishableKey = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishab
 
 export function encodeTarget(command?: Move) {
   if (!command) return
+  if(command.action==='ship' && command.buyer && command.mode) return [command.target,command.workId??'',command.buyer,command.mode].join(':')
   if (command.action === 'ship' && command.workId) return command.target + ':' + command.workId
   if (command.action === 'life') return JSON.stringify(command.change)
   if (command.action === 'place' && command.area) return command.area + ':' + command.target
@@ -263,9 +264,9 @@ document.addEventListener('visibilitychange', () => {
 })
 window.setInterval(() => {
   if (document.hidden || !snapshot.name) return
-  if (!navigator.onLine && location.hash === '#/room') {
+  if (!navigator.onLine && ['#/room','#/economy','#/market'].includes(location.hash)) {
     void refresh(snapshot.name)
     return
   }
-  if (['', '#/', '#/town', '#/room', '#/market', '#/pudding'].includes(location.hash) || location.hash.startsWith('#/visit/') || snapshot.status === 'local') void syncRoom()
+  if (['', '#/', '#/town', '#/room', '#/market', '#/pudding', '#/economy'].includes(location.hash) || location.hash.startsWith('#/visit/') || snapshot.status === 'local') void syncRoom()
 }, 15000)

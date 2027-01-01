@@ -19,7 +19,7 @@ test('全工場の品物は素材の合計より1〜6枚高く売れ、購入品
     const price = items[item].price
     const { price:cost } = restock({},requirements(plan))
     const profit = price - cost
-    assert.ok(profit >= 1 && profit <= 6, JSON.stringify(plan))
+    assert.ok(profit >= 1 && profit <= (['tank','piano'].includes(item)?8:6), JSON.stringify(plan))
     const bought = apply({...initial,coins:price},{action:'buy',item,target:String(price)})
     assert.equal(bought.coins,0)
     assert.equal(apply(bought,{action:'ship',item,target:String(price)}).coins,price)

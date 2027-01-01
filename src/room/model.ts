@@ -1,3 +1,5 @@
+import { recordSale, saleAllowed } from './economy.ts'
+import type { Guest } from './guests.ts'
 import { reconcileStock, shippingList, stockWork } from './market.ts'
 export { shippingList }
 import { inventory, kind, changePieces, nextPiece, type Owned, type Piece } from './copies.ts'
@@ -31,7 +33,7 @@ export type Reward = keyof typeof rewards
 export type Partner = 'purin' | 'muffin' | 'solo' | 'both'
 export type Move =
   | { action: 'earn', item: Gift, target?: Reward, partner?: Partner, bonus?: boolean }
-  | { action: 'ship', item: Owned, target: string, workId?: string }
+  | { action: 'ship', item: Owned, target: string, workId?: string, buyer?:Guest, mode?:'order'|'shop' }
   | { action: 'buy', item: Item, target?: string }
   | { action: 'give', item: Gift, target: Resident }
   | { action: 'dress', item: Outfit, target: Resident }
@@ -94,7 +96,7 @@ export function gameReward(game: Exclude<Reward, 'delivery'>, partner: Partner |
 // Apply the same rules as tomori_play while the tablet is offline.
 export function apply(room: Room, move: Move): Room {
   const next = applyMove(room,move)
-  if (move.action === 'ship') return reconcileStock(room,next,move.item,move.workId)
+  if (move.action === 'ship') return reconcileStock(room,next===room || !move.buyer || !move.mode ? next : recordSale(next,move.buyer,kind(move.item),move.mode),move.item,move.workId)
   const eaten = move.action === 'life' && move.change.op === 'eat' ? move.change.id : undefined
   return reconcileStock(room,next,undefined,eaten)
 }
@@ -127,6 +129,7 @@ function applyMove(room: Room, move: Move): Room {
     } else {
       if (action === 'ship') {
         if (!shippingList(room).includes(item) || move.target !== String(price)) return room
+        if(room.life?.economy ? !move.buyer || !move.mode || !saleAllowed(room,item,move.buyer,move.mode) : !!move.buyer || !!move.mode) return room
         if (move.workId && !stockWork(room,item,move.workId)) return room
         next.coins += price
         if (room.life?.paints && base in furniture) {
@@ -139,6 +142,7 @@ function applyMove(room: Room, move: Move): Room {
         const prize = move.target === undefined ? { item, coins: 1 } : rewards[move.target]
         if (prize?.item !== item) return room
         next.coins += prize.coins
+        if(room.life?.economy) next.life={...room.life,economy:{...room.life.economy,play:room.life.economy.play+1}}
       }
       const game = move.action === 'ship' ? 'delivery' : move.target
       const [hungry, happy] = game ? playCare[game] : [0, 2]

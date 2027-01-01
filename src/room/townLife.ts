@@ -1,4 +1,5 @@
 import { journey, places, type Stop } from '../streetsMap.ts'
+import { kind } from './copies.ts'
 import { food } from './balance.ts'
 import { condition, residents, type Gift, type Room } from './model.ts'
 import { neighbors, type Guest } from './guests.ts'
@@ -29,6 +30,7 @@ const firstWait = { elephant:3500, zebra:26500, koala:8500, purin:15500, muffin:
 
 export function orderFor(room:Room, who:Guest) {
   const shelf = Object.values(room.life?.stall ?? {})
+  if(room.life?.economy) return shelf.find(item=>kind(item)===room.life?.economy?.visits[who])
   const favorite = residents[who].food
   return shelf.find(item => item === favorite) ?? shelf.find(item => item in food)
 }
@@ -46,6 +48,8 @@ export function nextStop(person:Routine, day:Routine[], room:Room, hour:number) 
   const home = 'visit/'+who
   const likes = favorites[who]
   const options:string[] = []
+  const built=Object.keys(room.life?.economy?.buildings??{}).map(id=>'built/'+id)
+  if(built.length && turn%3===1)options.push(built[turn%built.length])
   const hungry = hunger >= 70
   const lunch = hour === 12 || hour === 18
   const order = orderFor(room,who)

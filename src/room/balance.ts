@@ -32,6 +32,7 @@ export const playCare = {
 
 const treats = {
   flan: { name: 'プリン', price: 10 },
+  partyCake: { name: 'ほしの パーティーケーキ', price: 19 },
   donut: { name: 'ドーナツ', price: 12 },
   cake: { name: 'ケーキ', price: 12 },
   cookie: { name: 'クッキー', price: 12 },

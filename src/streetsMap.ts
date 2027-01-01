@@ -1,10 +1,11 @@
-export const width = 3960
+export const width = 5040
 export const height = 820
 const upper = [
   ['shoot','うちゅうセンター'], ['snow','ゆきやま'], ['kindergarten','ようちえん'],
   ['visit/purin','プリンの いえ'], ['pudding','プリンこうじょう'], ['room','おうち'],
   ['factory','おかしこうじょう'], ['visit/muffin','マフィンの いえ'],
   ['park','こうえん'], ['sorting','しわけセンター'], ['visit/zebra','シマウマの いえ'],
+  ['built/picnic','ピクニックひろば'],['built/splash','みずあそびひろば'],['built/aquarium','すいぞくかん'],
 ]
 const lower = [
   ['bedtime','おひるねのもり'], ['blocks','つみきひろば'], ['visit/elephant','ゾウの いえ'],
@@ -27,7 +28,7 @@ export function route(row: number, from: number, to: number) {
   for (let x = from; x < to; x += 30) line.push(x + ' ' + street(x,row).toFixed(1))
   return 'M' + line.join('L') + 'L' + to + ' ' + street(to,row).toFixed(1)
 }
-export const turns = [52, 720, 1440, 2160, 2880, 3600, width - 52]
+export const turns = [52, 720, 1440, 2160, 2880, 3600, 4320, width - 52]
 
 export type Stop = { id:string, side:number }
 

@@ -81,7 +81,7 @@ export function Avatar({ who, outfit, pose = 'wait' }: { who: Resident, outfit?:
 
 const images: Record<Gift, string> & Partial<Record<Furniture, string>> = {
   pot, sunflower, tulip, bear, flan, star, duck, plane, donut, rocket, cake,
-  cookie, waffle, macaron, ice, pancake,
+  cookie, waffle, macaron, ice, pancake, partyCake:cake,
   omelet, friedRice, soup, berryMilk, parfait, bakedApple,
   apple, melon, banana, berry, peach, pear, persimmon, cherry,
   rice, milk, juice, shrimp, sushi, egg, carrot, tomato,

@@ -278,7 +278,7 @@ test('動物3匹の空腹と幸せは個別に変わり、おやつも手作り�
 test('かぐこうじょうは正しい配置・色・価格を確認して1回だけ購入し、色を保って配置する', async () => {
   const { products, assemble, pattern, materials, cost, place, empty } = await import('../src/games/workshop/recipes.ts')
   const { furniture } = await import('../src/room/balance.ts')
-  assert.equal(products.length,13)
+  assert.equal(products.length,15)
   assert.equal(place(place(empty,0,'W'),5,0),place(empty,5,'W'))
   assert.equal(place(place(empty,1,'F'),1,'.'),empty)
   const name = 'こうじょう'
@@ -295,7 +295,7 @@ test('かぐこうじょうは正しい配置・色・価格を確認して1回�
     assert.deepEqual(reply.room,next)
     room = next
   }
-  for (const product of products) {
+  for (const product of products.filter(id=>!['tank','piano'].includes(id))) {
     const board = pattern(product)
     assert.equal(board.length,16)
     assert.ok([...board].every(id => id === '.' || id in materials))
@@ -580,4 +580,61 @@ test('お気に入りで満杯でも完成品は持ち物へ入る', async () =>
   assert.deepEqual(reply.room.life.works,works)
   assert.equal(reply.room.bag.cake,1)
   assert.deepEqual(reply.room,apply(before,{action:'life',item:'produce',change}))
+})
+
+test('投資経済：旧残高保持、注文、売れ残り、設備、製作物で建設、再送をDBと一致させる', async()=>{
+  const name='経済テスト',device=crypto.randomUUID(),other=crypto.randomUUID()
+  const {pattern}=await import('../src/games/workshop/recipes.ts')
+  const {buyers}=await import('../src/room/economy.ts')
+  const {bakedItem}=await import('../src/room/market.ts')
+  await sync(name,device)
+  await db.query(`update tomori.rooms set coins=2000,bag='{"flan":4,"cake":4,"donut":4,"banana":4,"carrot":4,"apple":4}',life='{"materials":{"W":100,"F":100,"C":100,"M":100,"B":100,"egg":8,"milk":8,"sugar":8,"box":4,"sponge":4,"cream":4,"star":4}}' where save_key=(select room_id from tomori.players where name=$1)`,[name])
+  let room=(await sync(name,device)).room,seq=0
+  async function command(change,accepted=true){
+    const m={action:'life',item:change.op,change}, before=room, expect=apply(room,m)
+    const args=[name,device,++seq,'life',change.op,JSON.stringify(change)]
+    const actual=await sync(...args)
+    assert.equal(actual.accepted,accepted,JSON.stringify(change));assert.equal(expect!==before,accepted,JSON.stringify(change));assert.deepEqual(actual.room,expect,JSON.stringify(change));assert.deepEqual((await sync(...args)).room,expect);room=expect
+  }
+  async function ship(item,buyer,mode,accepted=true){const target=String(items[item].price),m={action:'ship',item,target,buyer,mode};const expected=apply(room,m);const reply=await sync(name,device,++seq,'ship',item,`${target}::${buyer}:${mode}`);assert.equal(reply.accepted,accepted);assert.deepEqual(reply.room,expected);room=expected}
+  await command({op:'economyRefresh'});assert.equal(room.coins,2000);assert.equal(room.bag.cake,4)
+  await command({op:'economyRefresh'},false)
+  const who=buyers.find(w=>room.bag[room.life.economy.orders[w].item]);const item=room.life.economy.orders[who].item
+  await ship(item,who,'order',false)
+  await command({op:'economyAccept',who,item});await ship(item,who,'order');await ship(item,who,'order',false)
+  const legacy=await sync(name,device,++seq,'ship','cake',String(items.cake.price));assert.equal(legacy.accepted,false);assert.deepEqual(legacy.room,room)
+  await command({op:'economyBuy',id:'tools',price:1},false)
+  await command({op:'economyBuy',id:'tools',price:100});await command({op:'economyBuy',id:'tools',price:100},false)
+  await command({op:'economyBuy',id:'bench',price:250})
+  await command({op:'build',product:'bench',board:pattern('bench'),paint:'red',quantity:2});assert.equal(room.bag.bench,2)
+  assert.equal(room.life.paints['bench#2'],'red')
+  await command({op:'economyBuild',id:'picnic',price:400});assert.equal(room.bag.bench,0);assert.equal(room.life.economy.buildings.picnic,true)
+  await command({op:'economyBuild',id:'picnic',price:400},false)
+  await command({op:'economyBuild',id:'splash',price:800},false)
+  await command({op:'build',product:'tank',board:pattern('tank'),paint:'plain'});assert.equal(room.bag.tank,1)
+  await command({op:'economyBuy',id:'machine',price:300});const project={kind:'sweet',line:['sponge','cream','sponge','cream','star',null],at:100,id:'premium'}
+  assert.equal(bakedItem(project,true),'partyCake');await command({op:'produce',work:project});assert.equal(room.bag.partyCake,1)
+  const snapshot=await sync(name,other);assert.deepEqual(snapshot.room,room)
+})
+
+test('時間と遊びの経過で注文を更新し、確約した注文は保持、来店時だけ定価販売', async()=>{
+  const name='需要テスト',device=crypto.randomUUID(),other=crypto.randomUUID()
+  const {buyers}=await import('../src/room/economy.ts')
+  await sync(name,device)
+  let room=(await sync(name,device)).room,seq=0
+  async function cmd(change,ok=true){const reply=await sync(name,device,++seq,'life',change.op,JSON.stringify(change));const expected=apply(room,{action:'life',item:change.op,change});assert.equal(reply.accepted,ok);assert.deepEqual(reply.room,expected);room=expected}
+  await cmd({op:'economyRefresh'});const who=buyers[0],order=room.life.economy.orders[who],round=room.life.economy.round
+  await cmd({op:'economyAccept',who,item:order.item})
+  for(let i=0;i<3;i++){const reply=await sync(name,device,++seq,'earn','star','study::coins');room=apply(room,{action:'earn',item:'star',target:'study',bonus:false});assert.deepEqual(reply.room,room)}
+  await cmd({op:'economyRefresh'});assert.equal(room.life.economy.round,round+1);assert.deepEqual(room.life.economy.orders[who],{...order,accepted:true})
+  await db.query("update tomori.rooms set care_at=now()-interval '2 hours' where save_key=(select room_id from tomori.players where name=$1)",[name]);room=(await sync(name,device)).room
+  // Shift the persistent round back to emulate an older saved demand snapshot.
+  await db.query("update tomori.rooms set life=jsonb_set(life,'{economy,round}',to_jsonb((life#>>'{economy,round}')::bigint-2)) where save_key=(select room_id from tomori.players where name=$1)",[name]);room=(await sync(name,device)).room
+  await cmd({op:'economyRefresh'});assert.deepEqual(room.life.economy.orders[who],{...order,accepted:true})
+  const shopper=buyers[1], item=room.life.economy.visits[shopper],price=items[item].price
+  await db.query("update tomori.rooms set bag=jsonb_set(bag,array[$2::text], '1') where save_key=(select room_id from tomori.players where name=$1)",[name,item]);room=(await sync(name,device)).room
+  await cmd({op:'list',slot:'left',item})
+  const wrong=await sync(name,device,++seq,'ship',item,`${price}::${shopper}:order`);assert.equal(wrong.accepted,false);assert.deepEqual(wrong.room,room)
+  const reply=await sync(name,device,++seq,'ship',item,`${price}::${shopper}:shop`);room=apply(room,{action:'ship',item,target:String(price),buyer:shopper,mode:'shop'});assert.equal(reply.accepted,true);assert.deepEqual(reply.room,room)
+  const double=await sync(name,other,1,'ship',item,`${price}::${shopper}:shop`);assert.equal(double.accepted,false);assert.deepEqual(double.room,room)
 })

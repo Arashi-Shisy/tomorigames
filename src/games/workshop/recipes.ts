@@ -16,6 +16,8 @@ export const recipes = {
   waterSlide: 'BB.. WBB. W.BB WBBB',
   pool: '.... F..F FBBF FFFF',
   hideout: 'D..D DDDD DWWD D..D',
+  tank: '.... MBBM .B.. W.CW',
+  piano: 'WWWW WMMW MMMW W.B.',
 } as const satisfies Partial<Record<keyof typeof furniture, string>>
 export type Product = keyof typeof recipes
 export const products = Object.keys(recipes) as Product[]
