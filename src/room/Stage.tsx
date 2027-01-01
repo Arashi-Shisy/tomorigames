@@ -1,3 +1,4 @@
+import { careNeeds } from './careWants'
 import { Desk, useHide, type HidingSpot } from './Hide'
 import type { Guest } from './guests'
 import curtain from '../art/hide/0.webp'
@@ -260,6 +261,7 @@ export function Stage({ invite, home, area, groups, onMove, room, player, select
         const walking = seeking || (trip && !action)
         const name = displayName(who, player)
         const happy = cheering === who || (found && !!participating)
+        const need=careNeeds(room,who)
         const pose = walking ? 'walk' : pair.includes(who) || happy || action === 'play' ? 'smile'
           : action === 'sit' || action === 'sleep' ? 'sit' : 'wait'
         return <button key={who} className="room-actor" data-who={who} data-action={action} data-using={action && trip?.item}
@@ -279,7 +281,7 @@ export function Stage({ invite, home, area, groups, onMove, room, player, select
           {cheering === who && received && <Picture item={received}/>}
           {!participating && !editing && !happy && <CareSigns room={room} who={who}/>}
           {!sleeping && action && trip && <Activity item={trip.item}/>}
-          {words && !editing && <span className="room-speech">{words}</span>}
+          {words && !editing && !need.hungry && !need.lonely && <span className="room-speech">{words}</span>}
           {!hiding && !seeking && (!trip || present) && !placing && <span className="room-tag">
             <span>{name}</span>
             {present && <Meters room={room} who={who}/>}

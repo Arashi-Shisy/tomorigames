@@ -1,3 +1,4 @@
+import { careNeeds, giftResponse } from './careWants'
 import { guestRoom, neighbors } from './guests'
 import type { Household } from './useGuests'
 import { GuestButton } from './GuestButton'
@@ -172,8 +173,7 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
     if (command.action === 'give') {
       setHappy(command.target)
       setReceived(command.item)
-      const friend = residents[command.target]
-      setMessage(command.item === friend.food ? friend.yum : isFood(command.item) ? 'おいしい！' : residents[command.target].thanks)
+      setMessage(giftResponse(room,command.target,command.item))
     } else if (command.action === 'dress') {
       setHappy(command.target)
       setMessage('にあうね！')
@@ -201,7 +201,8 @@ export function Room({ house, shop = false }: { house: Household, shop?: boolean
     if (room.life?.looks?.[who]?.sleeping) void life({ op:'look', who, look:{ sleeping:false } })
     play('giggle')
     setHappy(undefined)
-    setMessage('')
+    const wish=careNeeds(room,who)
+    setMessage(wish.hungry?gifts[wish.food].name+' たべたいな':wish.lonely?gifts[wish.gift].name+' ほしいな':'')
   }
 
   return <main className={shop ? 'town-shop' : 'room'} data-area={shop ? undefined : area} tabIndex={-1} aria-label={shop ? 'おみせ' : 'おへや'}>

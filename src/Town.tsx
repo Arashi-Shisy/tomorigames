@@ -1,13 +1,14 @@
+import { giftResponse } from './room/careWants'
 import { type Building } from './room/economy'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Icon } from './Icon'
 import { Avatar, GiftIcon, Picture, Wallet } from './room/Art'
 import { StockPicture } from './room/Album'
-import { CareSigns, careLabel } from './room/CareSigns'
+import { CareSigns, CareWishes, careLabel } from './room/CareSigns'
 import { Meters } from './room/Stage'
 import { PlayerButton } from './room/Login'
 import { move as saveMove, useRoom } from './room/store'
-import { gifts, isFood, residents, type Gift } from './room/model'
+import { gifts, residents, type Gift } from './room/model'
 import { guestRoom, neighbors, type Guest } from './room/guests'
 import type { Household } from './room/useGuests'
 import { play } from './sound'
@@ -255,7 +256,7 @@ export function Town({ house, day, updateDay }: {
     lock(false)
     give(false)
     if (ok) play('win')
-    say(ok ? (item === friend.food ? friend.yum : isFood(item) ? 'おいしい！' : friend.thanks) : 'もういちど えらんでね')
+    say(ok ? giftResponse(room,guest,item) : 'もういちど えらんでね')
   }
   return <main className="town" tabIndex={-1} aria-label="みんなの まち">
     <div ref={viewport} className="town-scroll" onScroll={limits}>
@@ -343,7 +344,7 @@ export function Town({ house, day, updateDay }: {
     <dialog ref={invite} onClose={() => { chat(false); give(false); say('') }}
       onCancel={event => { if (busy) event.preventDefault() }} className="room-panel album town-invite" aria-label={friend.name + 'と あそぶ'}>
       <header><h2>{friend.name}</h2><button disabled={busy} onClick={() => invite.current?.close()}>とじる</button></header>
-      {name ? <Meters room={room} who={guest}/> : <a className="meter-login" href="#/login"
+      {name ? <><Meters room={room} who={guest}/><CareWishes room={room} who={guest}/></> : <a className="meter-login" href="#/login"
         onClick={() => { pendingVisit = { who:guest, gift:false } }}>おなまえを えらんで ようすを みる</a>}
       {giving ? <>
         <p>{bag.length ? friend.name + 'に なにを あげる？' : 'プレゼントが ないよ'}</p>

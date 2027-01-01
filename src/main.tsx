@@ -1,3 +1,4 @@
+import { CareAlerts } from './room/CareAlerts'
 import { EconomyBoard } from './room/EconomyBoard'
 import { BuiltPlace } from './room/BuiltPlace'
 import { useGuests } from './room/useGuests'
@@ -136,6 +137,7 @@ function App() {
           <span><Icon name="play"/>{entry.title}</span>
         </a>
       </main>}
+    <CareAlerts route={route}/>
     <PaintDefs/>
     <TrickShow key={route}/>
     <RewardNotice playing={!!game || study || route === '#/room'}/>
