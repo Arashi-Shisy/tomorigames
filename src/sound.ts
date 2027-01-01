@@ -40,7 +40,14 @@ export async function speak(url: string) {
   }
 }
 
-export function play(effect: 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash' | 'pat' | 'breath' | 'music', pitch = 660) {
+type Effect = 'press' | 'snow' | 'win' | 'throw' | 'coin' | 'bell' | 'horn' | 'heartbeat' | 'beep' | 'giggle' | 'pour' | 'splash' | 'pat' | 'breath' | 'music'
+export function play(effect: Effect, pitch = 660) {
+  // Audio is optional. An interrupted AudioContext must never abort a purchase,
+  // a reward, or a modal's cleanup after the saved transaction has completed.
+  try { playSound(effect, pitch) } catch { /* visual feedback still works */ }
+}
+
+function playSound(effect: Effect, pitch: number) {
   if (!enabled || !window.AudioContext) return
   // A direct link may reach the first timed hint before any user gesture.
   if (effect === 'giggle' && !context) return
