@@ -1,3 +1,4 @@
+import { createMaterialActionGate, type MaterialStart } from './materialAction'
 import { useEffect, useRef, useState } from 'react'
 import { names, type Part as Sweet } from '../games/factory/line'
 import { SymbolPicture } from '../games/factory/Dessert'
@@ -21,14 +22,17 @@ function Art({ id }: { id: Resource }) {
 
 const catalogs = { プリン:puddingParts, おかし:{box:labels.box,...names}, かぐ:materials }
 type Catalog = keyof typeof catalogs
+const materialAction = createMaterialActionGate()
 
-export function MaterialsDialog({ plan, close, start }: {
+export function MaterialsDialog({ plan, close, start, onBusyChange }: {
   close: () => void
-} & ({ plan: Plan, start: () => void | Promise<void> } | { plan?: never, start?: never })) {
+  onBusyChange?: (busy:boolean)=>void
+} & ({ plan: Plan, start: MaterialStart } | { plan?: never, start?: never })) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { room } = useRoom()
   const [busy, lock] = useState(false)
-  const [error, warn] = useState(false)
+  const [error, warn] = useState('')
+  const running=useRef(false), cancelled=useRef(false), mounted=useRef(false)
   const [quantity, count] = useState(1)
   const [category, select] = useState<Catalog>('プリン')
   const needs = plan ? requirements(plan) : {}
@@ -36,22 +40,40 @@ export function MaterialsDialog({ plan, close, start }: {
   const cost = restock({},needs).price
   const stock = room.life?.materials
   const { order, price } = restock(stock, needs)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useEffect(() => {
+    mounted.current=true
+    cancelled.current=false
+    dialog.current?.showModal()
+    return () => { mounted.current=false; cancelled.current=true }
+  }, [])
+
+  function dismiss() {
+    cancelled.current=true
+    close()
+  }
 
   async function commit(action: () => Promise<boolean>, proceed = false) {
-    if (busy) return
+    if(running.current)return
+    if(materialAction.pending){warn('さきの ざいりょうを かくにんちゅうだよ');return}
+    running.current=true
     lock(true)
-    const ok = await action()
-    warn(!ok)
-    if (ok && proceed && start) {
-      await start()
-      close()
+    warn('')
+    onBusyChange?.(true)
+    try {
+      const result=await materialAction.run(action,proceed?start:undefined,()=>cancelled.current)
+      if(!mounted.current||cancelled.current)return
+      if(result==='done'&&proceed)dismiss()
+      else if(result==='failed')warn('もちものを たしかめてね')
+      else if(result==='busy')warn('さきの ざいりょうを かくにんちゅうだよ')
+    } finally {
+      running.current=false
+      if(mounted.current)lock(false)
+      onBusyChange?.(false)
     }
-    lock(false)
   }
 
   return <dialog className="materials-panel" aria-label="ざいりょう" ref={dialog}
-    onCancel={e => { e.preventDefault(); if (!busy) close() }}>
+    onCancel={e => { e.preventDefault(); dismiss() }}>
     <header><Wallet/><h2>ざいりょう</h2>
       {product && <p>ざいりょう {cost}まい　うると {items[product].price*(plan?.kind==='furniture'?plan.quantity??1:1)}まい</p>}
       {!plan && <div className="material-tabs">{(Object.keys(catalogs) as Catalog[]).map(tab =>
@@ -74,17 +96,17 @@ export function MaterialsDialog({ plan, close, start }: {
     </div>
     <footer>
       {plan ? <>
-        <p role="status">{error ? 'もちものを たしかめてね' : price > room.coins ? 'あと ' + (price-room.coins) + 'まい ひつようだよ'
-          : price ? 'たりない ぶんを かう？' : 'そろったよ！'}</p>
-        <button disabled={busy} onClick={close}>やめる</button>
+        <p role="status">{error || (busy ? 'かくにんちゅう。とじることも できるよ' : price > room.coins ? 'あと ' + (price-room.coins) + 'まい ひつようだよ'
+          : price ? 'たりない ぶんを かう？' : 'そろったよ！')}</p>
+        <button onClick={dismiss}>{busy?'とじる':'やめる'}</button>
         <button disabled={busy || room.coins < price} onClick={() => commit(async () =>
           !price || life({op:'stock', order, price}), true)}>
           {price ? <><Coin/>{price} で かって </> : null}つくる
         </button>
       </> : <div className="material-amount">
         <Quantity value={quantity} change={count} max={16} busy={busy}/>
-        {error && <p role="status">もちものを たしかめてね</p>}
-        <button disabled={busy} onClick={close}>とじる</button>
+        {(error||busy) && <p role="status">{error||'かくにんちゅうだよ'}</p>}
+        <button onClick={dismiss}>とじる</button>
       </div>}
     </footer>
   </dialog>
