@@ -31,7 +31,7 @@ export function EconomyBoard({initial}:{initial?:string}){
   return <main className="economy-board" tabIndex={-1} aria-label="まちの けいかく">
     <header><a className="round" href="#/town" aria-label="まちへ もどる"><Icon name="home"/></a><h1>まちの けいかく</h1><Wallet/></header>
     <div className="eco-goal"><span>つくりたい もの</span>{goal?<><b>{goalEntry(goal).name}</b><Coin/>{Math.min(room.coins,goalEntry(goal).price)} / {goalEntry(goal).price}</>:<span>すきな ものを えらぼう</span>}</div>
-    <nav aria-label="けいかくの しゅるい">{([['orders','おねがい'],['tools','どうぐ・おみせ'],['town','まちづくり']] as const).map(([id,text])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);select(undefined)}}>{text}</button>)}</nav>
+    <nav aria-label="けいかくの しゅるい">{([['orders','おねがい'],['tools','どうぐ・おみせ'],['town','まちづくり']] as const).map(([id,text])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);select(undefined)}}>{text}</button>)}<a className="investment-link" href="#/investments"><Coin/>コインと おたから</a></nav>
     <p className="eco-status" role="status">{status||(!e?'よみこみちゅう':tab==='orders'?'だれが なにを ほしいかな？':tab==='tools'?'できることを ふやそう！':'みんなの まちを つくろう！')}</p>
     <section className="eco-list" data-tab={tab}>
       {tab==='orders' && buyers.map(who=>{const order=e?.orders[who];return <article key={who} className="eco-order"><Avatar who={who}/><div><h2>{residents[who].name}</h2>{order?<><Picture item={order.item}/><span>{items[order.item].name} 1こ</span><b><Coin/>{items[order.item].price}</b></>:<span>いまは だいじょうぶ</span>}</div>{order&&(order.accepted?<a href={'#/visit/'+who}>とどけに いく</a>:<button disabled={busy} onClick={()=>void commit({op:'economyAccept',who,item:order.item})}>ひきうける</button>)}</article>})}
